@@ -130,7 +130,7 @@ export async function getContestById(id: string): Promise<Contest | null> {
 export async function getContestsByPlatform(platformKey: string): Promise<Contest[]> {
   const contests = await getUpcomingContests();
   const key = platformKey.toLowerCase() as PlatformKey;
-  if (!(key in PLATFORM_META)) return contests;
+  if (!Object.hasOwn(PLATFORM_META, key)) return contests;
   return contests.filter((contest) => contest.platformKey === key);
 }
 

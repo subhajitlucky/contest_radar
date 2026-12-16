@@ -63,12 +63,8 @@ export async function POST(request: NextRequest) {
   const pool = getPool();
   const user = await getSessionUser();
 
-  const existing = await pool.query<{ confirmed: boolean }>(
-    "SELECT confirmed FROM alert_subscriptions WHERE channel = 'email' AND destination = $1",
-    [email]
-  );
-  const alreadyConfirmed = existing.rows[0]?.confirmed === true;
-
+  // Any change resets confirmation and rotates both tokens. Existing ownership is
+  // preserved by never touching user_id on conflict; new rows may store user_id.
   await pool.query(
     `INSERT INTO alert_subscriptions
        (channel, destination, platforms, lead_minutes, confirmed, confirm_token, unsubscribe_token, user_id)
@@ -76,34 +72,16 @@ export async function POST(request: NextRequest) {
      ON CONFLICT (channel, destination) DO UPDATE SET
        platforms = EXCLUDED.platforms,
        lead_minutes = EXCLUDED.lead_minutes,
+       confirmed = FALSE,
        confirm_token = EXCLUDED.confirm_token,
-       unsubscribe_token = EXCLUDED.unsubscribe_token,
-       user_id = COALESCE(EXCLUDED.user_id, alert_subscriptions.user_id)`,
+       unsubscribe_token = EXCLUDED.unsubscribe_token`,
     [email, platforms, leadMinutes, confirmToken, unsubscribeToken, user?.id ?? null]
   );
 
   const base = siteUrl(request.url);
-  const unsubscribeUrl = `${base}/api/alerts/unsubscribe?token=${unsubscribeToken}`;
+  const confirmUrl = `${base}/api/alerts/confirm?token=${confirmToken}`;
 
   try {
-    if (alreadyConfirmed) {
-      await sendAlertEmail(
-        email,
-        "ContestRadar alert preferences updated",
-        [
-          "Your ContestRadar alert preferences were updated.",
-          "",
-          `Platforms: ${platforms.length > 0 ? platforms.join(", ") : "all platforms"}`,
-          `Lead time: ${leadMinutes} minutes`,
-          "",
-          `Unsubscribe: ${unsubscribeUrl}`,
-        ].join("\n")
-      );
-
-      return NextResponse.json({ ok: true, message: "Preferences updated." });
-    }
-
-    const confirmUrl = `${base}/api/alerts/confirm?token=${confirmToken}`;
     await sendAlertEmail(
       email,
       "Confirm your ContestRadar alerts",
@@ -118,7 +96,10 @@ export async function POST(request: NextRequest) {
       ].join("\n")
     );
 
-    return NextResponse.json({ ok: true, message: "Confirmation email sent." });
+    return NextResponse.json({
+      ok: true,
+      message: "Check your inbox for a confirmation link.",
+    });
   } catch (error) {
     console.error("[alerts/subscribe] send failed:", error);
     return NextResponse.json(

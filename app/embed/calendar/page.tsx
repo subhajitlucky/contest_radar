@@ -18,7 +18,7 @@ export default async function EmbedCalendarPage({
 }) {
   const params = await searchParams;
   const platform =
-    params.platform && params.platform in PLATFORM_META
+    params.platform && Object.hasOwn(PLATFORM_META, params.platform)
       ? (params.platform as PlatformKey)
       : null;
   const [allContests, cookieTimeZone] = await Promise.all([

@@ -16,12 +16,17 @@ const files = (await readdir(dbDir))
   .filter((file) => file.endsWith(".sql") && file !== "schema_migrations.sql")
   .sort();
 
+const sslCa = process.env.DATABASE_SSL_CA?.trim();
+const ssl =
+  process.env.DATABASE_SSL === "disable"
+    ? false
+    : sslCa
+      ? { rejectUnauthorized: true, ca: sslCa.replace(/\\n/g, "\n") }
+      : { rejectUnauthorized: true };
+
 const client = new Client({
   connectionString: databaseUrl,
-  ssl:
-    process.env.DATABASE_SSL === "disable"
-      ? false
-      : { rejectUnauthorized: false },
+  ssl,
 });
 
 await client.connect();

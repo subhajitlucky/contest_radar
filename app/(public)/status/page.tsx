@@ -129,8 +129,9 @@ export default async function StatusPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sources.map((source) => {
               const state = sourceState(source);
-              const name =
-                PLATFORM_META[source.sourceKey as PlatformKey]?.name ?? source.sourceKey;
+              const name = Object.hasOwn(PLATFORM_META, source.sourceKey)
+                ? PLATFORM_META[source.sourceKey as PlatformKey].name
+                : source.sourceKey;
 
               return (
                 <article key={source.sourceKey} className="panel min-w-0 p-5">

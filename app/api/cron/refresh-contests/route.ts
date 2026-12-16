@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { cleanupContestHistory } from "@/lib/contestStore";
 import { refreshContests } from "@/lib/contestSchedule";
 import { isDatabaseConfigured } from "@/lib/db";
+import { cleanupExpiredAuthData } from "@/lib/hygiene";
 import { cleanupRateLimits } from "@/lib/rateLimit";
+import { hasValidBearerToken } from "@/lib/secureCompare";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -16,8 +18,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const header = request.headers.get("authorization") || "";
-  if (header !== `Bearer ${secret}`) {
+  if (!hasValidBearerToken(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
@@ -33,6 +34,7 @@ export async function GET(request: NextRequest) {
   try {
     await cleanupRateLimits();
     await cleanupContestHistory();
+    await cleanupExpiredAuthData();
   } catch (error) {
     console.error("[cron/refresh-contests] cleanup failed:", error);
   }

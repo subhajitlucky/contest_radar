@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { fetchWithRetry } from "@/lib/fetchWithRetry";
+import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 interface CodeforcesUser {
   handle: string;
@@ -25,6 +27,11 @@ interface CodeforcesRatingChange {
 }
 
 export async function GET(request: NextRequest) {
+  const limit = await rateLimit("rating", clientKey(request), 30, 60);
+  if (!limit.ok) {
+    return rateLimitResponse(limit);
+  }
+
   const handle = request.nextUrl.searchParams.get("handle")?.trim() ?? "";
 
   if (!/^[A-Za-z0-9_.-]{1,32}$/.test(handle)) {
@@ -36,35 +43,63 @@ export async function GET(request: NextRequest) {
 
   try {
     const [infoResponse, ratingResponse] = await Promise.all([
-      fetch(`https://codeforces.com/api/user.info?handles=${encodeURIComponent(handle)}`, {
-        next: { revalidate: 300 },
-        headers: { "User-Agent": "ContestRadar/1.0" },
-      }),
-      fetch(`https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`, {
-        next: { revalidate: 300 },
-        headers: { "User-Agent": "ContestRadar/1.0" },
-      }),
+      fetchWithRetry(
+        `https://codeforces.com/api/user.info?handles=${encodeURIComponent(handle)}`,
+        {
+          next: { revalidate: 300 },
+          headers: { "User-Agent": "ContestRadar/1.0" },
+        },
+        { timeoutMs: 8000 }
+      ),
+      fetchWithRetry(
+        `https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`,
+        {
+          next: { revalidate: 300 },
+          headers: { "User-Agent": "ContestRadar/1.0" },
+        },
+        { timeoutMs: 8000 }
+      ),
     ]);
 
     if (!infoResponse.ok) {
+      const notFound = infoResponse.status === 400 || infoResponse.status === 404;
       return NextResponse.json(
-        { ok: false, error: "Codeforces handle not found." },
-        { status: 404 }
+        {
+          ok: false,
+          error: notFound
+            ? "Codeforces handle not found."
+            : "Could not reach Codeforces. Try again shortly.",
+        },
+        { status: notFound ? 404 : 502 }
+      );
+    }
+
+    if (!ratingResponse.ok) {
+      return NextResponse.json(
+        { ok: false, error: "Could not reach Codeforces. Try again shortly." },
+        { status: 502 }
       );
     }
 
     const info = await infoResponse.json();
     const rating = await ratingResponse.json();
 
-    if (info.status !== "OK" || !info.result?.[0]) {
+    if (!info || info.status !== "OK" || !Array.isArray(info.result) || !info.result[0]) {
       return NextResponse.json(
         { ok: false, error: "Codeforces handle not found." },
         { status: 404 }
       );
     }
 
+    if (!rating || rating.status !== "OK" || !Array.isArray(rating.result)) {
+      return NextResponse.json(
+        { ok: false, error: "Could not reach Codeforces. Try again shortly." },
+        { status: 502 }
+      );
+    }
+
     const profile = info.result[0] as CodeforcesUser;
-    const history = (rating.status === "OK" ? rating.result : []) as CodeforcesRatingChange[];
+    const history = rating.result as CodeforcesRatingChange[];
 
     const bestRank = history.length > 0 ? Math.min(...history.map((item) => item.rank)) : null;
     const maxDelta =

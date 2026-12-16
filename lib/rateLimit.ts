@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "./db";
 
@@ -8,14 +10,75 @@ export type RateLimitResult = {
   resetAt: Date;
 };
 
-export function clientKey(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip =
-    forwarded?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown";
+function normalizeIp(raw: string | null): string | null {
+  if (!raw) return null;
 
-  return ip || "unknown";
+  let value = raw.trim();
+  if (!value) return null;
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+
+  if (value.startsWith("[")) {
+    const end = value.indexOf("]");
+    if (end === -1) return null;
+    const host = value.slice(1, end);
+    const rest = value.slice(end + 1);
+    if (rest && !/^:\d{1,5}$/.test(rest)) return null;
+    value = host;
+  } else if (value.split(":").length === 2) {
+    const [host, port] = value.split(":");
+    if (host && port && /^\d{1,5}$/.test(port) && isIP(host) === 4) {
+      value = host;
+    }
+  }
+
+  if (isIP(value) === 0) return null;
+  return value.toLowerCase();
+}
+
+function forwardedClientIp(header: string | null): string | null {
+  if (!header) return null;
+
+  // Trust only the right-most X-Forwarded-For entry: the trusted edge proxy
+  // appends the address it observed. Left-hand entries are client-controlled.
+  const entries = header.split(",");
+  return normalizeIp(entries[entries.length - 1] ?? "");
+}
+
+function fallbackFingerprint(headers: Headers): string | null {
+  const parts = [
+    headers.get("user-agent"),
+    headers.get("accept-language"),
+    headers.get("accept-encoding"),
+    headers.get("accept"),
+    headers.get("sec-ch-ua"),
+    headers.get("sec-ch-ua-platform"),
+  ].map((value) => value?.trim() ?? "");
+
+  if (parts.every((value) => !value)) return null;
+
+  return createHash("sha256").update(parts.join("\n")).digest("hex").slice(0, 24);
+}
+
+export function clientKey(request: NextRequest): string {
+  // Prefer the platform-trusted single-client header. Only fall back to the
+  // right-most X-Forwarded-For entry when x-real-ip is missing or malformed.
+  const realIp = normalizeIp(request.headers.get("x-real-ip"));
+  if (realIp) return realIp;
+
+  const forwardedIp = forwardedClientIp(request.headers.get("x-forwarded-for"));
+  if (forwardedIp) return forwardedIp;
+
+  // Without IP headers, use a deterministic request-header fingerprint instead
+  // of pooling every client into one shared bucket.
+  const fingerprint = fallbackFingerprint(request.headers);
+  if (fingerprint) return `fingerprint:${fingerprint}`;
+
+  return "unknown";
 }
 
 export async function rateLimit(

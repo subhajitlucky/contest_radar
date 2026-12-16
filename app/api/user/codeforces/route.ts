@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { fetchWithRetry } from "@/lib/fetchWithRetry";
 import { getWeekStreaks } from "@/lib/streak";
 import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
@@ -52,26 +53,62 @@ export async function POST(request: NextRequest) {
 
   try {
     const [infoResponse, ratingResponse] = await Promise.all([
-      fetch(`https://codeforces.com/api/user.info?handles=${encodeURIComponent(handle)}`, {
-        headers: { "User-Agent": "ContestRadar/1.0" },
-      }),
-      fetch(`https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`, {
-        headers: { "User-Agent": "ContestRadar/1.0" },
-      }),
+      fetchWithRetry(
+        `https://codeforces.com/api/user.info?handles=${encodeURIComponent(handle)}`,
+        {
+          cache: "no-store",
+          headers: { "User-Agent": "ContestRadar/1.0" },
+        },
+        { timeoutMs: 8000 }
+      ),
+      fetchWithRetry(
+        `https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`,
+        {
+          cache: "no-store",
+          headers: { "User-Agent": "ContestRadar/1.0" },
+        },
+        { timeoutMs: 8000 }
+      ),
     ]);
 
     if (!infoResponse.ok) {
-      return NextResponse.json({ ok: false, error: "Codeforces handle not found." }, { status: 404 });
+      const notFound = infoResponse.status === 400 || infoResponse.status === 404;
+      return NextResponse.json(
+        {
+          ok: false,
+          error: notFound
+            ? "Codeforces handle not found."
+            : "Could not fetch that Codeforces profile.",
+        },
+        { status: notFound ? 404 : 502 }
+      );
+    }
+
+    if (!ratingResponse.ok) {
+      return NextResponse.json(
+        { ok: false, error: "Could not fetch that Codeforces profile." },
+        { status: 502 }
+      );
     }
 
     const info = await infoResponse.json();
-    if (info.status !== "OK" || !info.result?.[0]) {
-      return NextResponse.json({ ok: false, error: "Codeforces handle not found." }, { status: 404 });
+    if (!info || info.status !== "OK" || !Array.isArray(info.result) || !info.result[0]) {
+      return NextResponse.json(
+        { ok: false, error: "Codeforces handle not found." },
+        { status: 404 }
+      );
+    }
+
+    const rating = await ratingResponse.json();
+    if (!rating || rating.status !== "OK" || !Array.isArray(rating.result)) {
+      return NextResponse.json(
+        { ok: false, error: "Could not fetch that Codeforces profile." },
+        { status: 502 }
+      );
     }
 
     const profile = info.result[0] as { handle: string; rating?: number };
-    const rating = await ratingResponse.json();
-    const history = (rating.status === "OK" ? rating.result : []) as CodeforcesRatingChange[];
+    const history = rating.result as CodeforcesRatingChange[];
 
     const client = await getPool().connect();
     try {

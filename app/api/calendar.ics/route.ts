@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const requestedPlatform = request.nextUrl.searchParams.get("platform");
   const platform =
-    requestedPlatform && requestedPlatform in PLATFORM_META
+    requestedPlatform && Object.hasOwn(PLATFORM_META, requestedPlatform)
       ? (requestedPlatform as PlatformKey)
       : null;
 

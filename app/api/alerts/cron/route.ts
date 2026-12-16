@@ -12,6 +12,8 @@ import {
 } from "@/lib/alerts";
 import { formatDuration } from "@/lib/contestService";
 import { getUpcomingContests } from "@/lib/contestSchedule";
+import { isSafePushEndpointAsync } from "@/lib/pushEndpoint";
+import { hasValidBearerToken } from "@/lib/secureCompare";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +26,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const header = request.headers.get("authorization") || "";
-  if (header !== `Bearer ${secret}`) {
+  if (!hasValidBearerToken(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
@@ -123,6 +124,12 @@ export async function GET(request: NextRequest) {
     }>("SELECT id, endpoint, p256dh, auth, platforms, lead_minutes FROM push_subscriptions");
 
     for (const subscription of pushSubscriptions.rows) {
+      // Re-resolve right before delivery to limit DNS-rebinding and stale-row abuse.
+      if (!(await isSafePushEndpointAsync(subscription.endpoint))) {
+        await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [subscription.id]);
+        continue;
+      }
+
       const leadMs = subscription.lead_minutes * 60 * 1000;
       const due = contests.filter((contest) => {
         const start = new Date(contest.startTime).getTime();

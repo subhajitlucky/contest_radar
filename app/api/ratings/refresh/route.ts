@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
+import { fetchWithRetry } from "@/lib/fetchWithRetry";
+import { hasValidBearerToken } from "@/lib/secureCompare";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 interface CodeforcesRatingChange {
   contestId: number;
@@ -10,6 +13,16 @@ interface CodeforcesRatingChange {
   ratingUpdateTimeSeconds: number;
   oldRating: number;
   newRating: number;
+}
+
+interface CodeforcesApiPayload<T> {
+  status?: string;
+  comment?: string;
+  result?: T;
+}
+
+interface CodeforcesUserInfo {
+  rating?: number;
 }
 
 export async function GET(request: NextRequest) {
@@ -21,7 +34,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!hasValidBearerToken(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
@@ -47,28 +60,59 @@ export async function GET(request: NextRequest) {
   for (const user of users.rows) {
     try {
       const [infoResponse, ratingResponse] = await Promise.all([
-        fetch(`https://codeforces.com/api/user.info?handles=${encodeURIComponent(user.cf_handle)}`, {
-          headers: { "User-Agent": "ContestRadar/1.0" },
-        }),
-        fetch(`https://codeforces.com/api/user.rating?handle=${encodeURIComponent(user.cf_handle)}`, {
-          headers: { "User-Agent": "ContestRadar/1.0" },
-        }),
+        fetchWithRetry(
+          `https://codeforces.com/api/user.info?handles=${encodeURIComponent(user.cf_handle)}`,
+          {
+            cache: "no-store",
+            headers: { "User-Agent": "ContestRadar/1.0" },
+          },
+          { timeoutMs: 8000 }
+        ),
+        fetchWithRetry(
+          `https://codeforces.com/api/user.rating?handle=${encodeURIComponent(user.cf_handle)}`,
+          {
+            cache: "no-store",
+            headers: { "User-Agent": "ContestRadar/1.0" },
+          },
+          { timeoutMs: 8000 }
+        ),
       ]);
 
-      if (!infoResponse.ok) throw new Error(`info ${infoResponse.status}`);
+      if (!infoResponse.ok) throw new Error(`info HTTP ${infoResponse.status}`);
+      if (!ratingResponse.ok) throw new Error(`rating HTTP ${ratingResponse.status}`);
 
-      const info = await infoResponse.json();
-      const rating = await ratingResponse.json();
-      const profile = info.result?.[0] as { rating?: number } | undefined;
-      const history = (rating.status === "OK" ? rating.result : []) as CodeforcesRatingChange[];
+      const info = (await infoResponse.json()) as CodeforcesApiPayload<CodeforcesUserInfo[]>;
+      const rating = (await ratingResponse.json()) as CodeforcesApiPayload<
+        CodeforcesRatingChange[]
+      >;
+
+      if (info?.status !== "OK" || !Array.isArray(info.result) || !info.result[0]) {
+        throw new Error(
+          `info API status ${info?.status ?? "unknown"}: ${info?.comment ?? "empty result"}`
+        );
+      }
+
+      if (rating?.status !== "OK" || !Array.isArray(rating.result)) {
+        throw new Error(
+          `rating API status ${rating?.status ?? "unknown"}: ${rating?.comment ?? "invalid result"}`
+        );
+      }
+
+      const profile = info.result[0];
+      const nextRating = typeof profile.rating === "number" ? profile.rating : null;
+      const history = rating.result;
 
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
         await client.query(
           "UPDATE users SET cf_rating = $1, cf_synced_at = NOW() WHERE id = $2",
-          [profile?.rating ?? null, user.id]
+          [nextRating, user.id]
         );
+
+        await client.query("DELETE FROM user_contest_history WHERE user_id = $1", [
+          user.id,
+        ]);
 
         for (const item of history) {
           await client.query(

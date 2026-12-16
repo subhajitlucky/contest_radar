@@ -1,37 +1,25 @@
-function isoWeekKeyFromDate(date: Date): string {
-  const utc = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const day = utc.getUTCDay() || 7;
-  utc.setUTCDate(utc.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((utc.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return `${utc.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
 
-function weekKeyFromTimestamp(timestampSeconds: number): string {
-  return isoWeekKeyFromDate(new Date(timestampSeconds * 1000));
-}
-
-function previousWeekKey(key: string): string {
-  const [yearText, weekText] = key.split("-W");
-  let year = Number(yearText);
-  let week = Number(weekText) - 1;
-  if (week < 1) {
-    year -= 1;
-    week = 52;
-  }
-  return `${year}-W${String(week).padStart(2, "0")}`;
+function isoWeekStartMs(timestampSeconds: number): number {
+  const date = new Date(timestampSeconds * 1000);
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  return Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate() - daysSinceMonday,
+  );
 }
 
 export function getWeekStreaks(timestamps: number[]): { current: number; longest: number } {
   if (timestamps.length === 0) return { current: 0, longest: 0 };
 
-  const keys = [...new Set(timestamps.map(weekKeyFromTimestamp))].sort();
+  const weeks = [...new Set(timestamps.map(isoWeekStartMs))].sort((a, b) => a - b);
   let longest = 1;
   let run = 1;
 
-  for (let i = 1; i < keys.length; i += 1) {
-    const expected = previousWeekKey(keys[i]);
-    if (keys[i - 1] === expected) {
+  for (let i = 1; i < weeks.length; i += 1) {
+    if (weeks[i] - weeks[i - 1] === WEEK_MS) {
       run += 1;
       longest = Math.max(longest, run);
     } else {
@@ -39,14 +27,14 @@ export function getWeekStreaks(timestamps: number[]): { current: number; longest
     }
   }
 
-  const present = new Set(keys);
-  let cursor = isoWeekKeyFromDate(new Date());
-  if (!present.has(cursor)) cursor = previousWeekKey(cursor);
+  const present = new Set(weeks);
+  let cursor = isoWeekStartMs(Date.now() / 1000);
+  if (!present.has(cursor)) cursor -= WEEK_MS;
 
   let current = 0;
   while (present.has(cursor)) {
     current += 1;
-    cursor = previousWeekKey(cursor);
+    cursor -= WEEK_MS;
   }
 
   return { current, longest: Math.max(longest, current) };

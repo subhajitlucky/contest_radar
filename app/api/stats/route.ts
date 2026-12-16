@@ -26,7 +26,6 @@ export async function GET() {
       {
         success: false,
         error: 'Failed to fetch stats',
-        message: error instanceof Error ? error.message : 'Unknown error'
       },
       { status: 500 }
     );

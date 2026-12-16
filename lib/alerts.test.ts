@@ -19,6 +19,18 @@ describe("alert input normalization", () => {
     expect(normalizePlatforms("codeforces")).toEqual([]);
   });
 
+  it("rejects prototype-chain keys", () => {
+    expect(
+      normalizePlatforms([
+        "constructor",
+        "toString",
+        "hasOwnProperty",
+        "__proto__",
+        "codeforces",
+      ]),
+    ).toEqual(["codeforces"]);
+  });
+
   it("clamps lead time", () => {
     expect(normalizeLeadMinutes(1)).toBe(5);
     expect(normalizeLeadMinutes(60)).toBe(60);

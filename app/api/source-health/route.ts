@@ -33,7 +33,6 @@ export async function GET() {
       {
         ok: false,
         error: "Failed to read source health",
-        message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 },
     );

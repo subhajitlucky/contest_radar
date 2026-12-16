@@ -8,6 +8,7 @@ import {
 import { getContestStats, getUpcomingContests } from "@/lib/contestSchedule";
 import { formatIST, sendTelegramMessage } from "@/lib/alerts";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
+import { secureEquals } from "@/lib/secureCompare";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,15 @@ const HELP_TEXT = [
 
 export async function POST(request: NextRequest) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (secret && request.headers.get("x-telegram-bot-api-secret-token") !== secret) {
+  if (!secret) {
+    return NextResponse.json(
+      { ok: false, error: "TELEGRAM_WEBHOOK_SECRET is not configured" },
+      { status: 503 }
+    );
+  }
+
+  const providedSecret = request.headers.get("x-telegram-bot-api-secret-token") ?? "";
+  if (!secureEquals(providedSecret, secret)) {
     return NextResponse.json({ ok: false, error: "Invalid secret" }, { status: 401 });
   }
 
@@ -72,7 +81,7 @@ export async function POST(request: NextRequest) {
 
     const platforms = args
       .map((arg) => arg.toLowerCase())
-      .filter((arg): arg is PlatformKey => arg in PLATFORM_META);
+      .filter((arg): arg is PlatformKey => Object.hasOwn(PLATFORM_META, arg));
 
     await getPool().query(
       `INSERT INTO alert_subscriptions

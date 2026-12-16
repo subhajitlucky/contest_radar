@@ -38,7 +38,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       {
         success: false,
         error: 'Failed to fetch contest',
-        message: error instanceof Error ? error.message : 'Unknown error'
       },
       { status: 500 }
     );

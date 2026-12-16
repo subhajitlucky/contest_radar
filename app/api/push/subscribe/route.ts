@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { normalizeLeadMinutes, normalizePlatforms } from "@/lib/alerts";
-import { isSafePushEndpoint } from "@/lib/pushEndpoint";
+import { isSafePushEndpointAsync } from "@/lib/pushEndpoint";
 import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
 
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   const p256dh = typeof subscription?.keys?.p256dh === "string" ? subscription.keys.p256dh : "";
   const auth = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth : "";
 
-  if (!isSafePushEndpoint(endpoint) || !p256dh || !auth) {
+  if (!(await isSafePushEndpointAsync(endpoint)) || !p256dh || !auth) {
     return NextResponse.json(
       { ok: false, error: "Invalid push subscription." },
       { status: 400 }

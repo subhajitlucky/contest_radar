@@ -23,7 +23,7 @@ export function normalizePlatforms(value: unknown): PlatformKey[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
     (item): item is PlatformKey =>
-      typeof item === "string" && item in PLATFORM_META
+      typeof item === "string" && Object.hasOwn(PLATFORM_META, item)
   );
 }
 
@@ -58,7 +58,7 @@ export function contestAlertText(contest: Contest, unsubscribeUrl?: string): str
   ];
 
   if (unsubscribeUrl) {
-    lines.push("", `Unsubscribe: ${unsubscribeUrl}`);
+    lines.push("", "Manage/unsubscribe (opens a confirmation page):", unsubscribeUrl);
   }
 
   return lines.join("\n");

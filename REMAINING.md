@@ -11,8 +11,8 @@ external credentials and optional depth; historical notes are retained below.
   `ALERT_FROM_EMAIL`.
 - **Blocked:** Telegram, Discord, and push delivery need provider credentials.
 - **Open:** isolate Preview/Development with Neon branches or a separate database.
-- **Open:** strict CSP with nonces; production still needs `unsafe-inline` for Next
-  hydration.
+- **Done (2026-12-16):** nonce-based strict CSP via middleware; `unsafe-inline` removed
+  from `script-src`; `frame-ancestors` scoped to `/embed/*` (see `docs/audit-2026-12-16.md`).
 - **Open:** dynamic OG images, performance budget, PWA/offline, and legal attribution.
 - **Open:** Chrome Web Store publication for the extension.
 

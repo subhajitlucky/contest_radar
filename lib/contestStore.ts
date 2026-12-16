@@ -81,7 +81,9 @@ function fromContest(contest: Contest, platform: PlatformKey): ContestRecord {
 
 function toContest(row: ContestRow): Contest {
   const platformKey = row.platform as PlatformKey;
-  const meta = PLATFORM_META[platformKey];
+  const meta = Object.hasOwn(PLATFORM_META, platformKey)
+    ? PLATFORM_META[platformKey]
+    : undefined;
   const start = new Date(row.start_time);
   const end = new Date(row.end_time);
   const now = new Date();

@@ -12,7 +12,7 @@ export default async function ContestsPage({
 }) {
   const params = await searchParams;
   const initialPlatform =
-    params.platform && params.platform in PLATFORM_META
+    params.platform && Object.hasOwn(PLATFORM_META, params.platform)
       ? (params.platform as PlatformKey)
       : "all";
   const [contests, stats, timeZone] = await Promise.all([

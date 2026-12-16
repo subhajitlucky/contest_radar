@@ -37,6 +37,42 @@ test.describe("public site", () => {
     await expect(page.getByText(/Times in UTC/i).first()).toBeVisible();
   });
 
+  test("sends a single nonce-based CSP and scopes framing to embeds", async ({
+    request,
+  }) => {
+    const home = await request.get("/");
+    expect(home.status()).toBe(200);
+
+    const homeCspHeaders = home
+      .headersArray()
+      .filter((header) => header.name.toLowerCase() === "content-security-policy");
+    expect(homeCspHeaders).toHaveLength(1);
+
+    const homeCsp = homeCspHeaders[0].value;
+    expect(homeCsp).toMatch(
+      /script-src 'self' 'nonce-[A-Za-z0-9+/=_-]+' 'strict-dynamic'/
+    );
+    expect(homeCsp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+    expect(homeCsp).toContain("object-src 'none'");
+    expect(homeCsp).toContain("base-uri 'self'");
+    expect(homeCsp).toContain("frame-ancestors 'none'");
+
+    const embed = await request.get("/embed/calendar");
+    expect(embed.status()).toBe(200);
+
+    const embedCspHeaders = embed
+      .headersArray()
+      .filter((header) => header.name.toLowerCase() === "content-security-policy");
+    expect(embedCspHeaders).toHaveLength(1);
+
+    const embedCsp = embedCspHeaders[0].value;
+    expect(embedCsp).toMatch(
+      /script-src 'self' 'nonce-[A-Za-z0-9+/=_-]+' 'strict-dynamic'/
+    );
+    expect(embedCsp).toContain("frame-ancestors *");
+    expect(embedCsp).not.toContain("frame-ancestors 'none'");
+  });
+
   test("renders a branded 404", async ({ page }) => {
     const response = await page.goto("/this-page-does-not-exist");
     expect(response?.status()).toBe(404);
