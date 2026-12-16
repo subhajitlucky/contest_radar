@@ -78,7 +78,7 @@ function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="eyebrow">{label}</p>
-      <p className="mt-1 text-[13px] font-medium">{value}</p>
+      <p className="mt-1 text-sm font-medium leading-snug">{value}</p>
     </div>
   );
 }

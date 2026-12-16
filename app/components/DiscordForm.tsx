@@ -33,7 +33,11 @@ export default function DiscordForm() {
 
       if (!response.ok || !payload.ok) {
         setStatus("error");
-        setMessage(payload.error || "Could not save the webhook.");
+        setMessage(
+          response.status === 503
+            ? "Discord reminders aren't available right now. Try again soon or use calendar feeds."
+            : payload.error || "Could not save the webhook."
+        );
         return;
       }
 

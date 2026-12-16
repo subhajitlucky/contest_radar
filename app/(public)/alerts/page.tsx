@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Bell } from "lucide-react";
-import AlertsConsole from "@/app/components/AlertsConsole";
+import AlertsConsole, {
+  type AlertChannel,
+  type AlertChannelAvailability,
+} from "@/app/components/AlertsConsole";
 
 export const metadata = {
   title: "Alerts - ContestRadar",
@@ -16,21 +19,35 @@ export default async function AlertsPage({
   searchParams: Promise<{ confirmed?: string; unsubscribed?: string; error?: string }>;
 }) {
   const params = await searchParams;
-  const availability = {
+  const hasDatabase = Boolean(process.env.DATABASE_URL);
+  const availability: AlertChannelAvailability = {
     telegram: Boolean(
-      process.env.TELEGRAM_BOT_TOKEN &&
+      hasDatabase &&
+        process.env.TELEGRAM_BOT_TOKEN &&
         process.env.TELEGRAM_WEBHOOK_SECRET &&
         process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME,
     ),
-    discord: true,
-    email: Boolean(process.env.RESEND_API_KEY && process.env.ALERT_FROM_EMAIL),
+    discord: hasDatabase,
+    email: Boolean(
+      hasDatabase && process.env.RESEND_API_KEY && process.env.ALERT_FROM_EMAIL,
+    ),
     push: Boolean(
-      process.env.VAPID_PUBLIC_KEY &&
+      hasDatabase &&
+        process.env.VAPID_PUBLIC_KEY &&
         process.env.VAPID_PRIVATE_KEY &&
         process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     ),
     calendar: true,
   };
+  const channelPriority: AlertChannel[] = [
+    "telegram",
+    "discord",
+    "email",
+    "push",
+    "calendar",
+  ];
+  const initialChannel =
+    channelPriority.find((channel) => availability[channel]) ?? "calendar";
 
   const banner =
     params.confirmed === "1"
@@ -72,7 +89,11 @@ export default async function AlertsPage({
           </div>
         )}
 
-        <AlertsConsole botUsername={BOT_USERNAME} availability={availability} />
+        <AlertsConsole
+          botUsername={BOT_USERNAME}
+          availability={availability}
+          initialChannel={initialChannel}
+        />
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
           <div className="max-w-xl space-y-1.5">

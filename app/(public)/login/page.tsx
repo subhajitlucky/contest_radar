@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ArrowUpRight,
   BellRing,
+  Clock,
   LogIn,
   ShieldCheck,
   Star,
@@ -48,23 +50,40 @@ export default async function LoginPage({
       : params.error
         ? "That sign-in link is invalid."
         : null;
-  const emailConfigured = Boolean(
-    process.env.RESEND_API_KEY && process.env.ALERT_FROM_EMAIL,
+  const authEnabled = Boolean(
+    process.env.DATABASE_URL &&
+      process.env.RESEND_API_KEY &&
+      process.env.ALERT_FROM_EMAIL,
   );
+  const accountOpen = authEnabled || Boolean(user);
 
   return (
     <div>
       <section className="border-b border-line">
         <div className="px-4 py-10 sm:px-6 lg:px-8">
           <p className="eyebrow flex items-center gap-2">
-            <LogIn className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-            Account
+            {accountOpen ? (
+              <LogIn className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+            ) : (
+              <Clock className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+            )}
+            {accountOpen ? "Account" : "Accounts · Coming soon"}
           </p>
           <h1 className="display mt-4 max-w-3xl text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl">
-            Sign in, <span className="serif-accent">sync</span> everything.
+            {accountOpen ? (
+              <>
+                Sign in, <span className="serif-accent">sync</span> everything.
+              </>
+            ) : (
+              <>
+                Accounts are <span className="serif-accent">opening</span> soon.
+              </>
+            )}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-            Passwordless email links. Favorites and settings follow you across devices.
+            {accountOpen
+              ? "Passwordless email links. Favorites and settings follow you across devices."
+              : "Passwordless email sign-in is on the way. Favorites and settings will follow you across devices once accounts open."}
           </p>
         </div>
       </section>
@@ -87,18 +106,7 @@ export default async function LoginPage({
                   </form>
                 </div>
               </div>
-            ) : !emailConfigured ? (
-              <div className="space-y-3">
-                <p className="text-sm font-medium">Email sign-in is not configured yet.</p>
-                <p className="text-xs leading-relaxed text-muted">
-                  An administrator needs to set <code>RESEND_API_KEY</code> and{" "}
-                  <code>ALERT_FROM_EMAIL</code> before magic links can be sent.
-                </p>
-                <Link href="/contests" className="btn btn-outline btn-sm">
-                  Browse the schedule
-                </Link>
-              </div>
-            ) : (
+            ) : authEnabled ? (
               <>
                 {error && (
                   <p
@@ -110,6 +118,47 @@ export default async function LoginPage({
                 )}
                 <LoginForm />
               </>
+            ) : (
+              <div className="space-y-5">
+                <div>
+                  <p className="eyebrow flex items-center gap-2">
+                    <Clock className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                    Coming soon
+                  </p>
+                  <h2 className="mt-3 text-2xl font-semibold tracking-tight">
+                    Passwordless sign-in is on the way.
+                  </h2>
+                  <p className="mt-2.5 text-sm leading-relaxed text-muted">
+                    When accounts open, sign in with a one-time email link — no password to
+                    create or remember. Magic links stay private, expire in 15 minutes, and
+                    work once.
+                  </p>
+                </div>
+
+                <div className="rounded-lg border border-line bg-panel-2 p-4">
+                  <p className="eyebrow">Available right now</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                    No account needed to follow the schedule or set up contest reminders.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Link href="/alerts" className="btn btn-signal btn-sm">
+                      Get alerts
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    <Link href="/contests" className="btn btn-outline btn-sm">
+                      Browse schedule
+                    </Link>
+                    <Link href="/developers" className="btn btn-outline btn-sm">
+                      Developer API
+                    </Link>
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-muted">
+                  Favorites sync, alert management, and your Codeforces profile will be waiting
+                  when accounts open.
+                </p>
+              </div>
             )}
           </div>
 
@@ -119,11 +168,12 @@ export default async function LoginPage({
               id="login-unlocks-heading"
               className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
             >
-              One account across every device.
+              {accountOpen ? "One account across every device." : "One account, coming soon."}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Browsing the schedule stays free without an account. Signing in keeps your
-              setup with you when you switch devices.
+              {accountOpen
+                ? "Browsing the schedule stays free without an account. Signing in keeps your setup with you when you switch devices."
+                : "Browsing the schedule stays free without an account. When accounts open, your setup will follow you across devices."}
             </p>
 
             <ul className="mt-5 space-y-4">
@@ -151,8 +201,9 @@ export default async function LoginPage({
                 Private by design
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                We use passwordless magic link sign-in — no passwords are stored. Each
-                link expires in 15 minutes and can be used once.
+                {accountOpen
+                  ? "We use passwordless magic link sign-in — no passwords are stored. Each link expires in 15 minutes and can be used once."
+                  : "Sign-in will be passwordless: magic links only, with no passwords stored. Each link will expire in 15 minutes and work once."}
               </p>
             </div>
 

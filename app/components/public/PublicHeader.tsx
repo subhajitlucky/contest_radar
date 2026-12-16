@@ -35,7 +35,13 @@ function MenuToggle({ open, onToggle }: { open: boolean; onToggle: () => void })
   );
 }
 
-export default function PublicHeader({ signedIn }: { signedIn: boolean }) {
+export default function PublicHeader({
+  signedIn,
+  authEnabled = true,
+}: {
+  signedIn: boolean;
+  authEnabled?: boolean;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -44,7 +50,9 @@ export default function PublicHeader({ signedIn }: { signedIn: boolean }) {
 
   const cta = signedIn
     ? { href: "/dashboard", label: "Dashboard" }
-    : { href: "/login", label: "Sign in" };
+    : authEnabled
+      ? { href: "/login", label: "Sign in" }
+      : { href: "/alerts", label: "Get alerts" };
 
   const toggleMenu = () => setOpen((value) => !value);
 

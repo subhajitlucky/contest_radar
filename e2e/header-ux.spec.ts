@@ -10,7 +10,7 @@ for (const width of [390, 360]) {
     const header = page.locator("header").first();
     const timezone = header.getByLabel("Time zone").filter({ visible: true }).first();
     const cta = header
-      .getByRole("link", { name: /^(Sign in|Dashboard)$/ })
+      .getByRole("link", { name: /^(Sign in|Dashboard|Get alerts)$/ })
       .filter({ visible: true })
       .first();
 

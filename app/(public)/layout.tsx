@@ -10,13 +10,18 @@ export default async function PublicLayout({
   children: React.ReactNode;
 }>) {
   const user = await getSessionUser();
+  const authEnabled = Boolean(
+    process.env.DATABASE_URL &&
+      process.env.RESEND_API_KEY &&
+      process.env.ALERT_FROM_EMAIL,
+  );
 
   return (
     <>
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <PublicHeader signedIn={Boolean(user)} />
+      <PublicHeader signedIn={Boolean(user)} authEnabled={authEnabled} />
       <main id="main" className="public-main">
         {children}
       </main>

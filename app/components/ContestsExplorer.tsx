@@ -26,6 +26,7 @@ import {
 } from "@/lib/contestService";
 import { timeZoneLabel } from "@/lib/timezone";
 import ContestCard from "./ContestCard";
+import { refreshFreshness } from "./contestFreshness";
 import Countdown from "./Countdown";
 import FavoriteButton from "./FavoriteButton";
 import {
@@ -99,6 +100,7 @@ export default function ContestsExplorer({
   initialRange = "all",
   initialFavorites = false,
   initialHighlight,
+  lastRefreshAt = null,
   timeZone,
 }: {
   contests: Contest[];
@@ -108,6 +110,7 @@ export default function ContestsExplorer({
   initialRange?: DateRangeFilter;
   initialFavorites?: boolean;
   initialHighlight?: string;
+  lastRefreshAt?: string | null;
   timeZone: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
@@ -162,9 +165,10 @@ export default function ContestsExplorer({
       setSavedOnly(parseFavoritesParam(params.get("favorites")));
     };
 
-    applyLocation();
+    // Initial state already comes from server searchParams; do not re-apply
+    // location on mount (it can race with user input during hydration).
+    // Mark URL sync ready on the next task and only apply location on back/forward.
     urlReadyRef.current = true;
-
     window.addEventListener("popstate", applyLocation);
     return () => window.removeEventListener("popstate", applyLocation);
   }, []);
@@ -222,13 +226,20 @@ export default function ContestsExplorer({
   }, [upcoming, timeZone]);
 
   const hasFilters = platform !== "all" || query.trim().length > 0 || savedOnly || range !== "all";
+  const freshness = refreshFreshness(lastRefreshAt, now);
+  const freshnessDotClass =
+    freshness.state === "fresh"
+      ? "bg-emerald-500"
+      : freshness.state === "stale"
+        ? "bg-amber-500"
+        : "bg-muted";
 
   return (
     <div className="space-y-4">
       <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 w-full sm:flex-1">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
                 aria-hidden="true"
@@ -237,7 +248,7 @@ export default function ContestsExplorer({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search contests, platforms, or rounds..."
+                placeholder="Search contests or platforms…"
                 aria-label="Search contests"
                 className="field h-11 pl-10 sm:h-10"
               />
@@ -246,7 +257,7 @@ export default function ContestsExplorer({
             <div
               role="group"
               aria-label="View"
-              className="flex shrink-0 items-center rounded-md border border-line p-0.5"
+              className="flex shrink-0 items-center self-end rounded-md border border-line p-0.5 sm:self-auto"
             >
               <button
                 type="button"
@@ -308,7 +319,7 @@ export default function ContestsExplorer({
               }`}
             >
               All
-              <span className="opacity-60">{contests.length}</span>
+              <span className="tabular-nums">{contests.length}</span>
             </button>
             <button
               type="button"
@@ -320,7 +331,7 @@ export default function ContestsExplorer({
             >
               <Star className="h-3.5 w-3.5" aria-hidden="true" />
               Saved
-              <span className="opacity-60">{favorites.length}</span>
+              <span className="tabular-nums">{favorites.length}</span>
             </button>
             {PLATFORM_KEYS.map((key) => (
               <button
@@ -335,17 +346,36 @@ export default function ContestsExplorer({
               >
                 <span className="platform-dot" aria-hidden="true" />
                 {PLATFORM_META[key].name}
-                <span className="opacity-60">{counts.get(key) ?? 0}</span>
+                <span className="tabular-nums">{counts.get(key) ?? 0}</span>
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {filtered.length} contest{filtered.length === 1 ? "" : "s"} · times in {timeZoneLabel(timeZone)}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1.5">
+          <p className="mono text-[11px] uppercase leading-[1.4] tracking-[0.12em] text-muted">
+            {filtered.length} contest{filtered.length === 1 ? "" : "s"} · times in {timeZoneLabel(timeZone)}
+          </p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-[1.4] text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${freshnessDotClass}`}
+                aria-hidden="true"
+              />
+              {freshness.label}
+            </span>
+            <span aria-hidden="true">·</span>
+            <Link
+              href="/status"
+              className="inline-flex items-center gap-0.5 font-medium text-ink/80 underline-offset-4 transition-colors hover:text-ink hover:underline"
+            >
+              {freshness.state === "unknown" ? "Refresh status" : "Status"}
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </p>
+        </div>
         <div className="flex items-center gap-3">
           {hasFilters && (
             <button
@@ -371,7 +401,9 @@ export default function ContestsExplorer({
       {live.length > 0 && (
         <section className="panel overflow-hidden">
           <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-            <span className="status-live mono text-[10px]">LIVE NOW</span>
+            <span className="status-live mono text-[11px] uppercase leading-none tracking-[0.08em]">
+              LIVE NOW
+            </span>
           </div>
           <div className="divide-y divide-line">
             {live.map((contest) => (
@@ -384,11 +416,14 @@ export default function ContestsExplorer({
                 <span className="platform-dot" data-platform={contest.platformKey} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{contest.name}</span>
-                  <span className="mono block text-[10px] uppercase tracking-wider text-muted">
+                  <span className="mono block text-[11px] uppercase leading-[1.4] tracking-[0.08em] text-muted">
                     {contest.platform} · ends {formatTime(contest.endTime, timeZone)}
                   </span>
                 </span>
-                <Countdown startTime={contest.endTime} className="mono text-[11px] text-signal" />
+                <Countdown
+                  startTime={contest.endTime}
+                  className="mono text-[11px] tabular-nums text-signal"
+                />
                 <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
               </button>
             ))}
@@ -431,10 +466,10 @@ export default function ContestsExplorer({
             {groups.map(([day, items]) => (
               <section key={day} className="grid gap-3 border-b border-line py-5 sm:grid-cols-[132px_1fr] sm:gap-6">
                 <div>
-                  <p className="mono text-[11px] font-medium uppercase tracking-wider">
+                  <p className="mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.1em]">
                     {formatDate(items[0].startTime, timeZone)}
                   </p>
-                  <p className="mono mt-1 text-[10px] uppercase tracking-wider text-muted">
+                  <p className="mono mt-1 text-[11px] uppercase leading-[1.4] tracking-[0.08em] text-muted">
                     {items.length} round{items.length === 1 ? "" : "s"}
                   </p>
                 </div>
@@ -456,13 +491,13 @@ export default function ContestsExplorer({
                         <span className="block truncate text-[13px] font-medium group-hover:text-signal">
                           {contest.name}
                         </span>
-                        <span className="mono block text-[10px] uppercase tracking-wider text-muted">
+                        <span className="mono block text-[11px] uppercase leading-[1.4] tracking-[0.08em] text-muted">
                           {contest.platform} · {contest.type} · {formatDuration(contest.duration)}
                         </span>
                       </span>
                       <Countdown
                         startTime={contest.startTime}
-                        className="mono text-[10px] tabular-nums text-muted"
+                        className="mono text-[11px] tabular-nums text-muted"
                       />
                       <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
                     </button>

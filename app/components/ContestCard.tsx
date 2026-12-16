@@ -33,12 +33,16 @@ export default function ContestCard({
       <div className="flex items-start justify-between gap-3">
         <span className="flex items-center gap-2">
           <span className="platform-dot" aria-hidden="true" />
-          <span className="mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          <span className="mono text-[11px] uppercase leading-[1.35] tracking-[0.12em] text-muted">
             {contest.platform}
           </span>
         </span>
         <div className="flex items-center gap-2">
-          {status === "live" && <span className="status-live mono text-[10px]">LIVE</span>}
+          {status === "live" && (
+            <span className="status-live mono text-[11px] uppercase leading-none tracking-[0.08em]">
+              LIVE
+            </span>
+          )}
           <span className="chip">{contest.type}</span>
         </div>
       </div>
@@ -47,7 +51,7 @@ export default function ContestCard({
         {contest.name}
       </h3>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs leading-[1.5] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
           {formatDate(contest.startTime, timeZone)} · {formatTime(contest.startTime, timeZone)}

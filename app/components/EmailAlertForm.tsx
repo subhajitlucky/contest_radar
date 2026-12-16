@@ -33,7 +33,11 @@ export default function EmailAlertForm() {
 
       if (!response.ok || !payload.ok) {
         setStatus("error");
-        setMessage(payload.error || "Could not save your subscription.");
+        setMessage(
+          response.status === 503
+            ? "Email alerts aren't available right now. Try again soon or use calendar feeds."
+            : payload.error || "Could not save your subscription."
+        );
         return;
       }
 

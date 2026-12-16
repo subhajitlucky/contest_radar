@@ -9,7 +9,7 @@
   --panel: #111113;
   --panel-2: #17171a;
   --ink: #f4f3ef;
-  --muted: #9b9b96;
+  --muted: #a3a39d;
   --line: #27272b;
   --signal: #ff5a2a;
   --signal-ink: #100704;
@@ -24,7 +24,7 @@
   --panel: #fbfaf7;
   --panel-2: #f0efe9;
   --ink: #121212;
-  --muted: #6a6a66;
+  --muted: #5f5f5b;
   --line: #dedcd4;
   --signal: #c2410c;
   --signal-ink: #fffaf5;
@@ -195,9 +195,9 @@ body {
 .eyebrow {
   font-family: var(--font-plex-mono), ui-monospace, monospace;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-size: 0.66rem;
-  line-height: 1.2;
+  letter-spacing: 0.12em;
+  font-size: 0.6875rem;
+  line-height: 1.25;
   color: var(--muted);
 }
 
@@ -281,10 +281,11 @@ body {
   gap: 0.4rem;
   border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 0.32rem 0.55rem;
+  padding: 0.36rem 0.6rem;
   font-family: var(--font-plex-mono), ui-monospace, monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.03em;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
   background: transparent;
@@ -309,7 +310,8 @@ body {
 }
 
 .field::placeholder {
-  color: color-mix(in srgb, var(--muted) 80%, transparent);
+  color: var(--muted);
+  opacity: 1;
 }
 
 .field:focus {

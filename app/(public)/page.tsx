@@ -9,6 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Countdown from "@/app/components/Countdown";
+import ExtensionPromo from "@/app/components/home/ExtensionPromo";
+import TrustBand from "@/app/components/home/TrustBand";
 import {
   PLATFORM_META,
   formatDate,
@@ -234,6 +236,8 @@ export default async function PublicHomePage() {
         </div>
       </section>
 
+      <TrustBand />
+
       <section className="border-b border-line px-5 py-14 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -300,6 +304,8 @@ export default async function PublicHomePage() {
           })}
         </div>
       </section>
+
+      <ExtensionPromo previewContests={upcoming.slice(0, 5)} timeZone={timeZone} />
 
       <section className="border-b border-line px-5 py-14 sm:px-8">
         <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">

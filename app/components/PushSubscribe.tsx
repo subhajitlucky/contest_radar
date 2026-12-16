@@ -65,7 +65,7 @@ export default function PushSubscribe() {
   const enable = async () => {
     if (!VAPID_PUBLIC_KEY) {
       setStatus("error");
-      setMessage("Browser push is not configured on this deployment yet.");
+      setMessage("Browser push is coming soon on this site. Try calendar feeds in the meantime.");
       return;
     }
 
@@ -111,7 +111,11 @@ export default function PushSubscribe() {
 
       if (!response.ok || !payload.ok) {
         setStatus("error");
-        setMessage(payload.error || "Could not enable browser push.");
+        setMessage(
+          response.status === 503
+            ? "Browser push isn't available right now. Try again soon or use calendar feeds."
+            : payload.error || "Could not enable browser push."
+        );
         return;
       }
 
@@ -160,7 +164,11 @@ export default function PushSubscribe() {
 
       if (!response.ok || !payload.ok) {
         setStatus("error");
-        setMessage(payload.error || "Could not disable browser push.");
+        setMessage(
+          response.status === 503
+            ? "Browser push isn't available right now. Try again soon or use calendar feeds."
+            : payload.error || "Could not disable browser push."
+        );
         return;
       }
 
@@ -222,7 +230,10 @@ export default function PushSubscribe() {
       </div>
 
       {message && (
-        <p className={`text-xs ${status === "error" ? "text-hot" : "text-signal"}`}>
+        <p
+          role={status === "error" ? "alert" : "status"}
+          className={`text-xs leading-relaxed ${status === "error" ? "text-hot" : "text-signal"}`}
+        >
           {message}
         </p>
       )}

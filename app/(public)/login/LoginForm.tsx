@@ -22,7 +22,11 @@ export default function LoginForm() {
 
       if (!response.ok || !payload.ok) {
         setStatus("error");
-        setMessage(payload.error || "Could not send the sign-in link.");
+        setMessage(
+          response.status === 503
+            ? "Sign-in isn't available right now. Try again soon or set up alerts without an account."
+            : payload.error || "Could not send the sign-in link."
+        );
         return;
       }
 
