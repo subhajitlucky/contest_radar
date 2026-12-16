@@ -20,7 +20,6 @@ import {
   formatDate,
   formatDuration,
   formatTime,
-  getContestStatus,
   getGoogleCalendarUrl,
   type Contest,
   type PlatformKey,
@@ -41,23 +40,83 @@ type ViewMode = "agenda" | "grid";
 
 const PLATFORM_KEYS = Object.keys(PLATFORM_META) as PlatformKey[];
 
+const RANGE_OPTIONS = [
+  { value: "all", label: "All" },
+  { value: "live", label: "Live now" },
+  { value: "next24h", label: "Next 24h" },
+  { value: "week", label: "This week" },
+] as const;
+
+type DateRangeFilter = (typeof RANGE_OPTIONS)[number]["value"];
+type ContestStatus = "upcoming" | "live" | "ended";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
+
+function parsePlatformParam(value: string | null): PlatformFilter | null {
+  if (!value) return null;
+  if (value === "all") return "all";
+  return Object.hasOwn(PLATFORM_META, value) ? (value as PlatformKey) : null;
+}
+
+function parseRangeParam(value: string | null): DateRangeFilter | null {
+  return RANGE_OPTIONS.some((option) => option.value === value)
+    ? (value as DateRangeFilter)
+    : null;
+}
+
+function parseViewParam(value: string | null): ViewMode | null {
+  return value === "grid" || value === "agenda" ? value : null;
+}
+
+function parseFavoritesParam(value: string | null): boolean {
+  return value === "1" || value === "true";
+}
+
+function statusAt(contest: Contest, now: number): ContestStatus {
+  const start = new Date(contest.startTime).getTime();
+  const end = new Date(contest.endTime).getTime();
+  if (now < start) return "upcoming";
+  if (now <= end) return "live";
+  return "ended";
+}
+
+function matchesRange(contest: Contest, range: DateRangeFilter, now: number): boolean {
+  if (range === "all") return true;
+  const start = new Date(contest.startTime).getTime();
+  const end = new Date(contest.endTime).getTime();
+
+  if (range === "live") return start <= now && end >= now;
+  if (range === "next24h") return start > now && start <= now + DAY_MS;
+  return end >= now && start <= now + WEEK_MS;
+}
+
 export default function ContestsExplorer({
   contests,
   initialPlatform = "all",
   initialQuery = "",
+  initialView = "agenda",
+  initialRange = "all",
+  initialFavorites = false,
   initialHighlight,
   timeZone,
 }: {
   contests: Contest[];
   initialPlatform?: PlatformFilter;
   initialQuery?: string;
+  initialView?: ViewMode;
+  initialRange?: DateRangeFilter;
+  initialFavorites?: boolean;
   initialHighlight?: string;
   timeZone: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [platform, setPlatform] = useState<PlatformFilter>(initialPlatform);
-  const [view, setView] = useState<ViewMode>("agenda");
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [view, setView] = useState<ViewMode>(initialView);
+  const [range, setRange] = useState<DateRangeFilter>(initialRange);
+  const [savedOnly, setSavedOnly] = useState(initialFavorites);
+  const [now, setNow] = useState(() => Date.now());
+  const urlReadyRef = useRef(false);
   const favoritesRaw = useSyncExternalStore(
     subscribeFavorites,
     getFavoritesSnapshot,
@@ -71,12 +130,44 @@ export default function ContestsExplorer({
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!urlReadyRef.current) return;
+
     const params = new URLSearchParams();
     if (platform !== "all") params.set("platform", platform);
-    if (query.trim()) params.set("q", query.trim());
-    const next = params.toString();
-    window.history.replaceState(null, "", next ? `${window.location.pathname}?${next}` : window.location.pathname);
-  }, [platform, query]);
+    const trimmedQuery = query.trim();
+    if (trimmedQuery) params.set("q", trimmedQuery);
+    if (view !== "agenda") params.set("view", view);
+    if (range !== "all") params.set("range", range);
+    if (savedOnly) params.set("favorites", "1");
+
+    const search = params.toString();
+    const next = search ? `${window.location.pathname}?${search}` : window.location.pathname;
+    if (`${window.location.pathname}${window.location.search}` !== next) {
+      window.history.replaceState(window.history.state, "", next);
+    }
+  }, [platform, query, view, range, savedOnly]);
+
+  useEffect(() => {
+    const applyLocation = () => {
+      const params = new URLSearchParams(window.location.search);
+      setPlatform(parsePlatformParam(params.get("platform")) ?? "all");
+      setQuery(params.get("q") ?? "");
+      setView(parseViewParam(params.get("view")) ?? "agenda");
+      setRange(parseRangeParam(params.get("range")) ?? "all");
+      setSavedOnly(parseFavoritesParam(params.get("favorites")));
+    };
+
+    applyLocation();
+    urlReadyRef.current = true;
+
+    window.addEventListener("popstate", applyLocation);
+    return () => window.removeEventListener("popstate", applyLocation);
+  }, []);
 
   useEffect(() => {
     if (!selected) return;
@@ -109,14 +200,15 @@ export default function ContestsExplorer({
       .filter((contest) => {
         if (platform !== "all" && contest.platformKey !== platform) return false;
         if (savedOnly && !favorites.includes(contestKey(contest))) return false;
+        if (!matchesRange(contest, range, now)) return false;
         if (!needle) return true;
         return `${contest.name} ${contest.platform} ${contest.type}`.toLowerCase().includes(needle);
       })
       .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
-  }, [contests, platform, query, savedOnly, favorites]);
+  }, [contests, platform, query, savedOnly, favorites, range, now]);
 
-  const live = filtered.filter((contest) => getContestStatus(contest.startTime, contest.endTime) === "live");
-  const upcoming = filtered.filter((contest) => getContestStatus(contest.startTime, contest.endTime) === "upcoming");
+  const live = filtered.filter((contest) => statusAt(contest, now) === "live");
+  const upcoming = filtered.filter((contest) => statusAt(contest, now) === "upcoming");
 
   const groups = useMemo(() => {
     const map = new Map<string, Contest[]>();
@@ -129,88 +221,123 @@ export default function ContestsExplorer({
     return [...map.entries()];
   }, [upcoming, timeZone]);
 
-  const hasFilters = platform !== "all" || query.trim().length > 0 || savedOnly;
+  const hasFilters = platform !== "all" || query.trim().length > 0 || savedOnly || range !== "all";
 
   return (
     <div className="space-y-4">
       <div className="sticky top-16 z-20 -mx-4 border-b border-line bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search contests, platforms, or rounds..."
-              aria-label="Search contests"
-              className="field h-10 pl-10"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex gap-1.5 overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => setPlatform("all")}
-                aria-pressed={platform === "all"}
-                className={`chip shrink-0 ${platform === "all" ? "chip-active" : ""}`}
-              >
-                All
-                <span className="opacity-60">{contests.length}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSavedOnly((value) => !value)}
-                aria-pressed={savedOnly}
-                className={`chip shrink-0 ${savedOnly ? "chip-active" : ""}`}
-              >
-                <Star className="h-3 w-3" aria-hidden="true" />
-                Saved
-                <span className="opacity-60">{favorites.length}</span>
-              </button>
-              {PLATFORM_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setPlatform(key)}
-                  aria-pressed={platform === key}
-                  data-platform={key}
-                  className={`chip shrink-0 ${platform === key ? "chip-active" : ""}`}
-                >
-                  <span className="platform-dot" aria-hidden="true" />
-                  {PLATFORM_META[key].name}
-                  <span className="opacity-60">{counts.get(key) ?? 0}</span>
-                </button>
-              ))}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search contests, platforms, or rounds..."
+                aria-label="Search contests"
+                className="field h-11 pl-10 sm:h-10"
+              />
             </div>
 
-            <div className="flex shrink-0 items-center rounded-md border border-line p-0.5">
+            <div
+              role="group"
+              aria-label="View"
+              className="flex shrink-0 items-center rounded-md border border-line p-0.5"
+            >
               <button
                 type="button"
                 onClick={() => setView("agenda")}
                 aria-pressed={view === "agenda"}
                 aria-label="Agenda view"
-                className={`flex h-7 w-7 items-center justify-center rounded ${
+                className={`flex h-11 w-11 items-center justify-center rounded sm:h-8 sm:w-8 ${
                   view === "agenda" ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"
                 }`}
               >
-                <Rows3 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Rows3 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setView("grid")}
                 aria-pressed={view === "grid"}
                 aria-label="Grid view"
-                className={`flex h-7 w-7 items-center justify-center rounded ${
+                className={`flex h-11 w-11 items-center justify-center rounded sm:h-8 sm:w-8 ${
                   view === "grid" ? "bg-panel-2 text-ink" : "text-muted hover:text-ink"
                 }`}
               >
-                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                <LayoutGrid className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               </button>
             </div>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Date range"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {RANGE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setRange(option.value)}
+                aria-pressed={range === option.value}
+                data-range={option.value}
+                className={`chip min-h-11 justify-center px-3 sm:min-h-9 ${
+                  range === option.value ? "chip-active" : ""
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Platform and saved filters"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <button
+              type="button"
+              onClick={() => setPlatform("all")}
+              aria-pressed={platform === "all"}
+              className={`chip min-h-11 justify-center px-3 sm:min-h-9 ${
+                platform === "all" ? "chip-active" : ""
+              }`}
+            >
+              All
+              <span className="opacity-60">{contests.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSavedOnly((value) => !value)}
+              aria-pressed={savedOnly}
+              className={`chip min-h-11 justify-center px-3 sm:min-h-9 ${
+                savedOnly ? "chip-active" : ""
+              }`}
+            >
+              <Star className="h-3.5 w-3.5" aria-hidden="true" />
+              Saved
+              <span className="opacity-60">{favorites.length}</span>
+            </button>
+            {PLATFORM_KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPlatform(key)}
+                aria-pressed={platform === key}
+                data-platform={key}
+                className={`chip min-h-11 justify-center px-3 sm:min-h-9 ${
+                  platform === key ? "chip-active" : ""
+                }`}
+              >
+                <span className="platform-dot" aria-hidden="true" />
+                {PLATFORM_META[key].name}
+                <span className="opacity-60">{counts.get(key) ?? 0}</span>
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -226,14 +353,15 @@ export default function ContestsExplorer({
               onClick={() => {
                 setQuery("");
                 setPlatform("all");
+                setRange("all");
                 setSavedOnly(false);
               }}
-              className="text-[11px] font-medium text-muted underline underline-offset-4 hover:text-ink"
+              className="inline-flex min-h-11 items-center text-[11px] font-medium text-muted underline underline-offset-4 hover:text-ink sm:min-h-0"
             >
               Clear
             </button>
           )}
-          <a href="/api/calendar.ics" className="btn btn-ghost btn-sm">
+          <a href="/api/calendar.ics" className="btn btn-ghost btn-sm min-h-11 sm:min-h-8">
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export .ics
           </a>
@@ -272,16 +400,17 @@ export default function ContestsExplorer({
         <div className="panel flex flex-col items-center gap-4 px-6 py-16 text-center">
           <p className="text-base font-medium">No contests match this view.</p>
           <p className="max-w-md text-sm text-muted">
-            Try another platform or clear the search. Sources refresh every five minutes.
+            Try another date range, platform, or search. Sources refresh every five minutes.
           </p>
           <button
             type="button"
             onClick={() => {
               setQuery("");
               setPlatform("all");
+              setRange("all");
               setSavedOnly(false);
             }}
-            className="btn btn-signal"
+            className="btn btn-signal min-h-11"
           >
             Clear filters
           </button>
@@ -297,50 +426,52 @@ export default function ContestsExplorer({
           ))}
         </div>
       ) : (
-        <div className="border-t border-line">
-          {groups.map(([day, items]) => (
-            <section key={day} className="grid gap-3 border-b border-line py-5 sm:grid-cols-[132px_1fr] sm:gap-6">
-              <div>
-                <p className="mono text-[11px] font-medium uppercase tracking-wider">
-                  {formatDate(items[0].startTime, timeZone)}
-                </p>
-                <p className="mono mt-1 text-[10px] uppercase tracking-wider text-muted">
-                  {items.length} round{items.length === 1 ? "" : "s"}
-                </p>
-              </div>
+        groups.length > 0 && (
+          <div className="border-t border-line">
+            {groups.map(([day, items]) => (
+              <section key={day} className="grid gap-3 border-b border-line py-5 sm:grid-cols-[132px_1fr] sm:gap-6">
+                <div>
+                  <p className="mono text-[11px] font-medium uppercase tracking-wider">
+                    {formatDate(items[0].startTime, timeZone)}
+                  </p>
+                  <p className="mono mt-1 text-[10px] uppercase tracking-wider text-muted">
+                    {items.length} round{items.length === 1 ? "" : "s"}
+                  </p>
+                </div>
 
-              <div className="divide-y divide-line/70">
-                {items.map((contest) => (
-                  <button
-                    key={`${contest.platformKey}-${contest.id}`}
-                    type="button"
-                    onClick={() => setSelected(contest)}
-                    data-platform={contest.platformKey}
-                    className="group grid w-full grid-cols-[64px_12px_1fr_auto_16px] items-center gap-3 px-2 py-3 text-left transition-colors hover:bg-panel"
-                  >
-                    <span className="mono whitespace-nowrap text-[11px] tabular-nums text-muted">
-                      {formatTime(contest.startTime, timeZone)}
-                    </span>
-                    <span className="platform-dot" aria-hidden="true" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-medium group-hover:text-signal">
-                        {contest.name}
+                <div className="divide-y divide-line/70">
+                  {items.map((contest) => (
+                    <button
+                      key={`${contest.platformKey}-${contest.id}`}
+                      type="button"
+                      onClick={() => setSelected(contest)}
+                      data-platform={contest.platformKey}
+                      className="group grid w-full grid-cols-[64px_12px_1fr_auto_16px] items-center gap-3 px-2 py-3 text-left transition-colors hover:bg-panel"
+                    >
+                      <span className="mono whitespace-nowrap text-[11px] tabular-nums text-muted">
+                        {formatTime(contest.startTime, timeZone)}
                       </span>
-                      <span className="mono block text-[10px] uppercase tracking-wider text-muted">
-                        {contest.platform} · {contest.type} · {formatDuration(contest.duration)}
+                      <span className="platform-dot" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13px] font-medium group-hover:text-signal">
+                          {contest.name}
+                        </span>
+                        <span className="mono block text-[10px] uppercase tracking-wider text-muted">
+                          {contest.platform} · {contest.type} · {formatDuration(contest.duration)}
+                        </span>
                       </span>
-                    </span>
-                    <Countdown
-                      startTime={contest.startTime}
-                      className="mono text-[10px] tabular-nums text-muted"
-                    />
-                    <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+                      <Countdown
+                        startTime={contest.startTime}
+                        className="mono text-[10px] tabular-nums text-muted"
+                      />
+                      <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )
       )}
 
       {selected && (
@@ -381,7 +512,15 @@ export default function ContestsExplorer({
             </h2>
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="chip">{selected.type}</span>
-              {selected.difficulty && <span className="chip">{selected.difficulty}</span>}
+              {selected.difficulty && selected.difficulty !== "Unknown" && (
+                <span
+                  className="chip"
+                  title="Estimated from the contest name; not official"
+                  aria-label={`Estimated level: ${selected.difficulty}. Inferred from the contest name, not official.`}
+                >
+                  Est. level: {selected.difficulty}
+                </span>
+              )}
             </div>
 
             <dl className="mt-6 divide-y divide-line border-y border-line">
@@ -391,7 +530,7 @@ export default function ContestsExplorer({
                 value={`${formatTime(selected.startTime, timeZone)} ${timeZoneLabel(timeZone)}`}
               />
               <DetailRow label="Duration" value={formatDuration(selected.duration)} />
-              <DetailRow label="Status" value={getContestStatus(selected.startTime, selected.endTime)} />
+              <DetailRow label="Status" value={statusAt(selected, now)} />
             </dl>
 
             <div className="mt-6">

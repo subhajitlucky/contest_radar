@@ -8,13 +8,26 @@ import ContestsExplorer from "@/app/components/ContestsExplorer";
 export default async function ContestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ platform?: string; q?: string; highlight?: string }>;
+  searchParams: Promise<{
+    platform?: string;
+    q?: string;
+    highlight?: string;
+    view?: string;
+    range?: string;
+    favorites?: string;
+  }>;
 }) {
   const params = await searchParams;
   const initialPlatform =
     params.platform && Object.hasOwn(PLATFORM_META, params.platform)
       ? (params.platform as PlatformKey)
       : "all";
+  const initialView = params.view === "grid" ? "grid" : "agenda";
+  const initialRange =
+    params.range === "live" || params.range === "next24h" || params.range === "week"
+      ? params.range
+      : "all";
+  const initialFavorites = params.favorites === "1" || params.favorites === "true";
   const [contests, stats, timeZone] = await Promise.all([
     getUpcomingContests(),
     getContestStats(),
@@ -65,6 +78,9 @@ export default async function ContestsPage({
           contests={contests}
           initialPlatform={initialPlatform}
           initialQuery={typeof params.q === "string" ? params.q : ""}
+          initialView={initialView}
+          initialRange={initialRange}
+          initialFavorites={initialFavorites}
           initialHighlight={typeof params.highlight === "string" ? params.highlight : undefined}
           timeZone={timeZone}
         />

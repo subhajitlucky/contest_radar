@@ -113,7 +113,10 @@ export default function DiscordForm() {
       </button>
 
       {message && (
-        <p className={`text-sm ${status === "success" ? "text-signal" : "text-hot"}`}>
+        <p
+          role={status === "error" ? "alert" : "status"}
+          className={`text-sm ${status === "success" ? "text-signal" : status === "error" ? "text-hot" : "text-muted"}`}
+        >
           {message}
         </p>
       )}

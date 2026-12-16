@@ -5,7 +5,7 @@ import AlertsConsole from "@/app/components/AlertsConsole";
 export const metadata = {
   title: "Alerts - ContestRadar",
   description:
-    "Free contest alerts via Telegram, email, and calendar feeds for Codeforces, LeetCode, CodeChef, AtCoder, and HackerRank.",
+    "Free contest alerts via Telegram, Discord, email, browser push, and calendar feeds for Codeforces, LeetCode, CodeChef, AtCoder, and HackerRank.",
 };
 
 const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
@@ -16,6 +16,22 @@ export default async function AlertsPage({
   searchParams: Promise<{ confirmed?: string; unsubscribed?: string; error?: string }>;
 }) {
   const params = await searchParams;
+  const availability = {
+    telegram: Boolean(
+      process.env.TELEGRAM_BOT_TOKEN &&
+        process.env.TELEGRAM_WEBHOOK_SECRET &&
+        process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME,
+    ),
+    discord: true,
+    email: Boolean(process.env.RESEND_API_KEY && process.env.ALERT_FROM_EMAIL),
+    push: Boolean(
+      process.env.VAPID_PUBLIC_KEY &&
+        process.env.VAPID_PRIVATE_KEY &&
+        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    ),
+    calendar: true,
+  };
+
   const banner =
     params.confirmed === "1"
       ? { tone: "success", text: "Email alerts confirmed. You are on the list." }
@@ -37,8 +53,8 @@ export default async function AlertsPage({
             Get the signal <span className="serif-accent">first</span>.
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-            Choose Telegram, email, or a calendar feed. Reminders are free and never sit
-            behind a paywall.
+            Choose Telegram, Discord, email, browser push, or a calendar feed. Reminders are
+            free and never sit behind a paywall.
           </p>
         </div>
       </section>
@@ -56,13 +72,23 @@ export default async function AlertsPage({
           </div>
         )}
 
-        <AlertsConsole botUsername={BOT_USERNAME} />
+        <AlertsConsole botUsername={BOT_USERNAME} availability={availability} />
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-          <p className="max-w-xl text-xs leading-relaxed text-muted">
-            Email reminders need the server database and email provider configured.
-            Telegram and calendar feeds work today.
-          </p>
+          <div className="max-w-xl space-y-1.5">
+            <p className="text-xs leading-relaxed text-muted">
+              Email alerts are double opt-in: we email you a confirmation link and reminders
+              only start after you click it. Each channel above shows whether it is ready on
+              this deployment.
+            </p>
+            <p className="text-xs leading-relaxed text-muted">
+              Already subscribed?{" "}
+              <Link href="/profile" className="font-medium text-signal hover:underline">
+                Manage or pause alerts from your profile
+              </Link>
+              .
+            </p>
+          </div>
           <div className="flex gap-2">
             <Link href="/contests" className="btn btn-ghost btn-sm">
               Browse contests

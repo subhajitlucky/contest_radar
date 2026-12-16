@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LogIn } from "lucide-react";
+import {
+  ArrowLeft,
+  BellRing,
+  LogIn,
+  ShieldCheck,
+  Star,
+  Trophy,
+} from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
 import LoginForm from "./LoginForm";
 
@@ -10,6 +17,24 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
+
+const UNLOCKS = [
+  {
+    icon: Star,
+    title: "Favorites sync",
+    copy: "Bookmark contests once and keep the same shortlist across every device.",
+  },
+  {
+    icon: BellRing,
+    title: "Alert management",
+    copy: "Create email, Discord, and web-push alerts, pause or snooze them, and review delivery history.",
+  },
+  {
+    icon: Trophy,
+    title: "Codeforces profile",
+    copy: "Link your handle for rating history, a weekly contest streak, and optional leaderboard presence.",
+  },
+];
 
 export default async function LoginPage({
   searchParams,
@@ -45,43 +70,100 @@ export default async function LoginPage({
       </section>
 
       <section className="px-4 py-8 sm:px-6 lg:px-8">
-        <div className="panel max-w-md p-6 sm:p-7">
-          {user ? (
-            <div className="space-y-4">
-              <p className="text-sm text-muted">Signed in as</p>
-              <p className="text-lg font-semibold">{user.email}</p>
-              <div className="flex flex-wrap gap-2">
-                <Link href="/dashboard" className="btn btn-signal">
-                  Open dashboard
-                </Link>
-                <form action="/api/auth/logout" method="post">
-                  <button type="submit" className="btn btn-outline">
-                    Sign out
-                  </button>
-                </form>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          <div className="panel min-w-0 p-6 sm:p-7">
+            {user ? (
+              <div className="space-y-4">
+                <p className="text-sm text-muted">Signed in as</p>
+                <p className="break-words text-lg font-semibold">{user.email}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="/dashboard" className="btn btn-signal">
+                    Open dashboard
+                  </Link>
+                  <form action="/api/auth/logout" method="post">
+                    <button type="submit" className="btn btn-outline">
+                      Sign out
+                    </button>
+                  </form>
+                </div>
               </div>
-            </div>
-          ) : !emailConfigured ? (
-            <div className="space-y-3">
-              <p className="text-sm font-medium">Email sign-in is not configured yet.</p>
-              <p className="text-xs leading-relaxed text-muted">
-                An administrator needs to set <code>RESEND_API_KEY</code> and{" "}
-                <code>ALERT_FROM_EMAIL</code> before magic links can be sent.
-              </p>
-              <Link href="/contests" className="btn btn-outline btn-sm">
-                Browse the schedule
-              </Link>
-            </div>
-          ) : (
-            <>
-              {error && (
-                <p className="mb-4 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs text-ink">
-                  {error}
+            ) : !emailConfigured ? (
+              <div className="space-y-3">
+                <p className="text-sm font-medium">Email sign-in is not configured yet.</p>
+                <p className="text-xs leading-relaxed text-muted">
+                  An administrator needs to set <code>RESEND_API_KEY</code> and{" "}
+                  <code>ALERT_FROM_EMAIL</code> before magic links can be sent.
                 </p>
-              )}
-              <LoginForm />
-            </>
-          )}
+                <Link href="/contests" className="btn btn-outline btn-sm">
+                  Browse the schedule
+                </Link>
+              </div>
+            ) : (
+              <>
+                {error && (
+                  <p
+                    role="alert"
+                    className="mb-4 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-ink"
+                  >
+                    {error}
+                  </p>
+                )}
+                <LoginForm />
+              </>
+            )}
+          </div>
+
+          <aside className="panel min-w-0 p-6 sm:p-7" aria-labelledby="login-unlocks-heading">
+            <p className="eyebrow">What signing in unlocks</p>
+            <h2
+              id="login-unlocks-heading"
+              className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+            >
+              One account across every device.
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Browsing the schedule stays free without an account. Signing in keeps your
+              setup with you when you switch devices.
+            </p>
+
+            <ul className="mt-5 space-y-4">
+              {UNLOCKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.title} className="flex gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-panel-2">
+                      <Icon className="h-4 w-4 text-signal" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-ink">{item.title}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                        {item.copy}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-5 rounded-lg border border-line bg-panel-2 p-4">
+              <p className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <ShieldCheck className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                Private by design
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                We use passwordless magic link sign-in — no passwords are stored. Each
+                link expires in 15 minutes and can be used once.
+              </p>
+            </div>
+
+            <Link
+              href="/contests"
+              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-signal hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Browse the schedule without signing in
+            </Link>
+          </aside>
         </div>
       </section>
     </div>

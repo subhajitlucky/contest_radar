@@ -110,6 +110,11 @@ export default async function ProfilePage() {
   const user = await getSessionUser();
   const account = user ? await loadAccount(user.id) : EMPTY_ACCOUNT;
   const alertsCount = account.alerts.length + account.pushCount;
+  const isNewUser =
+    Boolean(user) &&
+    !account.cfHandle &&
+    alertsCount === 0 &&
+    account.contests === 0;
 
   return (
     <div>
@@ -159,6 +164,75 @@ export default async function ProfilePage() {
         </div>
       </section>
 
+      {isNewUser && (
+        <section
+          className="px-4 pt-4 sm:px-6 lg:px-8"
+          aria-labelledby="profile-onboarding-heading"
+        >
+          <div className="panel border-signal/35 p-5 sm:p-6">
+            <p className="eyebrow">Getting started</p>
+            <h2
+              id="profile-onboarding-heading"
+              className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
+            >
+              Set up your contest signal in three steps
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+              Your account is ready. Finish these steps to load your rating history, get
+              alerts before contests start, and sync favorites across devices.
+            </p>
+
+            <ol className="mt-5 grid gap-3 md:grid-cols-3">
+              <li className="flex min-w-0 flex-col rounded-xl border border-line bg-panel-2 p-4">
+                <p className="eyebrow flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-[10px] text-ink">
+                    1
+                  </span>
+                  Link Codeforces handle
+                </p>
+                <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">
+                  Add your handle to load rating history, your weekly contest streak, and
+                  practice suggestions.
+                </p>
+                <a href="#link-codeforces" className="btn btn-outline btn-sm mt-3 self-start">
+                  Link handle
+                </a>
+              </li>
+              <li className="flex min-w-0 flex-col rounded-xl border border-line bg-panel-2 p-4">
+                <p className="eyebrow flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-[10px] text-ink">
+                    2
+                  </span>
+                  Choose alert channels
+                </p>
+                <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">
+                  Pick email, Discord, or web push and set how early you want a reminder
+                  before a round starts.
+                </p>
+                <Link href="/alerts" className="btn btn-outline btn-sm mt-3 self-start">
+                  Set up alerts
+                </Link>
+              </li>
+              <li className="flex min-w-0 flex-col rounded-xl border border-line bg-panel-2 p-4">
+                <p className="eyebrow flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-[10px] text-ink">
+                    3
+                  </span>
+                  Set favorites
+                </p>
+                <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">
+                  Star contests to build a shortlist, then sync it to your account so it
+                  follows you across devices.
+                </p>
+                <Link href="/contests" className="btn btn-outline btn-sm mt-3 self-start">
+                  Browse contests
+                </Link>
+              </li>
+            </ol>
+          </div>
+        </section>
+      )}
+
       {user && (
         <section className="grid gap-4 px-4 pt-4 sm:px-6 lg:grid-cols-2 lg:px-8">
           <div className="panel p-5">
@@ -177,7 +251,7 @@ export default async function ProfilePage() {
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div id="link-codeforces" className="scroll-mt-24 space-y-4">
             <LinkCodeforces initialHandle={account.cfHandle} initialRating={account.cfRating} />
             <LeaderboardOptIn initialOptIn={account.optIn} hasHandle={Boolean(account.cfHandle)} />
           </div>

@@ -110,7 +110,15 @@ export default async function ContestDetailPage({
               {contest.platform}
             </span>
             <span className="chip">{contest.type}</span>
-            {contest.difficulty && <span className="chip">{contest.difficulty}</span>}
+            {contest.difficulty && contest.difficulty !== "Unknown" && (
+              <span
+                className="chip"
+                title="Estimated from the contest name; not official"
+                aria-label={`Estimated level: ${contest.difficulty}. Inferred from the contest name, not official.`}
+              >
+                Est. level: {contest.difficulty}
+              </span>
+            )}
             {status === "live" && <span className="status-live mono text-[10px]">LIVE</span>}
           </div>
 
@@ -177,9 +185,18 @@ export default async function ContestDetailPage({
             <DetailRow label="Type" value={contest.type} />
             <DetailRow label="Duration" value={formatDuration(contest.duration)} />
             {contest.participants ? (
-              <DetailRow label="Expected" value={`~${contest.participants.toLocaleString()}`} />
+              <DetailRow
+                label="Est. participants"
+                value={`~${contest.participants.toLocaleString()}`}
+                title="Estimated from the contest name; not official"
+              />
             ) : null}
           </dl>
+          {(contest.participants || (contest.difficulty && contest.difficulty !== "Unknown")) && (
+            <p className="mt-3 text-[11px] leading-relaxed text-muted">
+              Level and participant figures are estimates inferred from the contest name, not official data.
+            </p>
+          )}
           <a
             href={PLATFORM_META[platformKey].url}
             target="_blank"
@@ -204,9 +221,17 @@ function Meta({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({
+  label,
+  value,
+  title,
+}: {
+  label: string;
+  value: string;
+  title?: string;
+}) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
+    <div className="flex items-center justify-between gap-4 py-3" title={title}>
       <dt className="eyebrow">{label}</dt>
       <dd className="text-[13px] font-medium">{value}</dd>
     </div>

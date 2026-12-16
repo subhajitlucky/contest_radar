@@ -54,10 +54,15 @@ export default function ContestCard({
         </span>
         <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
         <span>{formatDuration(contest.duration)}</span>
-        {contest.difficulty && (
+        {contest.difficulty && contest.difficulty !== "Unknown" && (
           <>
             <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
-            <span>{contest.difficulty}</span>
+            <span
+              title="Estimated from the contest name; not official"
+              aria-label={`Estimated level: ${contest.difficulty}. Inferred from the contest name, not official.`}
+            >
+              Est. level: {contest.difficulty}
+            </span>
           </>
         )}
       </div>

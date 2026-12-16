@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { Code2, ExternalLink } from "lucide-react";
 import ApiKeyManager from "./ApiKeyManager";
+import CopyButton from "./CopyButton";
+import DeveloperDocsNav from "./DeveloperDocsNav";
 
 export const metadata = {
   title: "Developers - ContestRadar",
   description:
     "Versioned read-only APIs for the ContestRadar multi-platform contest schedule, stats, calendar feeds, and optional API keys.",
 };
+
+const BASE_URL = "https://contestradar.vercel.app";
+const OPENAPI_URL = `${BASE_URL}/api/v1/openapi.json`;
 
 const V1_ENDPOINTS = [
   {
@@ -180,16 +185,22 @@ END:VCALENDAR`,
   },
 ];
 
-const CURL_EXAMPLES = `# Anonymous: 60 requests/minute per client
-curl "https://contestradar.vercel.app/api/v1/contests?platform=codeforces"
-
-# With an API key: default 600 requests/hour, configurable per key
-curl -H "Authorization: Bearer cr_live_your_key_here" \\
-  "https://contestradar.vercel.app/api/v1/contests?platform=codeforces"
-
-# The X-API-Key header is also accepted
-curl -H "X-API-Key: cr_live_your_key_here" \\
-  "https://contestradar.vercel.app/api/v1/stats"`;
+const CURL_SNIPPETS = [
+  {
+    label: "Anonymous · 60 requests/minute per client",
+    code: `curl "${BASE_URL}/api/v1/contests?platform=codeforces"`,
+  },
+  {
+    label: "With an API key · default 600 requests/hour, configurable per key",
+    code: `curl -H "Authorization: Bearer cr_live_your_key_here" \\
+  "${BASE_URL}/api/v1/contests?platform=codeforces"`,
+  },
+  {
+    label: "The X-API-Key header is also accepted",
+    code: `curl -H "X-API-Key: cr_live_your_key_here" \\
+  "${BASE_URL}/api/v1/stats"`,
+  },
+];
 
 export default function DevelopersPage() {
   return (
@@ -211,7 +222,12 @@ export default function DevelopersPage() {
         </div>
       </section>
 
-      <section className="border-b border-line px-4 py-8 sm:px-6 lg:px-8">
+      <DeveloperDocsNav />
+
+      <section
+        id="quickstart"
+        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
+      >
         <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
           <aside className="panel h-fit min-w-0 p-5">
             <p className="eyebrow">Versioned API</p>
@@ -239,85 +255,97 @@ export default function DevelopersPage() {
           </aside>
 
           <div className="min-w-0 space-y-4">
-            <article className="panel p-5">
-              <h3 className="text-sm font-semibold tracking-tight">v1 endpoints</h3>
-              <ul className="mt-3 divide-y divide-line border-y border-line">
-                {V1_ENDPOINTS.map((endpoint) => (
-                  <li key={endpoint.path} className="py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="chip chip-active">{endpoint.method}</span>
-                      <code className="mono break-all text-[12px] font-medium">
-                        {endpoint.path}
-                      </code>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                      {endpoint.description}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </article>
+            <article className="panel min-w-0 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold tracking-tight">Quick start</h2>
+                <code className="mono text-[11px] text-muted">v1 · JSON / iCal</code>
+              </div>
 
-            <article className="panel p-5">
-              <h3 className="text-sm font-semibold tracking-tight">Quick start</h3>
-              <pre
-                style={{ overflowX: "auto" }}
-                className="mt-3 rounded-md border border-line bg-panel-2 p-3 font-mono text-[10px] leading-relaxed text-muted"
-              >
-                {CURL_EXAMPLES}
-              </pre>
-              <p className="mt-3 text-xs leading-relaxed text-muted">
+              <div className="mt-4 space-y-3">
+                {CURL_SNIPPETS.map((snippet) => (
+                  <div
+                    key={snippet.label}
+                    className="min-w-0 overflow-hidden rounded-md border border-line bg-panel-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+                      <p className="text-[11px] font-medium text-muted">{snippet.label}</p>
+                      <CopyButton
+                        value={snippet.code}
+                        label="Copy curl"
+                        copiedLabel="Copied curl"
+                        what="curl snippet"
+                      />
+                    </div>
+                    <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-ink/90">
+                      <code>{snippet.code}</code>
+                    </pre>
+                  </div>
+                ))}
+              </div>
+
+              <p className="mt-4 text-xs leading-relaxed text-muted">
                 Anonymous callers get 60 requests/minute per client. API keys start at 600
                 requests/hour by default and can be configured from 60 to 10000 per hour
                 when created. Quota-exceeded responses return HTTP 429 with{" "}
                 <code className="mono">Retry-After</code>.
               </p>
             </article>
-
-            <article className="panel p-5">
-              <h3 className="text-sm font-semibold tracking-tight">
-                Versioning and deprecation policy
-              </h3>
-              <ul className="mt-2 space-y-2 text-xs leading-relaxed text-muted">
-                <li>
-                  <span className="font-medium text-ink">Stable v1:</span>{" "}
-                  <code className="mono">/api/v1</code> only receives additive,
-                  backwards-compatible changes.
-                </li>
-                <li>
-                  <span className="font-medium text-ink">Breaking changes:</span> shipped
-                  under a new major path (such as <code className="mono">/api/v2</code>)
-                  with at least six months of overlap and advance notice in these docs.
-                </li>
-                <li>
-                  <span className="font-medium text-ink">Legacy routes:</span> unversioned
-                  endpoints stay supported for existing clients, but new integrations
-                  should use <code className="mono">/api/v1</code>.
-                </li>
-              </ul>
-            </article>
           </div>
         </div>
       </section>
 
-      <section className="border-b border-line px-4 py-8 sm:px-6 lg:px-8">
-        <ApiKeyManager />
-      </section>
-
-      <section className="px-4 py-8 sm:px-6 lg:px-8">
+      <section
+        id="endpoints"
+        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
+      >
         <div className="mb-4">
+          <p className="eyebrow">Endpoints</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">API endpoints</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            Stable versioned routes for new integrations, plus unversioned legacy routes
+            for existing clients.
+          </p>
+        </div>
+
+        <article className="panel min-w-0 p-5">
+          <h3 className="text-sm font-semibold tracking-tight">v1 endpoints</h3>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {V1_ENDPOINTS.map((endpoint) => (
+              <li key={endpoint.path} className="py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="chip chip-active">{endpoint.method}</span>
+                  <code className="mono break-all text-[12px] font-medium">
+                    {endpoint.path}
+                  </code>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                  {endpoint.description}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </article>
+
+        <div className="mb-4 mt-10">
           <p className="eyebrow">Unversioned endpoints</p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight">
-            Legacy routes
-          </h2>
+          <h3 className="mt-2 text-xl font-semibold tracking-tight">Legacy routes</h3>
         </div>
 
         <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
           <aside className="panel h-fit min-w-0 p-5">
             <p className="eyebrow">Base URL</p>
-            <code className="mt-2 block break-all rounded-md border border-line bg-panel-2 px-3 py-2 font-mono text-[11px]">
-              https://contestradar.vercel.app
-            </code>
+            <div className="mt-2 flex min-w-0 items-start gap-2">
+              <code className="min-w-0 flex-1 break-all rounded-md border border-line bg-panel-2 px-3 py-2 font-mono text-[11px] leading-relaxed">
+                {BASE_URL}
+              </code>
+              <CopyButton
+                value={BASE_URL}
+                label="Copy"
+                copiedLabel="Copied"
+                what="base URL"
+                className="btn btn-outline btn-sm shrink-0"
+              />
+            </div>
             <p className="mt-4 text-xs leading-relaxed text-muted">
               Responses are cached. Use a clear User-Agent and link back to ContestRadar
               when you display the data.
@@ -335,17 +363,18 @@ export default function DevelopersPage() {
 
           <div className="min-w-0 space-y-3">
             {ENDPOINTS.map((endpoint) => (
-              <article key={endpoint.path} className="panel p-5">
+              <article key={endpoint.path} className="panel min-w-0 p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="chip chip-active">{endpoint.method}</span>
-                  <code className="mono break-all text-[12px] font-medium">{endpoint.path}</code>
+                  <code className="mono break-all text-[12px] font-medium">
+                    {endpoint.path}
+                  </code>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{endpoint.description}</p>
-                <pre
-                  style={{ overflowX: "auto" }}
-                  className="mt-3 rounded-md border border-line bg-panel-2 p-3 font-mono text-[10px] leading-relaxed text-muted"
-                >
-                  {endpoint.sample}
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  {endpoint.description}
+                </p>
+                <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-panel-2 p-3 font-mono text-[11px] leading-relaxed text-ink/90">
+                  <code>{endpoint.sample}</code>
                 </pre>
               </article>
             ))}
@@ -359,6 +388,93 @@ export default function DevelopersPage() {
           <Link href="/alerts" className="btn btn-outline">
             Set up alerts
           </Link>
+        </div>
+      </section>
+
+      <section
+        id="api-keys"
+        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
+      >
+        <div className="mb-4">
+          <p className="eyebrow">Authentication</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">API keys</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            Optional credentials for higher, configurable hourly quotas. Sign in with a
+            passwordless email link to create, inspect, or revoke keys tied to your
+            account.
+          </p>
+        </div>
+        <div className="min-w-0">
+          <ApiKeyManager />
+        </div>
+      </section>
+
+      <section
+        id="openapi"
+        className="scroll-mt-36 px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
+      >
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+          <article className="panel min-w-0 p-5 sm:p-6">
+            <p className="eyebrow">OpenAPI</p>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight">
+              OpenAPI 3.1 spec
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Machine-readable schema for every v1 endpoint, parameter, and response
+              envelope. Import it into your API client or generate a typed consumer.
+            </p>
+
+            <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-line bg-panel-2 p-2 pl-3">
+              <code className="mono min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-[11px] text-ink">
+                {OPENAPI_URL}
+              </code>
+              <CopyButton
+                value={OPENAPI_URL}
+                label="Copy URL"
+                copiedLabel="Copied URL"
+                what="OpenAPI URL"
+                className="btn btn-outline btn-sm shrink-0"
+              />
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a
+                href="/api/v1/openapi.json"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-signal btn-sm"
+              >
+                Open OpenAPI spec
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+              <a href="/api/v1/openapi.json" download="contestradar-openapi.json" className="btn btn-outline btn-sm">
+                Download JSON
+              </a>
+            </div>
+          </article>
+
+          <article className="panel min-w-0 p-5 sm:p-6">
+            <h2 className="text-lg font-semibold tracking-tight">
+              Versioning and deprecation policy
+            </h2>
+            <ul className="mt-3 space-y-3 text-xs leading-relaxed text-muted">
+              <li>
+                <span className="font-medium text-ink">Stable v1:</span>{" "}
+                <code className="mono">/api/v1</code> only receives additive,
+                backwards-compatible changes.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Breaking changes:</span> shipped
+                under a new major path (such as <code className="mono">/api/v2</code>)
+                with at least six months of overlap and advance notice in these docs.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Legacy routes:</span> unversioned
+                endpoints stay supported for existing clients, but new integrations
+                should use <code className="mono">/api/v1</code>.
+              </li>
+            </ul>
+          </article>
         </div>
       </section>
     </div>

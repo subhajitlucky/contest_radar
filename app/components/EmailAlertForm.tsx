@@ -108,18 +108,30 @@ export default function EmailAlertForm() {
       </div>
 
       <button type="submit" disabled={status === "loading"} className="btn btn-signal w-full">
-        {status === "loading" ? "Saving…" : "Get email alerts"}
+        {status === "loading" ? "Sending…" : "Send confirmation link"}
       </button>
 
-      {message && (
-        <p className={`text-sm ${status === "success" ? "text-signal" : "text-hot"}`}>
+      {status === "success" && (
+        <div
+          role="status"
+          className="rounded-lg border border-signal/40 bg-signal/10 px-3.5 py-3 text-sm"
+        >
+          <p className="font-medium text-ink">
+            Check your inbox and click the confirmation button to activate alerts.
+          </p>
+          {message && <p className="mt-1 text-xs leading-relaxed text-muted">{message}</p>}
+        </div>
+      )}
+
+      {status === "error" && message && (
+        <p role="alert" className="text-sm text-hot">
           {message}
         </p>
       )}
 
       <p className="text-xs leading-relaxed text-muted">
-        You will receive a confirmation email. Email delivery is being enabled; Telegram
-        and calendar feeds are available today.
+        Double opt-in: we email you a confirmation link, and reminders start only after you
+        click it. You can pause or remove alerts anytime from your profile.
       </p>
     </form>
   );

@@ -65,7 +65,7 @@ export default function PushSubscribe() {
   const enable = async () => {
     if (!VAPID_PUBLIC_KEY) {
       setStatus("error");
-      setMessage("Browser push is not available yet.");
+      setMessage("Browser push is not configured on this deployment yet.");
       return;
     }
 

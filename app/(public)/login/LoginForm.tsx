@@ -34,8 +34,11 @@ export default function LoginForm() {
     }
   };
 
+  const hasMessage = Boolean(message);
+  const messageId = "login-form-message";
+
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-4" aria-busy={status === "loading"}>
       <div>
         <label htmlFor="login-email" className="eyebrow">
           Email address
@@ -49,6 +52,8 @@ export default function LoginForm() {
           placeholder="you@example.com"
           className="field mt-2"
           autoComplete="email"
+          aria-invalid={status === "error" ? true : undefined}
+          aria-describedby={status === "error" && hasMessage ? messageId : undefined}
         />
       </div>
 
@@ -56,8 +61,16 @@ export default function LoginForm() {
         {status === "loading" ? "Sending…" : "Email me a sign-in link"}
       </button>
 
-      {message && (
-        <p className={`text-sm ${status === "success" ? "text-signal" : "text-hot"}`}>
+      {hasMessage && (
+        <p
+          id={messageId}
+          role={status === "error" ? "alert" : "status"}
+          aria-live={status === "error" ? "assertive" : "polite"}
+          aria-atomic="true"
+          className={`text-sm leading-relaxed ${
+            status === "success" ? "text-signal" : "text-hot"
+          }`}
+        >
           {message}
         </p>
       )}

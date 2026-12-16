@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Check, Copy, KeyRound } from "lucide-react";
+import { AlertTriangle, Check, Copy, KeyRound } from "lucide-react";
 
 type ApiKeyItem = {
   id: string;
@@ -212,13 +212,26 @@ export default function ApiKeyManager() {
 
       {sessionState === "signed-out" && (
         <div className="mt-5 rounded-lg border border-line bg-panel-2 p-4">
-          <p className="text-sm text-muted">
-            Sign in with your email link to create and revoke API keys. Anonymous API
-            access still works without an account.
+          <p className="text-sm font-medium text-ink">
+            Sign in to create and manage API keys
           </p>
-          <Link href="/login" className="btn btn-signal btn-sm mt-3">
-            Sign in to manage keys
-          </Link>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+            API keys are tied to your ContestRadar account so you can raise your hourly
+            quota and revoke keys later. Sign in with a passwordless email link — no
+            password needed. Anonymous read-only API access still works without an
+            account.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Link href="/login" className="btn btn-signal btn-sm">
+              Sign in to manage keys
+            </Link>
+            <a
+              href="#quickstart"
+              className="text-xs font-semibold text-muted transition-colors hover:text-ink"
+            >
+              Continue with anonymous quickstart
+            </a>
+          </div>
         </div>
       )}
 
@@ -278,16 +291,25 @@ export default function ApiKeyManager() {
 
           {createdKey && (
             <div
-              className="rounded-lg border border-signal/40 bg-signal/10 p-4"
+              className="rounded-lg border border-hot/60 bg-hot/10 p-4"
               role="status"
               aria-live="polite"
             >
-              <p className="text-sm font-semibold text-ink">
-                New key: {createdKey.name}
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                Copy this key now. It will not be shown again.
-              </p>
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-hot"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">
+                    New key: {createdKey.name}
+                  </p>
+                  <p className="mt-1 text-xs font-medium leading-relaxed text-ink">
+                    One-time secret: copy this key now. It will not be shown again after
+                    you dismiss this panel.
+                  </p>
+                </div>
+              </div>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <code
                   className="mono min-w-0 flex-1 break-all rounded-md border border-line bg-panel px-3 py-2 text-[11px] text-ink"

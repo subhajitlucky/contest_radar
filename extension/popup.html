@@ -7,26 +7,151 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <header>
-      <div>
-        <p class="eyebrow">ContestRadar</p>
-        <h1>Next up</h1>
-      </div>
-      <button id="refresh" type="button" aria-label="Refresh">↻</button>
-    </header>
+    <div class="app">
+      <header class="header">
+        <div class="brand">
+          <img
+            class="brand-mark"
+            src="icons/icon48.png"
+            alt=""
+            width="28"
+            height="28"
+          />
+          <div class="brand-copy">
+            <p class="brand-name">ContestRadar</p>
+            <p id="updated" class="updated" role="status" aria-live="polite">
+              Not updated yet
+            </p>
+          </div>
+        </div>
+        <button
+          id="refresh"
+          class="refresh-button"
+          type="button"
+          aria-label="Refresh contests"
+          title="Refresh contests"
+        >
+          <svg
+            class="refresh-icon"
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </header>
 
-    <main id="list" aria-live="polite">
-      <p class="status">Loading contests…</p>
-    </main>
+      <section class="controls" aria-label="Contest controls">
+        <div class="controls-head">
+          <h1>Next up</h1>
+          <label class="tz-field" for="timezone">
+            <span class="tz-label">Time zone</span>
+            <select id="timezone" class="tz-select" aria-label="Time zone">
+              <option value="ist">IST</option>
+              <option value="local">Local</option>
+            </select>
+          </label>
+        </div>
 
-    <footer>
-      <a href="https://contestradar.vercel.app/contests" target="_blank" rel="noreferrer">
-        Open full schedule
-      </a>
-      <a href="https://contestradar.vercel.app/alerts" target="_blank" rel="noreferrer">
-        Alerts
-      </a>
-    </footer>
+        <div id="filters" class="filters" role="group" aria-label="Filter by platform">
+          <button
+            type="button"
+            class="filter-chip is-active"
+            data-filter="all"
+            aria-pressed="true"
+          >
+            <span class="dot dot-all" aria-hidden="true"></span>
+            All
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="codeforces"
+            data-platform="codeforces"
+            aria-pressed="false"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            Codeforces
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="leetcode"
+            data-platform="leetcode"
+            aria-pressed="false"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            LeetCode
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="codechef"
+            data-platform="codechef"
+            aria-pressed="false"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            CodeChef
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="atcoder"
+            data-platform="atcoder"
+            aria-pressed="false"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            AtCoder
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="hackerrank"
+            data-platform="hackerrank"
+            aria-pressed="false"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            HackerRank
+          </button>
+        </div>
+      </section>
+
+      <main id="list" class="list" aria-live="polite" aria-busy="true">
+        <div class="state" role="status">
+          <span class="loading-label">
+            <span class="spinner" aria-hidden="true"></span>
+            Loading upcoming contests…
+          </span>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <a
+          href="https://contestradar.vercel.app/contests"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open full schedule
+        </a>
+        <a
+          href="https://contestradar.vercel.app/alerts"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Alerts
+        </a>
+      </footer>
+    </div>
 
     <script src="popup.js"></script>
   </body>

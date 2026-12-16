@@ -16,6 +16,25 @@ const LINKS = [
   { href: "/developers", label: "Developers" },
 ];
 
+function MenuToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink"
+      aria-expanded={open}
+      aria-controls="public-mobile-menu"
+      aria-label={open ? "Close menu" : "Open menu"}
+    >
+      {open ? (
+        <X className="h-5 w-5" aria-hidden="true" />
+      ) : (
+        <Menu className="h-5 w-5" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
 export default function PublicHeader({ signedIn }: { signedIn: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -27,14 +46,16 @@ export default function PublicHeader({ signedIn }: { signedIn: boolean }) {
     ? { href: "/dashboard", label: "Dashboard" }
     : { href: "/login", label: "Sign in" };
 
+  const toggleMenu = () => setOpen((value) => !value);
+
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur">
-      <div className="shell flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center border border-ink">
+      <div className="shell flex h-16 items-center justify-between gap-2 sm:gap-4">
+        <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-ink">
             <span className="h-1.5 w-1.5 bg-signal" />
           </span>
-          <span>
+          <span className="min-w-0">
             <span className="block text-[17px] font-semibold leading-none tracking-tight">
               ContestRadar
             </span>
@@ -63,30 +84,51 @@ export default function PublicHeader({ signedIn }: { signedIn: boolean }) {
           <div className="hidden xl:block">
             <TimezoneSelect />
           </div>
+          <div className="lg:block xl:hidden">
+            <TimezoneSelect compact />
+          </div>
           <ThemeToggle />
-          <Link href={cta.href} className="btn btn-signal btn-sm">
+          <Link
+            href={cta.href}
+            className="btn btn-signal h-10 px-3 text-xs xl:px-4 xl:text-[0.79rem]"
+          >
             {cta.label}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="flex items-center gap-1 lg:hidden">
+        <div className="flex items-center gap-1.5 sm:hidden">
           <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink"
-            aria-expanded={open}
-            aria-controls="public-mobile-menu"
-            aria-label={open ? "Close menu" : "Open menu"}
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <MenuToggle open={open} onToggle={toggleMenu} />
+        </div>
+
+        <div className="hidden items-center gap-2 sm:flex lg:hidden">
+          <TimezoneSelect compact />
+          <ThemeToggle />
+          <Link href={cta.href} className="btn btn-signal h-10 px-3 text-xs">
+            {cta.label}
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+          <MenuToggle open={open} onToggle={toggleMenu} />
         </div>
       </div>
 
+      <div className="shell flex items-center justify-between gap-3 border-t border-line py-1.5 sm:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="eyebrow shrink-0">Time zone</span>
+          <TimezoneSelect compact />
+        </div>
+        <Link href={cta.href} className="btn btn-signal h-10 shrink-0 px-3 text-xs">
+          {cta.label}
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+
       {open && (
-        <div id="public-mobile-menu" className="border-t border-line bg-background lg:hidden">
+        <div
+          id="public-mobile-menu"
+          className="max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-line bg-background lg:hidden"
+        >
           <nav className="shell grid gap-1 py-3" aria-label="Public mobile">
             {LINKS.map((link) => (
               <Link
@@ -104,9 +146,14 @@ export default function PublicHeader({ signedIn }: { signedIn: boolean }) {
               </Link>
             ))}
             <div className="px-3 py-2">
+              <p className="eyebrow mb-1.5">Time zone</p>
               <TimezoneSelect />
             </div>
-            <Link href={cta.href} onClick={() => setOpen(false)} className="btn btn-signal mt-2">
+            <Link
+              href={cta.href}
+              onClick={() => setOpen(false)}
+              className="btn btn-signal mt-2 h-10"
+            >
               {cta.label}
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
