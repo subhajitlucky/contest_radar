@@ -1,0 +1,30 @@
+{
+  "data": {
+    "upcomingContests": [
+      {
+        "title": "Weekly Contest 450",
+        "titleSlug": "weekly-contest-450",
+        "startTime": 1781697600,
+        "duration": 5400
+      },
+      {
+        "title": "Biweekly Contest 180",
+        "titleSlug": "biweekly-contest-180",
+        "startTime": 1781523000,
+        "duration": 7200
+      },
+      {
+        "title": "Weekly Contest 440",
+        "titleSlug": "weekly-contest-440",
+        "startTime": 1780660800,
+        "duration": 5400
+      },
+      {
+        "title": "Weekly Contest 451 (TBD)",
+        "titleSlug": "weekly-contest-451-tbd",
+        "startTime": 1781528400,
+        "duration": 0
+      }
+    ]
+  }
+}

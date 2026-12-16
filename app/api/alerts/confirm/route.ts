@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { renderActionForm } from "@/lib/actionForm";
+import { appUrl } from "@/lib/alerts";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +34,12 @@ async function readToken(request: NextRequest): Promise<string> {
 
 export async function GET(request: NextRequest) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.redirect(new URL("/alerts?error=db", request.url));
+    return NextResponse.redirect(appUrl("/alerts?error=db"));
   }
 
   const token = request.nextUrl.searchParams.get("token");
   if (!token) {
-    return NextResponse.redirect(new URL("/alerts?error=token", request.url));
+    return NextResponse.redirect(appUrl("/alerts?error=token"));
   }
 
   return htmlResponse(
@@ -54,24 +55,53 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.redirect(new URL("/alerts?error=db", request.url), 303);
+    return NextResponse.redirect(appUrl("/alerts?error=db"), 303);
   }
 
   const token = await readToken(request);
   if (!token) {
-    return NextResponse.redirect(new URL("/alerts?error=token", request.url), 303);
+    return NextResponse.redirect(appUrl("/alerts?error=token"), 303);
   }
 
   const result = await getPool().query(
     `UPDATE alert_subscriptions
-     SET confirmed = TRUE, confirm_token = NULL
-     WHERE confirm_token = $1
+     SET
+       confirmed = TRUE,
+       platforms = CASE
+         WHEN pending_confirm_token = $1 THEN COALESCE(pending_platforms, platforms)
+         ELSE platforms
+       END,
+       lead_minutes = CASE
+         WHEN pending_confirm_token = $1 THEN COALESCE(pending_lead_minutes, lead_minutes)
+         ELSE lead_minutes
+       END,
+       confirm_token = CASE
+         WHEN confirm_token = $1 THEN NULL
+         ELSE confirm_token
+       END,
+       pending_platforms = CASE
+         WHEN pending_confirm_token = $1 THEN NULL
+         ELSE pending_platforms
+       END,
+       pending_lead_minutes = CASE
+         WHEN pending_confirm_token = $1 THEN NULL
+         ELSE pending_lead_minutes
+       END,
+       pending_confirm_token = CASE
+         WHEN pending_confirm_token = $1 THEN NULL
+         ELSE pending_confirm_token
+       END,
+       pending_created_at = CASE
+         WHEN pending_confirm_token = $1 THEN NULL
+         ELSE pending_created_at
+       END
+     WHERE confirm_token = $1 OR pending_confirm_token = $1
      RETURNING id`,
     [token]
   );
 
   return NextResponse.redirect(
-    new URL(result.rowCount ? "/alerts?confirmed=1" : "/alerts?error=token", request.url),
+    appUrl(result.rowCount ? "/alerts?confirmed=1" : "/alerts?error=token"),
     303
   );
 }

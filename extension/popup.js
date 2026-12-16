@@ -41,18 +41,20 @@ function render(contests) {
   list.innerHTML = contests
     .slice(0, 5)
     .map((contest) => {
-      const color = COLORS[contest.platformKey] || "#9b9b96";
+      const color = Object.prototype.hasOwnProperty.call(COLORS, contest.platformKey)
+        ? COLORS[contest.platformKey]
+        : "#9b9b96";
       return `
         <article class="contest" style="--platform:${color}">
           <span class="dot" aria-hidden="true"></span>
           <div>
             <p class="name">${escapeHtml(contest.name)}</p>
-            <p class="meta">${escapeHtml(contest.platform)} · ${formatTime(
-              contest.startTime
+            <p class="meta">${escapeHtml(contest.platform)} · ${escapeHtml(
+              formatTime(contest.startTime)
             )} IST</p>
-            <p class="meta"><span class="countdown">${formatRemaining(
-              contest.startTime
-            )}</span> · ${contest.duration} min</p>
+            <p class="meta"><span class="countdown">${escapeHtml(
+              formatRemaining(contest.startTime)
+            )}</span> · ${escapeHtml(String(contest.duration))} min</p>
           </div>
         </article>
       `;

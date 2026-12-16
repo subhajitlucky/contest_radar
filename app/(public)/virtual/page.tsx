@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { TimerReset } from "lucide-react";
-import { getPastContests } from "@/lib/contestService";
+import { getPastContests } from "@/lib/contestFetchers";
 import { getTimeZone } from "@/lib/timezoneServer";
 import VirtualContest from "./VirtualContest";
 

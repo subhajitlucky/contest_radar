@@ -1,0 +1,49 @@
+{
+  "models": [
+    {
+      "id": 101,
+      "name": "HackerRank Weekly Challenge",
+      "slug": "weekly-challenge-101",
+      "epoch_starttime": 1781611200,
+      "epoch_endtime": 1781618400,
+      "ended": false,
+      "rated": true
+    },
+    {
+      "id": 102,
+      "name": "HackerRank Live Sprint",
+      "slug": "live-sprint-102",
+      "epoch_starttime": 1781521200,
+      "epoch_endtime": 1781528400,
+      "ended": false,
+      "rated": false
+    },
+    {
+      "id": 103,
+      "name": "Ended Flagged Challenge",
+      "slug": "ended-flagged-103",
+      "epoch_starttime": 1781532000,
+      "epoch_endtime": 1781535600,
+      "ended": true,
+      "rated": true
+    },
+    {
+      "id": 104,
+      "name": "Past Window Challenge",
+      "slug": "past-window-104",
+      "epoch_starttime": 1781265600,
+      "epoch_endtime": 1781352000,
+      "ended": false,
+      "rated": true
+    },
+    {
+      "id": 105,
+      "name": "Zero Times Challenge",
+      "slug": "zero-times-105",
+      "epoch_starttime": 0,
+      "epoch_endtime": 0,
+      "ended": false,
+      "rated": false
+    }
+  ]
+}

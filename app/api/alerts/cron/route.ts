@@ -3,6 +3,7 @@ import webpush from "web-push";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import {
   contestAlertText,
+  sanitizeDeliveryError,
   sendAlertEmail,
   sendDiscordMessage,
   sendTelegramMessage,
@@ -10,12 +11,117 @@ import {
   siteUrl,
   type AlertSubscription,
 } from "@/lib/alerts";
-import { formatDuration } from "@/lib/contestService";
+import {
+  formatDuration,
+  type PlatformKey,
+} from "@/lib/contestService";
 import { getUpcomingContests } from "@/lib/contestSchedule";
-import { isSafePushEndpointAsync } from "@/lib/pushEndpoint";
+import {
+  createSafePushAgent,
+  isPermanentPushSubscriptionError,
+  isSafePushEndpointAsync,
+  isValidPushAuthKey,
+  isValidPushP256dhKey,
+} from "@/lib/pushEndpoint";
 import { hasValidBearerToken } from "@/lib/secureCompare";
 
 export const dynamic = "force-dynamic";
+
+const CRON_HEARTBEAT_KEY = "alerts-cron";
+
+interface CronAlertSubscription extends AlertSubscription {
+  user_id: string | number | null;
+}
+
+interface CronPushSubscription {
+  id: string;
+  user_id: string | number | null;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  platforms: PlatformKey[];
+  lead_minutes: number;
+}
+
+type CronPool = ReturnType<typeof getPool>;
+
+async function logDeliveryEvent(
+  pool: CronPool,
+  event: {
+    userId: string | number | null;
+    channel: "email" | "telegram" | "discord" | "push";
+    subscriptionId: string | number;
+    contestKey: string;
+    status: "sent" | "failed";
+    error?: string | null;
+  }
+): Promise<void> {
+  try {
+    await pool.query(
+      `INSERT INTO delivery_events
+         (user_id, channel, subscription_id, contest_key, status, error)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        event.userId,
+        event.channel,
+        event.subscriptionId,
+        event.contestKey,
+        event.status,
+        event.error ?? null,
+      ]
+    );
+  } catch (error) {
+    console.error("[alerts/cron] delivery event log failed:", error);
+  }
+}
+
+async function recordCronStart(pool: CronPool): Promise<void> {
+  try {
+    await pool.query(
+      `INSERT INTO cron_heartbeats (key, last_run_at, updated_at)
+       VALUES ($1, NOW(), NOW())
+       ON CONFLICT (key) DO UPDATE SET
+         last_run_at = NOW(),
+         updated_at = NOW()`,
+      [CRON_HEARTBEAT_KEY]
+    );
+  } catch (error) {
+    console.error("[alerts/cron] heartbeat start update failed:", error);
+  }
+}
+
+async function recordCronSuccess(pool: CronPool): Promise<void> {
+  try {
+    await pool.query(
+      `INSERT INTO cron_heartbeats
+         (key, last_run_at, last_success_at, last_error, updated_at)
+       VALUES ($1, NOW(), NOW(), NULL, NOW())
+       ON CONFLICT (key) DO UPDATE SET
+         last_success_at = NOW(),
+         last_error = NULL,
+         updated_at = NOW()`,
+      [CRON_HEARTBEAT_KEY]
+    );
+  } catch (error) {
+    console.error("[alerts/cron] heartbeat success update failed:", error);
+  }
+}
+
+async function recordCronFailure(pool: CronPool, error: unknown): Promise<void> {
+  try {
+    await pool.query(
+      `INSERT INTO cron_heartbeats
+         (key, last_run_at, last_error, updated_at)
+       VALUES ($1, NOW(), $2, NOW())
+       ON CONFLICT (key) DO UPDATE SET
+         last_error = EXCLUDED.last_error,
+         updated_at = NOW()`,
+      [CRON_HEARTBEAT_KEY, sanitizeDeliveryError(error)]
+    );
+  } catch (heartbeatError) {
+    console.error("[alerts/cron] heartbeat failure update failed:", heartbeatError);
+  }
+}
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -38,98 +144,24 @@ export async function GET(request: NextRequest) {
   }
 
   const pool = getPool();
-  const subscriptions = await pool.query<AlertSubscription>(
-    `SELECT id, channel, destination, platforms, lead_minutes, confirmed, unsubscribe_token
-     FROM alert_subscriptions
-     WHERE confirmed = TRUE`
-  );
+  await recordCronStart(pool);
 
-  const contests = await getUpcomingContests();
-  const now = Date.now();
-  const base = siteUrl(request.url);
-  let sent = 0;
-  let failed = 0;
-
-  for (const subscription of subscriptions.rows) {
-    const leadMs = subscription.lead_minutes * 60 * 1000;
-    const due = contests.filter((contest) => {
-      const start = new Date(contest.startTime).getTime();
-      const matchesPlatform =
-        subscription.platforms.length === 0 ||
-        subscription.platforms.includes(contest.platformKey);
-      return matchesPlatform && start > now && start <= now + leadMs;
-    });
-
-    for (const contest of due) {
-      const contestKey = `${contest.platformKey}:${contest.id}`;
-      const claim = await pool.query(
-        `INSERT INTO alert_deliveries (subscription_id, contest_key)
-         VALUES ($1, $2)
-         ON CONFLICT DO NOTHING
-         RETURNING subscription_id`,
-        [subscription.id, contestKey]
-      );
-
-      if (claim.rowCount === 0) continue;
-
-      try {
-        if (subscription.channel === "telegram") {
-          await sendTelegramMessage(
-            subscription.destination,
-            `${contestAlertText(contest)}\n\nManage alerts: /unsubscribe`
-          );
-        } else if (subscription.channel === "discord") {
-          await sendDiscordMessage(subscription.destination, contestAlertText(contest));
-        } else {
-          const unsubscribeUrl = `${base}/api/alerts/unsubscribe?token=${subscription.unsubscribe_token}`;
-          await sendAlertEmail(
-            subscription.destination,
-            `Contest soon: ${contest.name}`,
-            contestAlertText(contest, unsubscribeUrl)
-          );
-        }
-        sent += 1;
-      } catch (error) {
-        failed += 1;
-        await pool.query(
-          `DELETE FROM alert_deliveries
-           WHERE subscription_id = $1 AND contest_key = $2`,
-          [subscription.id, contestKey]
-        );
-        console.error(`[alerts/cron] delivery failed for ${contestKey}:`, error);
-      }
-    }
-  }
-
-  let pushSent = 0;
-  let pushFailed = 0;
-
-  if (
-    process.env.VAPID_PUBLIC_KEY &&
-    process.env.VAPID_PRIVATE_KEY
-  ) {
-    webpush.setVapidDetails(
-      process.env.VAPID_SUBJECT || "mailto:alerts@contestradar.vercel.app",
-      process.env.VAPID_PUBLIC_KEY,
-      process.env.VAPID_PRIVATE_KEY
+  try {
+    const subscriptions = await pool.query<CronAlertSubscription>(
+      `SELECT id, channel, destination, platforms, lead_minutes, confirmed,
+              unsubscribe_token, user_id
+       FROM alert_subscriptions
+       WHERE confirmed = TRUE
+         AND (paused_until IS NULL OR paused_until <= NOW())`
     );
 
-    const pushSubscriptions = await pool.query<{
-      id: string;
-      endpoint: string;
-      p256dh: string;
-      auth: string;
-      platforms: string[];
-      lead_minutes: number;
-    }>("SELECT id, endpoint, p256dh, auth, platforms, lead_minutes FROM push_subscriptions");
+    const contests = await getUpcomingContests();
+    const now = Date.now();
+    const base = siteUrl(request.url);
+    let sent = 0;
+    let failed = 0;
 
-    for (const subscription of pushSubscriptions.rows) {
-      // Re-resolve right before delivery to limit DNS-rebinding and stale-row abuse.
-      if (!(await isSafePushEndpointAsync(subscription.endpoint))) {
-        await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [subscription.id]);
-        continue;
-      }
-
+    for (const subscription of subscriptions.rows) {
       const leadMs = subscription.lead_minutes * 60 * 1000;
       const due = contests.filter((contest) => {
         const start = new Date(contest.startTime).getTime();
@@ -142,7 +174,7 @@ export async function GET(request: NextRequest) {
       for (const contest of due) {
         const contestKey = `${contest.platformKey}:${contest.id}`;
         const claim = await pool.query(
-          `INSERT INTO push_deliveries (subscription_id, contest_key)
+          `INSERT INTO alert_deliveries (subscription_id, contest_key)
            VALUES ($1, $2)
            ON CONFLICT DO NOTHING
            RETURNING subscription_id`,
@@ -152,54 +184,187 @@ export async function GET(request: NextRequest) {
         if (claim.rowCount === 0) continue;
 
         try {
-          await webpush.sendNotification(
-            {
-              endpoint: subscription.endpoint,
-              keys: { p256dh: subscription.p256dh, auth: subscription.auth },
-            },
-            JSON.stringify({
-              title: `Contest soon: ${contest.name}`,
-              body: `${contest.platform} · ${formatIST(contest.startTime)} · ${formatDuration(
-                contest.duration
-              )}`,
-              url: contest.url,
-            }),
-            { TTL: 3600 }
-          );
-          pushSent += 1;
-          await pool.query(
-            "UPDATE push_subscriptions SET last_success_at = NOW() WHERE id = $1",
-            [subscription.id]
-          );
-        } catch (error) {
-          pushFailed += 1;
-          const statusCode =
-            typeof error === "object" && error && "statusCode" in error
-              ? Number((error as { statusCode?: unknown }).statusCode)
-              : 0;
-
-          if (statusCode === 404 || statusCode === 410) {
-            await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [
-              subscription.id,
-            ]);
+          if (subscription.channel === "telegram") {
+            await sendTelegramMessage(
+              subscription.destination,
+              `${contestAlertText(contest)}\n\nManage alerts: /unsubscribe`
+            );
+          } else if (subscription.channel === "discord") {
+            await sendDiscordMessage(subscription.destination, contestAlertText(contest));
           } else {
+            const unsubscribeUrl = `${base}/api/alerts/unsubscribe?token=${subscription.unsubscribe_token}`;
+            await sendAlertEmail(
+              subscription.destination,
+              `Contest soon: ${contest.name}`,
+              contestAlertText(contest, unsubscribeUrl)
+            );
+          }
+          sent += 1;
+          await logDeliveryEvent(pool, {
+            userId: subscription.user_id ?? null,
+            channel: subscription.channel,
+            subscriptionId: subscription.id,
+            contestKey,
+            status: "sent",
+          });
+        } catch (error) {
+          failed += 1;
+          await pool.query(
+            `DELETE FROM alert_deliveries
+             WHERE subscription_id = $1 AND contest_key = $2`,
+            [subscription.id, contestKey]
+          );
+          await logDeliveryEvent(pool, {
+            userId: subscription.user_id ?? null,
+            channel: subscription.channel,
+            subscriptionId: subscription.id,
+            contestKey,
+            status: "failed",
+            error: sanitizeDeliveryError(error),
+          });
+          console.error(`[alerts/cron] delivery failed for ${contestKey}:`, error);
+        }
+      }
+    }
+
+    let pushSent = 0;
+    let pushFailed = 0;
+
+    if (
+      process.env.VAPID_PUBLIC_KEY &&
+      process.env.VAPID_PRIVATE_KEY
+    ) {
+      webpush.setVapidDetails(
+        process.env.VAPID_SUBJECT || "mailto:alerts@contestradar.vercel.app",
+        process.env.VAPID_PUBLIC_KEY,
+        process.env.VAPID_PRIVATE_KEY
+      );
+
+      const pushSubscriptions = await pool.query<CronPushSubscription>(
+        `SELECT id, endpoint, p256dh, auth, platforms, lead_minutes, user_id
+         FROM push_subscriptions
+         WHERE (paused_until IS NULL OR paused_until <= NOW())`
+      );
+
+      // Connection-time lookup re-validates and pins the resolved IP in web-push's https.request.
+      const pushAgent = createSafePushAgent();
+
+      for (const subscription of pushSubscriptions.rows) {
+        // Re-resolve right before delivery to limit stale-row abuse; the agent re-checks at connect.
+        if (!(await isSafePushEndpointAsync(subscription.endpoint))) {
+          await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [subscription.id]);
+          continue;
+        }
+
+        if (
+          !isValidPushP256dhKey(subscription.p256dh) ||
+          !isValidPushAuthKey(subscription.auth)
+        ) {
+          await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [subscription.id]);
+          continue;
+        }
+
+        const leadMs = subscription.lead_minutes * 60 * 1000;
+        const due = contests.filter((contest) => {
+          const start = new Date(contest.startTime).getTime();
+          const matchesPlatform =
+            subscription.platforms.length === 0 ||
+            subscription.platforms.includes(contest.platformKey);
+          return matchesPlatform && start > now && start <= now + leadMs;
+        });
+
+        for (const contest of due) {
+          const contestKey = `${contest.platformKey}:${contest.id}`;
+          const claim = await pool.query(
+            `INSERT INTO push_deliveries (subscription_id, contest_key)
+             VALUES ($1, $2)
+             ON CONFLICT DO NOTHING
+             RETURNING subscription_id`,
+            [subscription.id, contestKey]
+          );
+
+          if (claim.rowCount === 0) continue;
+
+          try {
+            await webpush.sendNotification(
+              {
+                endpoint: subscription.endpoint,
+                keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+              },
+              JSON.stringify({
+                title: `Contest soon: ${contest.name}`,
+                body: `${contest.platform} · ${formatIST(contest.startTime)} · ${formatDuration(
+                  contest.duration
+                )}`,
+                url: contest.url,
+              }),
+              { TTL: 3600, agent: pushAgent }
+            );
+            pushSent += 1;
+            await pool.query(
+              "UPDATE push_subscriptions SET last_success_at = NOW() WHERE id = $1",
+              [subscription.id]
+            );
+            await logDeliveryEvent(pool, {
+              userId: subscription.user_id ?? null,
+              channel: "push",
+              subscriptionId: subscription.id,
+              contestKey,
+              status: "sent",
+            });
+          } catch (error) {
+            pushFailed += 1;
+            const errorText = sanitizeDeliveryError(error);
+
+            if (isPermanentPushSubscriptionError(error)) {
+              await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [
+                subscription.id,
+              ]);
+              await logDeliveryEvent(pool, {
+                userId: subscription.user_id ?? null,
+                channel: "push",
+                subscriptionId: subscription.id,
+                contestKey,
+                status: "failed",
+                error: errorText,
+              });
+              break;
+            }
+
             await pool.query(
               `DELETE FROM push_deliveries WHERE subscription_id = $1 AND contest_key = $2`,
               [subscription.id, contestKey]
             );
+            await logDeliveryEvent(pool, {
+              userId: subscription.user_id ?? null,
+              channel: "push",
+              subscriptionId: subscription.id,
+              contestKey,
+              status: "failed",
+              error: errorText,
+            });
             console.error(`[alerts/cron] push failed for ${contestKey}:`, error);
           }
         }
       }
     }
-  }
 
-  return NextResponse.json({
-    ok: true,
-    subscriptions: subscriptions.rowCount,
-    sent,
-    failed,
-    pushSent,
-    pushFailed,
-  });
+    await recordCronSuccess(pool);
+
+    return NextResponse.json({
+      ok: true,
+      subscriptions: subscriptions.rowCount,
+      sent,
+      failed,
+      pushSent,
+      pushFailed,
+    });
+  } catch (error) {
+    await recordCronFailure(pool, error);
+    console.error("[alerts/cron] run failed:", error);
+    return NextResponse.json(
+      { ok: false, error: "Alert cron run failed." },
+      { status: 500 }
+    );
+  }
 }

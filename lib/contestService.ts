@@ -4,23 +4,18 @@ import {
   type PlatformKey,
   type PlatformName,
 } from "./contestTypes";
-import { fetchWithRetry } from "./fetchWithRetry";
 import { DEFAULT_TIME_ZONE, timeZoneLabel } from "./timezone";
+import type {
+  AtCoderContest,
+  CodeChefResponse,
+  CodeforcesContestAPI,
+  HackerRankResponse,
+  LeetCodeResponse,
+} from "./contestSchemas";
 
 export { PLATFORM_META } from "./contestTypes";
 export type { Contest, PlatformKey, PlatformName, PlatformStats } from "./contestTypes";
-
-export interface CodeforcesContestAPI {
-  id: number;
-  name: string;
-  type: string;
-  phase: string;
-  frozen: boolean;
-  durationSeconds: number;
-  startTimeSeconds?: number;
-  relativeTimeSeconds?: number;
-  organization?: string;
-}
+export type { CodeforcesContestAPI } from "./contestSchemas";
 
 const participantEstimates: Record<string, number> = {
   "Div. 1": 1500,
@@ -85,12 +80,14 @@ function codeforcesDescription(type: string): string {
   return descriptions[type] || "Standard Codeforces contest";
 }
 
-function transformCodeforces(apiContest: CodeforcesContestAPI): Contest | null {
+export function transformCodeforces(
+  apiContest: CodeforcesContestAPI,
+  now = new Date()
+): Contest | null {
   if (!apiContest.startTimeSeconds) return null;
 
   const start = new Date(apiContest.startTimeSeconds * 1000);
   const end = new Date(start.getTime() + apiContest.durationSeconds * 1000);
-  const now = new Date();
   if (end < now) return null;
 
   const type = codeforcesType(apiContest);
@@ -113,55 +110,30 @@ function transformCodeforces(apiContest: CodeforcesContestAPI): Contest | null {
   };
 }
 
-async function fetchCodeforces(): Promise<Contest[]> {
-  const response = await fetchWithRetry("https://codeforces.com/api/contest.list?gym=false", {
-    next: { revalidate: 300 },
-    headers: { "User-Agent": "ContestRadar/1.0" },
-  });
+export function transformPastCodeforces(apiContest: CodeforcesContestAPI): Contest {
+  const start = new Date((apiContest.startTimeSeconds ?? 0) * 1000);
+  const end = new Date(start.getTime() + apiContest.durationSeconds * 1000);
+  const type = codeforcesType(apiContest);
 
-  if (!response.ok) {
-    throw new Error(`Codeforces HTTP ${response.status}`);
-  }
-
-  const data = await response.json();
-  if (data.status !== "OK") {
-    throw new Error(`Codeforces API error: ${data.comment || "unknown"}`);
-  }
-
-  return (data.result as CodeforcesContestAPI[])
-    .map(transformCodeforces)
-    .filter((contest): contest is Contest => contest !== null);
+  return {
+    id: apiContest.id,
+    name: apiContest.name,
+    platform: "Codeforces",
+    platformKey: "codeforces",
+    startTime: start.toISOString(),
+    endTime: end.toISOString(),
+    duration: Math.round(apiContest.durationSeconds / 60),
+    type,
+    difficulty: difficultyMap[type] || "Unknown",
+    description: codeforcesDescription(type),
+    url: `https://codeforces.com/contest/${apiContest.id}`,
+    phase: "FINISHED",
+    isRegistrationOpen: false,
+  };
 }
 
-interface LeetCodeContest {
-  title: string;
-  titleSlug: string;
-  startTime: number;
-  duration: number;
-}
-
-async function fetchLeetCode(): Promise<Contest[]> {
-  const response = await fetchWithRetry("https://leetcode.com/graphql", {
-    method: "POST",
-    next: { revalidate: 300 },
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": "ContestRadar/1.0",
-    },
-    body: JSON.stringify({
-      query: "query { upcomingContests { title titleSlug startTime duration } }",
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`LeetCode HTTP ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const contests = (payload?.data?.upcomingContests ?? []) as LeetCodeContest[];
-  const now = new Date();
-
-  return contests
+export function transformLeetCode(payload: LeetCodeResponse, now = new Date()): Contest[] {
+  return payload.data.upcomingContests
     .map((item): Contest | null => {
       if (!item.startTime || !item.duration) return null;
       const start = new Date(item.startTime * 1000);
@@ -188,34 +160,8 @@ async function fetchLeetCode(): Promise<Contest[]> {
     .filter((contest): contest is Contest => contest !== null);
 }
 
-interface CodeChefContest {
-  contest_id: string;
-  contest_code: string;
-  contest_name: string;
-  contest_start_date_iso?: string;
-  contest_end_date_iso?: string;
-  contest_duration?: string;
-}
-
-async function fetchCodeChef(): Promise<Contest[]> {
-  const response = await fetchWithRetry(
-    "https://www.codechef.com/api/list/contests/all?sort_by=START&sorting_order=asc&offset=0&limit=30",
-    {
-      next: { revalidate: 300 },
-      headers: { "User-Agent": "ContestRadar/1.0" },
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(`CodeChef HTTP ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const contests = [
-    ...(payload?.present_contests ?? []),
-    ...(payload?.future_contests ?? []),
-  ] as CodeChefContest[];
-  const now = new Date();
+export function transformCodeChef(payload: CodeChefResponse, now = new Date()): Contest[] {
+  const contests = [...payload.present_contests, ...payload.future_contests];
 
   return contests
     .map((item): Contest | null => {
@@ -245,13 +191,6 @@ async function fetchCodeChef(): Promise<Contest[]> {
     .filter((contest): contest is Contest => contest !== null);
 }
 
-interface AtCoderContest {
-  id: string;
-  start_epoch_second: number;
-  duration_second: number;
-  title: string;
-}
-
 function atCoderType(id: string): string {
   if (id.startsWith("abc")) return "ABC";
   if (id.startsWith("arc")) return "ARC";
@@ -260,18 +199,10 @@ function atCoderType(id: string): string {
   return "Contest";
 }
 
-async function fetchAtCoderJson(): Promise<Contest[]> {
-  const response = await fetchWithRetry("https://kenkoooo.com/atcoder/resources/contests.json", {
-    next: { revalidate: 3600 },
-    headers: { "User-Agent": "ContestRadar/1.0" },
-  });
-
-  if (!response.ok) {
-    throw new Error(`AtCoder HTTP ${response.status}`);
-  }
-
-  const contests = (await response.json()) as AtCoderContest[];
-  const now = new Date();
+export function transformAtCoderJson(
+  contests: AtCoderContest[],
+  now = new Date()
+): Contest[] {
   const maxDuration = 7 * 24 * 60 * 60;
 
   return contests
@@ -304,7 +235,7 @@ async function fetchAtCoderJson(): Promise<Contest[]> {
     });
 }
 
-function decodeHtml(value: string): string {
+export function decodeHtml(value: string): string {
   return value
     .replace(/&amp;/g, "&")
     .replace(/&#039;/g, "'")
@@ -313,18 +244,7 @@ function decodeHtml(value: string): string {
     .replace(/&gt;/g, ">");
 }
 
-async function fetchAtCoderHtml(): Promise<Contest[]> {
-  const response = await fetchWithRetry("https://atcoder.jp/contests/", {
-    next: { revalidate: 1800 },
-    headers: { "User-Agent": "ContestRadar/1.0" },
-  });
-
-  if (!response.ok) {
-    throw new Error(`AtCoder HTML HTTP ${response.status}`);
-  }
-
-  const html = await response.text();
-  const now = new Date();
+export function parseAtCoderHtml(html: string, now = new Date()): Contest[] {
   const rows =
     /<tr>[\s\S]*?<time class='fixtime fixtime-full'>([^<]+)<\/time>[\s\S]*?<a href="\/contests\/([^"]+)">([^<]+)<\/a>[\s\S]*?<td class="text-center">(\d{1,2}):(\d{2})<\/td>[\s\S]*?<\/tr>/g;
 
@@ -364,41 +284,11 @@ async function fetchAtCoderHtml(): Promise<Contest[]> {
   return contests;
 }
 
-async function fetchAtCoder(): Promise<Contest[]> {
-  const jsonContests = await fetchAtCoderJson();
-  if (jsonContests.length > 0) return jsonContests;
-
-  return fetchAtCoderHtml();
-}
-
-interface HackerRankContest {
-  id: number;
-  name: string;
-  slug: string;
-  epoch_starttime: number;
-  epoch_endtime: number;
-  ended: boolean;
-  rated: boolean;
-}
-
-async function fetchHackerRank(): Promise<Contest[]> {
-  const response = await fetchWithRetry(
-    "https://www.hackerrank.com/rest/contests/upcoming?limit=25&offset=0",
-    {
-      next: { revalidate: 300 },
-      headers: { "User-Agent": "ContestRadar/1.0" },
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(`HackerRank HTTP ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const contests = (payload?.models ?? []) as HackerRankContest[];
-  const now = new Date();
-
-  return contests
+export function transformHackerRank(
+  payload: HackerRankResponse,
+  now = new Date()
+): Contest[] {
+  return payload.models
     .filter((item) => !item.ended && item.epoch_starttime > 0 && item.epoch_endtime > 0)
     .map((item): Contest | null => {
       const start = new Date(item.epoch_starttime * 1000);
@@ -421,39 +311,6 @@ async function fetchHackerRank(): Promise<Contest[]> {
       };
     })
     .filter((contest): contest is Contest => contest !== null);
-}
-
-export const CONTEST_ADAPTERS: Array<{ key: PlatformKey; run: () => Promise<Contest[]> }> = [
-  { key: "codeforces", run: fetchCodeforces },
-  { key: "leetcode", run: fetchLeetCode },
-  { key: "codechef", run: fetchCodeChef },
-  { key: "atcoder", run: fetchAtCoder },
-  { key: "hackerrank", run: fetchHackerRank },
-];
-
-export async function getLiveContests(): Promise<Contest[]> {
-  const results = await Promise.allSettled(CONTEST_ADAPTERS.map((adapter) => adapter.run()));
-  const contests = results.flatMap((result, index) => {
-    if (result.status === "fulfilled") return result.value;
-    console.error(`[ContestService] ${CONTEST_ADAPTERS[index].key} adapter failed:`, result.reason);
-    return [];
-  });
-
-  if (contests.length === 0) {
-    return getFallbackData();
-  }
-
-  const seen = new Set<string>();
-  const deduped = contests.filter((contest) => {
-    const key = `${contest.platformKey}:${contest.id}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-
-  return deduped.sort(
-    (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-  );
 }
 
 export async function getAvailablePlatforms(): Promise<string[]> {
@@ -581,7 +438,7 @@ export function getGoogleCalendarUrl(contest: Contest): string {
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function getFallbackData(): Contest[] {
+export function getFallbackData(): Contest[] {
   const now = new Date();
 
   const make = (
@@ -649,71 +506,4 @@ function getFallbackData(): Contest[] {
       "Intermediate contestant level"
     ),
   ];
-}
-
-export async function getGymContests(): Promise<Contest[]> {
-  try {
-    const response = await fetchWithRetry("https://codeforces.com/api/contest.list?gym=true", {
-      next: { revalidate: 3600 },
-      headers: { "User-Agent": "ContestRadar/1.0" },
-    });
-
-    const data = await response.json();
-    if (data.status !== "OK") throw new Error("Codeforces gym API error");
-
-    return (data.result as CodeforcesContestAPI[])
-      .map(transformCodeforces)
-      .filter((contest): contest is Contest => contest !== null)
-      .slice(0, 10);
-  } catch (error) {
-    console.error("[Gym] Unable to fetch gym contests:", error);
-    return [];
-  }
-}
-
-export async function getPastContests(limit = 30): Promise<Contest[]> {
-  try {
-    const response = await fetchWithRetry("https://codeforces.com/api/contest.list?gym=false", {
-      next: { revalidate: 3600 },
-      headers: { "User-Agent": "ContestRadar/1.0" },
-    });
-
-    if (!response.ok) throw new Error(`Codeforces HTTP ${response.status}`);
-    const data = await response.json();
-    if (data.status !== "OK") throw new Error("Codeforces API error");
-
-    return (data.result as CodeforcesContestAPI[])
-      .filter(
-        (contest) =>
-          contest.phase === "FINISHED" &&
-          Boolean(contest.startTimeSeconds) &&
-          contest.durationSeconds > 0
-      )
-      .sort((a, b) => (b.startTimeSeconds ?? 0) - (a.startTimeSeconds ?? 0))
-      .slice(0, limit)
-      .map((contest): Contest => {
-        const start = new Date((contest.startTimeSeconds ?? 0) * 1000);
-        const end = new Date(start.getTime() + contest.durationSeconds * 1000);
-        const type = codeforcesType(contest);
-
-        return {
-          id: contest.id,
-          name: contest.name,
-          platform: "Codeforces",
-          platformKey: "codeforces",
-          startTime: start.toISOString(),
-          endTime: end.toISOString(),
-          duration: Math.round(contest.durationSeconds / 60),
-          type,
-          difficulty: difficultyMap[type] || "Unknown",
-          description: codeforcesDescription(type),
-          url: `https://codeforces.com/contest/${contest.id}`,
-          phase: "FINISHED",
-          isRegistrationOpen: false,
-        };
-      });
-  } catch (error) {
-    console.error("[PastContests] failed:", error);
-    return [];
-  }
 }

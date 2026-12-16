@@ -1,8 +1,10 @@
 import { after } from "next/server";
 import {
   CONTEST_ADAPTERS,
-  PLATFORM_META,
   getLiveContests,
+} from "./contestFetchers";
+import {
+  PLATFORM_META,
   type Contest,
   type PlatformKey,
   type PlatformStats,

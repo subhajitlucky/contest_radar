@@ -1,0 +1,58 @@
+[
+  {
+    "id": "abc400",
+    "start_epoch_second": 1781523000,
+    "duration_second": 6000,
+    "title": "AtCoder Beginner Contest 400",
+    "rate_change": " ~ 1999"
+  },
+  {
+    "id": "arc200",
+    "start_epoch_second": 1781611200,
+    "duration_second": 7200,
+    "title": "AtCoder Regular Contest 200",
+    "rate_change": " ~ 2799"
+  },
+  {
+    "id": "ahc050",
+    "start_epoch_second": 1781611200,
+    "duration_second": 14400,
+    "title": "AtCoder Heuristic Contest 050",
+    "rate_change": "-"
+  },
+  {
+    "id": "abc399",
+    "start_epoch_second": 1781352000,
+    "duration_second": 6000,
+    "title": "AtCoder Beginner Contest 399",
+    "rate_change": " ~ 1999"
+  },
+  {
+    "id": "practice",
+    "start_epoch_second": 1781611200,
+    "duration_second": 3600,
+    "title": "Practice Contest",
+    "rate_change": "-"
+  },
+  {
+    "id": "APG4bX",
+    "start_epoch_second": 1781611200,
+    "duration_second": 3600,
+    "title": "APG4b",
+    "rate_change": "-"
+  },
+  {
+    "id": "long-contest",
+    "start_epoch_second": 1781611200,
+    "duration_second": 691200,
+    "title": "Week Long Contest",
+    "rate_change": "-"
+  },
+  {
+    "id": "training",
+    "start_epoch_second": 1781611200,
+    "duration_second": 3600,
+    "title": "Daily Training 2026",
+    "rate_change": "-"
+  }
+]

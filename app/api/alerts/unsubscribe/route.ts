@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { renderActionForm } from "@/lib/actionForm";
+import { appUrl } from "@/lib/alerts";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +34,12 @@ async function readToken(request: NextRequest): Promise<string> {
 
 export async function GET(request: NextRequest) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.redirect(new URL("/alerts?error=db", request.url));
+    return NextResponse.redirect(appUrl("/alerts?error=db"));
   }
 
   const token = request.nextUrl.searchParams.get("token");
   if (!token) {
-    return NextResponse.redirect(new URL("/alerts?error=token", request.url));
+    return NextResponse.redirect(appUrl("/alerts?error=token"));
   }
 
   return htmlResponse(
@@ -54,12 +55,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.redirect(new URL("/alerts?error=db", request.url), 303);
+    return NextResponse.redirect(appUrl("/alerts?error=db"), 303);
   }
 
   const token = await readToken(request);
   if (!token) {
-    return NextResponse.redirect(new URL("/alerts?error=token", request.url), 303);
+    return NextResponse.redirect(appUrl("/alerts?error=token"), 303);
   }
 
   await getPool().query(
@@ -67,5 +68,5 @@ export async function POST(request: NextRequest) {
     [token]
   );
 
-  return NextResponse.redirect(new URL("/alerts?unsubscribed=1", request.url), 303);
+  return NextResponse.redirect(appUrl("/alerts?unsubscribed=1"), 303);
 }

@@ -27,14 +27,163 @@ export function normalizePlatforms(value: unknown): PlatformKey[] {
   );
 }
 
+export const PAUSE_MIN_MS = 60 * 60 * 1000;
+export const PAUSE_MAX_MS = 30 * 24 * 60 * 60 * 1000;
+
+export type PauseUntilResult =
+  | { ok: true; pausedUntil: Date | null }
+  | { ok: false; error: string };
+
+export function normalizePauseUntil(
+  value: unknown,
+  now: number = Date.now()
+): PauseUntilResult {
+  if (value === null || value === undefined) {
+    return { ok: true, pausedUntil: null };
+  }
+
+  if (typeof value !== "string" || !value.trim()) {
+    return { ok: false, error: "Provide a valid ISO pause end time." };
+  }
+
+  const timestamp = Date.parse(value.trim());
+  if (!Number.isFinite(timestamp)) {
+    return { ok: false, error: "Provide a valid ISO pause end time." };
+  }
+
+  if (timestamp < now + PAUSE_MIN_MS) {
+    return { ok: false, error: "Pause must last at least 1 hour." };
+  }
+
+  if (timestamp > now + PAUSE_MAX_MS) {
+    return { ok: false, error: "Pause cannot exceed 30 days." };
+  }
+
+  return { ok: true, pausedUntil: new Date(timestamp) };
+}
+
+export function sanitizeDeliveryError(error: unknown, maxLength = 500): string {
+  let raw = "Delivery failed";
+
+  if (error instanceof Error && error.message) {
+    raw = error.message;
+  } else if (typeof error === "string" && error) {
+    raw = error;
+  } else if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof (error as { message?: unknown }).message === "string"
+  ) {
+    raw = (error as { message: string }).message;
+  }
+
+  const normalized = raw
+    .replace(/\s+/g, " ")
+    .replace(/bot\d+:[A-Za-z0-9_-]+/gi, "bot[redacted]")
+    .replace(/\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/gi, "/api/webhooks/[redacted]")
+    .replace(/\bBearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/([?&](?:token|key|secret|endpoint)=)[^&\s]+/gi, "$1[redacted]")
+    .trim();
+
+  const limit = Math.max(1, Math.floor(maxLength));
+  if (normalized.length <= limit) return normalized || "Delivery failed";
+  return `${normalized.slice(0, Math.max(0, limit - 1))}…`;
+}
+
+export function maskAlertDestination(channel: string, destination: string): string {
+  if (channel === "discord") return "Discord webhook";
+  if (channel === "telegram") return "Telegram chat";
+  if (channel === "email" && destination.includes("@")) {
+    const [name, domain] = destination.split("@");
+    if (name && domain) return `${name.slice(0, 2)}***@${domain}`;
+  }
+  return "Saved destination";
+}
+
+export function maskPushEndpoint(endpoint: string): string {
+  try {
+    const url = new URL(endpoint);
+    if (url.protocol === "https:" && url.hostname) {
+      return `Browser push (${url.hostname})`;
+    }
+  } catch {
+    // Fall through to the generic label.
+  }
+  return "Browser push";
+}
+
 export function normalizeLeadMinutes(value: unknown): number {
   const minutes = Number(value);
   if (!Number.isFinite(minutes)) return 60;
   return Math.min(1440, Math.max(5, Math.round(minutes)));
 }
 
-export function siteUrl(requestUrl: string): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || new URL(requestUrl).origin).replace(/\/$/, "");
+export const CANONICAL_SITE_URL = "https://contestradar.vercel.app";
+
+export function siteUrl(_requestUrl?: string): string {
+  void _requestUrl;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return configured.replace(/\/+$/, "");
+      }
+    } catch {
+      // Fall through to the canonical origin if configuration is malformed.
+    }
+  }
+
+  return CANONICAL_SITE_URL;
+}
+
+export function appUrl(path = "/"): string {
+  const normalizedPath =
+    path.startsWith("/") && !path.startsWith("//")
+      ? path
+      : `/${path.replace(/^\/+/, "")}`;
+
+  return new URL(normalizedPath, `${siteUrl()}/`).toString();
+}
+
+export function buildAlertConfirmationEmail(options: {
+  confirmed: boolean;
+  confirmUrl: string;
+  platforms: PlatformKey[];
+  leadMinutes: number;
+}): { subject: string; text: string } {
+  const platformSummary =
+    options.platforms.length > 0 ? options.platforms.join(", ") : "all platforms";
+
+  if (options.confirmed) {
+    return {
+      subject: "Confirm your updated ContestRadar alert preferences",
+      text: [
+        "Confirm this change to your ContestRadar contest alerts. Your current alert settings stay active until you confirm:",
+        options.confirmUrl,
+        "",
+        `New platforms: ${platformSummary}`,
+        `New lead time: ${options.leadMinutes} minutes`,
+        "",
+        "If you did not request this, ignore this email. Your current alerts are unchanged.",
+      ].join("\n"),
+    };
+  }
+
+  return {
+    subject: "Confirm your ContestRadar alerts",
+    text: [
+      "Confirm your ContestRadar contest alerts:",
+      options.confirmUrl,
+      "",
+      `Platforms: ${platformSummary}`,
+      `Lead time: ${options.leadMinutes} minutes`,
+      "",
+      "If you did not request this, ignore this email.",
+    ].join("\n"),
+  };
 }
 
 export function formatIST(iso: string): string {

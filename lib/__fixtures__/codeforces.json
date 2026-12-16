@@ -1,0 +1,43 @@
+{
+  "status": "OK",
+  "result": [
+    {
+      "id": 1999,
+      "name": "Codeforces Round 999 (Div. 1)",
+      "type": "CF",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1781352000,
+      "relativeTimeSeconds": -172800
+    },
+    {
+      "id": 2001,
+      "name": "Codeforces Round 1000 (Div. 2)",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1781611200,
+      "relativeTimeSeconds": -86400
+    },
+    {
+      "id": 2002,
+      "name": "Educational Codeforces Round 200",
+      "type": "ICPC",
+      "phase": "CODING",
+      "frozen": false,
+      "durationSeconds": 5400,
+      "startTimeSeconds": 1781521200,
+      "relativeTimeSeconds": 3600
+    },
+    {
+      "id": 1998,
+      "name": "Unscheduled Codeforces Round",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 7200
+    }
+  ]
+}

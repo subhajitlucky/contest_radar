@@ -1,0 +1,42 @@
+{
+  "present_contests": [
+    {
+      "contest_id": "START200",
+      "contest_code": "START200",
+      "contest_name": "Starters 200",
+      "contest_start_date_iso": "2026-06-15T11:00:00.000Z",
+      "contest_end_date_iso": "2026-06-15T13:00:00.000Z",
+      "contest_duration": "120"
+    },
+    {
+      "contest_id": "OLD100",
+      "contest_code": "OLD100",
+      "contest_name": "Starters 100",
+      "contest_start_date_iso": "2026-06-10T12:00:00.000Z",
+      "contest_end_date_iso": "2026-06-11T12:00:00.000Z",
+      "contest_duration": "1440"
+    }
+  ],
+  "future_contests": [
+    {
+      "contest_id": "JUNE26",
+      "contest_code": "JUNE26",
+      "contest_name": "June Challenge 2026",
+      "contest_start_date_iso": "2026-06-16T12:00:00.000Z",
+      "contest_end_date_iso": "2026-06-16T15:00:00.000Z",
+      "contest_duration": "180"
+    },
+    {
+      "contest_id": "COOK26",
+      "contest_code": "COOK26",
+      "contest_name": "Cook-Off 200",
+      "contest_start_date_iso": "2026-06-17T12:00:00.000Z",
+      "contest_end_date_iso": "2026-06-17T14:30:00.000Z"
+    },
+    {
+      "contest_id": "TBD",
+      "contest_code": "TBD",
+      "contest_name": "To Be Announced"
+    }
+  ]
+}

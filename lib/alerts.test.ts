@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CANONICAL_SITE_URL,
+  appUrl,
+  buildAlertConfirmationEmail,
   isValidEmail,
   normalizeLeadMinutes,
   normalizePlatforms,
+  siteUrl,
 } from "./alerts";
 
 describe("alert input normalization", () => {
@@ -36,5 +40,70 @@ describe("alert input normalization", () => {
     expect(normalizeLeadMinutes(60)).toBe(60);
     expect(normalizeLeadMinutes(5000)).toBe(1440);
     expect(normalizeLeadMinutes("nope")).toBe(60);
+  });
+});
+
+describe("canonical site URL helpers", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("ignores the request URL and falls back to the canonical origin", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+
+    expect(siteUrl("https://evil.example/api/alerts/subscribe")).toBe(
+      CANONICAL_SITE_URL,
+    );
+    expect(siteUrl("http://attacker.invalid:8080/")).toBe(CANONICAL_SITE_URL);
+    expect(siteUrl()).toBe(CANONICAL_SITE_URL);
+  });
+
+  it("prefers the configured site URL and strips trailing slashes", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://alerts.example.com///");
+
+    expect(siteUrl("https://evil.example/anything")).toBe(
+      "https://alerts.example.com",
+    );
+  });
+
+  it("ignores malformed configured site URLs", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "not a url");
+
+    expect(siteUrl("https://evil.example")).toBe(CANONICAL_SITE_URL);
+  });
+
+  it("builds redirect URLs from the canonical origin", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+
+    expect(appUrl("/alerts?confirmed=1")).toBe(
+      `${CANONICAL_SITE_URL}/alerts?confirmed=1`,
+    );
+    expect(appUrl("//evil.example/path")).toBe(
+      `${CANONICAL_SITE_URL}/evil.example/path`,
+    );
+  });
+
+  it("describes updated preferences in confirmation emails for confirmed rows", () => {
+    const updated = buildAlertConfirmationEmail({
+      confirmed: true,
+      confirmUrl: `${CANONICAL_SITE_URL}/api/alerts/confirm?token=t`,
+      platforms: ["codeforces", "leetcode"],
+      leadMinutes: 30,
+    });
+
+    expect(updated.subject).toContain("updated");
+    expect(updated.text).toContain("current alert settings stay active");
+    expect(updated.text).toContain("codeforces, leetcode");
+    expect(updated.text).toContain("30 minutes");
+
+    const fresh = buildAlertConfirmationEmail({
+      confirmed: false,
+      confirmUrl: `${CANONICAL_SITE_URL}/api/alerts/confirm?token=t`,
+      platforms: [],
+      leadMinutes: 60,
+    });
+
+    expect(fresh.subject).toBe("Confirm your ContestRadar alerts");
+    expect(fresh.text).toContain("all platforms");
   });
 });

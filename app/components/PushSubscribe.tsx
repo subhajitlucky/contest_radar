@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { BellRing, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BellOff, BellRing, Check } from "lucide-react";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -17,9 +17,50 @@ function urlBase64ToArrayBuffer(base64String: string): ArrayBuffer {
   return buffer;
 }
 
+async function getBrowserRegistration(): Promise<ServiceWorkerRegistration | null> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) return null;
+    return registration.active ? registration : await navigator.serviceWorker.ready;
+  } catch {
+    return null;
+  }
+}
+
 export default function PushSubscribe() {
   const [status, setStatus] = useState<"idle" | "loading" | "enabled" | "error">("idle");
+  const [existingEndpoint, setExistingEndpoint] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    const detect = async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+
+      try {
+        const registration = await getBrowserRegistration();
+        const subscription = registration
+          ? await registration.pushManager.getSubscription()
+          : null;
+
+        if (active && subscription) {
+          setExistingEndpoint(subscription.endpoint);
+          setStatus("enabled");
+          setMessage("Browser push is already active on this device.");
+        }
+      } catch {
+        // Detection failures are non-fatal; enabling will surface any real error.
+      }
+    };
+
+    void detect();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const enable = async () => {
     if (!VAPID_PUBLIC_KEY) {
@@ -55,6 +96,7 @@ export default function PushSubscribe() {
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToArrayBuffer(VAPID_PUBLIC_KEY),
         }));
+      setExistingEndpoint(subscription.endpoint);
 
       const response = await fetch("/api/push/subscribe", {
         method: "POST",
@@ -81,6 +123,58 @@ export default function PushSubscribe() {
     }
   };
 
+  const disable = async () => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setStatus("error");
+      setMessage("This browser does not support web push.");
+      return;
+    }
+
+    setStatus("loading");
+    setMessage("");
+
+    try {
+      const registration = await getBrowserRegistration();
+      const subscription = registration
+        ? await registration.pushManager.getSubscription()
+        : null;
+      const endpoint = subscription?.endpoint ?? existingEndpoint;
+
+      if (!endpoint) {
+        setExistingEndpoint(null);
+        setStatus("idle");
+        setMessage("No browser push subscription was found on this device.");
+        return;
+      }
+
+      if (subscription) {
+        await subscription.unsubscribe();
+      }
+
+      const response = await fetch("/api/push/unsubscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint }),
+      });
+      const payload = await response.json();
+
+      if (!response.ok || !payload.ok) {
+        setStatus("error");
+        setMessage(payload.error || "Could not disable browser push.");
+        return;
+      }
+
+      setExistingEndpoint(null);
+      setStatus("idle");
+      setMessage("Browser push disabled on this device.");
+    } catch {
+      setStatus("error");
+      setMessage("Could not disable browser push. Try again.");
+    }
+  };
+
+  const hasSubscription = status === "enabled" || Boolean(existingEndpoint);
+
   return (
     <div className="space-y-4">
       <p className="max-w-xl text-sm leading-relaxed text-muted">
@@ -92,7 +186,7 @@ export default function PushSubscribe() {
         <button
           type="button"
           onClick={enable}
-          disabled={status === "loading" || status === "enabled"}
+          disabled={status === "loading" || hasSubscription}
           className="btn btn-signal"
         >
           {status === "enabled" ? (
@@ -103,10 +197,27 @@ export default function PushSubscribe() {
           ) : (
             <>
               <BellRing className="h-4 w-4" aria-hidden="true" />
-              {status === "loading" ? "Enabling…" : "Enable browser push"}
+              {status === "loading"
+                ? existingEndpoint
+                  ? "Disabling…"
+                  : "Enabling…"
+                : "Enable browser push"}
             </>
           )}
         </button>
+
+        {hasSubscription && (
+          <button
+            type="button"
+            onClick={disable}
+            disabled={status === "loading"}
+            className="btn btn-outline"
+          >
+            <BellOff className="h-4 w-4" aria-hidden="true" />
+            {status === "loading" ? "Disabling…" : "Disable browser push"}
+          </button>
+        )}
+
         <span className="text-[10px] text-muted">No account required</span>
       </div>
 

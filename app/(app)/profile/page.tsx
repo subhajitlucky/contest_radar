@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, Radio, Trophy, UserRound } from "lucide-react";
+import { Bell, Trophy, UserRound } from "lucide-react";
+import { formatIST, sanitizeDeliveryError } from "@/lib/alerts";
 import { getSessionUser } from "@/lib/auth";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { getWeekStreaks } from "@/lib/streak";
 import LinkCodeforces from "./LinkCodeforces";
 import LeaderboardOptIn from "./LeaderboardOptIn";
+import ManageAlerts from "./ManageAlerts";
 import RatingLookup from "./RatingLookup";
 import SyncFavorites from "./SyncFavorites";
 
@@ -24,6 +26,14 @@ interface AccountAlert {
   lead_minutes: number;
 }
 
+interface DeliveryEvent {
+  channel: string;
+  contest_key: string;
+  status: "sent" | "failed";
+  error: string | null;
+  attempted_at: Date | string;
+}
+
 interface AccountData {
   cfHandle: string | null;
   cfRating: number | null;
@@ -32,6 +42,7 @@ interface AccountData {
   contests: number;
   alerts: AccountAlert[];
   pushCount: number;
+  deliveryEvents: DeliveryEvent[];
 }
 
 const EMPTY_ACCOUNT: AccountData = {
@@ -42,33 +53,43 @@ const EMPTY_ACCOUNT: AccountData = {
   contests: 0,
   alerts: [],
   pushCount: 0,
+  deliveryEvents: [],
 };
 
 async function loadAccount(userId: string): Promise<AccountData> {
   if (!isDatabaseConfigured()) return EMPTY_ACCOUNT;
 
   const pool = getPool();
-  const [userResult, alertsResult, pushResult, historyResult] = await Promise.all([
-    pool.query<{ cf_handle: string | null; cf_rating: number | null; leaderboard_opt_in: boolean }>(
-      "SELECT cf_handle, cf_rating, leaderboard_opt_in FROM users WHERE id = $1",
-      [userId]
-    ),
-    pool.query<AccountAlert>(
-      `SELECT channel, destination, platforms, lead_minutes
-       FROM alert_subscriptions
-       WHERE user_id = $1 AND confirmed = TRUE
-       ORDER BY created_at`,
-      [userId]
-    ),
-    pool.query<{ count: number }>(
-      "SELECT COUNT(*)::int AS count FROM push_subscriptions WHERE user_id = $1",
-      [userId]
-    ),
-    pool.query<{ timestamp: string | number }>(
-      "SELECT timestamp FROM user_contest_history WHERE user_id = $1",
-      [userId]
-    ),
-  ]);
+  const [userResult, alertsResult, pushResult, historyResult, deliveryResult] =
+    await Promise.all([
+      pool.query<{ cf_handle: string | null; cf_rating: number | null; leaderboard_opt_in: boolean }>(
+        "SELECT cf_handle, cf_rating, leaderboard_opt_in FROM users WHERE id = $1",
+        [userId]
+      ),
+      pool.query<AccountAlert>(
+        `SELECT channel, destination, platforms, lead_minutes
+         FROM alert_subscriptions
+         WHERE user_id = $1 AND confirmed = TRUE
+         ORDER BY created_at`,
+        [userId]
+      ),
+      pool.query<{ count: number }>(
+        "SELECT COUNT(*)::int AS count FROM push_subscriptions WHERE user_id = $1",
+        [userId]
+      ),
+      pool.query<{ timestamp: string | number }>(
+        "SELECT timestamp FROM user_contest_history WHERE user_id = $1",
+        [userId]
+      ),
+      pool.query<DeliveryEvent>(
+        `SELECT channel, contest_key, status, error, attempted_at
+         FROM delivery_events
+         WHERE user_id = $1
+         ORDER BY attempted_at DESC
+         LIMIT 20`,
+        [userId]
+      ),
+    ]);
 
   const row = userResult.rows[0];
   const timestamps = historyResult.rows.map((item) => Number(item.timestamp));
@@ -81,17 +102,8 @@ async function loadAccount(userId: string): Promise<AccountData> {
     contests: timestamps.length,
     alerts: alertsResult.rows,
     pushCount: pushResult.rows[0]?.count ?? 0,
+    deliveryEvents: deliveryResult.rows,
   };
-}
-
-function maskDestination(channel: string, destination: string): string {
-  if (channel === "discord") return "Discord webhook";
-  if (channel === "telegram") return "Telegram chat";
-  if (destination.includes("@")) {
-    const [name, domain] = destination.split("@");
-    return `${name.slice(0, 2)}***@${domain}`;
-  }
-  return "Saved destination";
 }
 
 export default async function ProfilePage() {
@@ -176,45 +188,55 @@ export default async function ProfilePage() {
         <SyncFavorites loggedIn={Boolean(user)} />
       </section>
 
-      {user && account.alerts.length + account.pushCount > 0 && (
+      {user && (
+        <section className="px-4 pb-4 sm:px-6 lg:px-8">
+          <ManageAlerts />
+        </section>
+      )}
+
+      {user && (
         <section className="px-4 pb-4 sm:px-6 lg:px-8">
           <div className="panel overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <div className="flex items-center gap-2">
-                <Bell className="h-4 w-4 text-signal" aria-hidden="true" />
-                <h2 className="text-sm font-semibold">Your alerts</h2>
+            <div className="flex items-center gap-2 border-b border-line px-5 py-3">
+              <Bell className="h-4 w-4 text-signal" aria-hidden="true" />
+              <h2 className="text-sm font-semibold">Recent alert deliveries</h2>
+            </div>
+            {account.deliveryEvents.length === 0 ? (
+              <p className="px-5 py-4 text-xs text-muted">
+                No alert deliveries recorded yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-line">
+                {account.deliveryEvents.map((event, index) => (
+                  <div
+                    key={`${event.channel}-${event.contest_key}-${index}`}
+                    className="flex flex-wrap items-center gap-2 px-5 py-2.5"
+                  >
+                    <span className="mono w-16 shrink-0 text-[10px] uppercase tracking-wider text-muted">
+                      {event.channel}
+                    </span>
+                    <span className="mono min-w-0 flex-1 truncate text-[11px]">
+                      {event.contest_key}
+                    </span>
+                    <span
+                      className={`mono text-[10px] uppercase tracking-wider ${
+                        event.status === "sent" ? "text-signal" : "text-hot"
+                      }`}
+                    >
+                      {event.status}
+                    </span>
+                    <span className="mono text-[10px] text-muted">
+                      {formatIST(new Date(event.attempted_at).toISOString())}
+                    </span>
+                    {event.error && (
+                      <span className="w-full break-words text-[11px] text-hot/90">
+                        {sanitizeDeliveryError(event.error, 160)}
+                      </span>
+                    )}
+                  </div>
+                ))}
               </div>
-              <Link href="/alerts" className="text-[10px] font-semibold text-muted hover:text-ink">
-                Manage
-              </Link>
-            </div>
-            <div className="divide-y divide-line">
-              {account.alerts.map((alert, index) => (
-                <div key={`${alert.channel}-${index}`} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <span className="mono w-20 shrink-0 text-[10px] uppercase tracking-wider text-muted">
-                    {alert.channel}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px]">
-                    {maskDestination(alert.channel, alert.destination)}
-                  </span>
-                  <span className="mono text-[10px] uppercase tracking-wider text-muted">
-                    {alert.lead_minutes}m ·{" "}
-                    {alert.platforms.length > 0 ? alert.platforms.join(", ") : "all platforms"}
-                  </span>
-                </div>
-              ))}
-              {account.pushCount > 0 && (
-                <div className="flex items-center gap-3 px-5 py-3">
-                  <span className="mono w-20 shrink-0 text-[10px] uppercase tracking-wider text-muted">
-                    push
-                  </span>
-                  <span className="flex-1 text-[13px]">
-                    {account.pushCount} browser subscription{account.pushCount === 1 ? "" : "s"}
-                  </span>
-                  <Radio className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                </div>
-              )}
-            </div>
+            )}
           </div>
         </section>
       )}

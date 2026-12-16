@@ -1,4 +1,5 @@
 import * as dns from "node:dns";
+import * as https from "node:https";
 
 export type ResolvedAddress = {
   address: string;
@@ -6,6 +7,173 @@ export type ResolvedAddress = {
 };
 
 export type DnsLookupAll = (hostname: string) => Promise<ReadonlyArray<ResolvedAddress>>;
+
+export type PushKeyKind = "p256dh" | "auth";
+
+const PUSH_KEY_BOUNDS: Record<PushKeyKind, { min: number; max: number }> = {
+  p256dh: { min: 40, max: 256 },
+  auth: { min: 16, max: 128 },
+};
+
+const PUSH_KEY_PATTERN = /^[A-Za-z0-9_-]+=*$/;
+
+export function isValidPushKey(value: unknown, kind: PushKeyKind): value is string {
+  if (typeof value !== "string") return false;
+  const bounds = PUSH_KEY_BOUNDS[kind];
+  if (value.length < bounds.min || value.length > bounds.max) return false;
+  return PUSH_KEY_PATTERN.test(value);
+}
+
+export function isValidPushP256dhKey(value: unknown): value is string {
+  return isValidPushKey(value, "p256dh");
+}
+
+export function isValidPushAuthKey(value: unknown): value is string {
+  return isValidPushKey(value, "auth");
+}
+
+export type SafePushLookup = (
+  hostname: string,
+  options: dns.LookupOptions,
+  callback: (
+    error: NodeJS.ErrnoException | null,
+    address: string | dns.LookupAddress[],
+    family?: number,
+  ) => void,
+) => void;
+
+function pushLookupError(message: string, code: string): NodeJS.ErrnoException {
+  const error = new Error(message) as NodeJS.ErrnoException;
+  error.code = code;
+  return error;
+}
+
+/**
+ * Creates a Node-style DNS lookup that validates every resolved address immediately
+ * before the socket connects, preventing DNS-rebinding TOCTOU between validation and use.
+ */
+export function createSafePushLookup(
+  lookup: DnsLookupAll = defaultDnsLookup,
+): SafePushLookup {
+  return (hostname, options, callback) => {
+    const cb = callback as (
+      error: NodeJS.ErrnoException | null,
+      address?: string | dns.LookupAddress[],
+      family?: number,
+    ) => void;
+    const reject = (error: unknown) => {
+      const err =
+        error instanceof Error ? error : new Error("Push endpoint DNS lookup failed");
+      cb(err as NodeJS.ErrnoException);
+    };
+
+    const host = normalizeHost(hostname);
+    if (!host || isPrivateOrReservedHost(host)) {
+      cb(pushLookupError("Blocked push endpoint hostname", "ERR_PUSH_ENDPOINT_BLOCKED"));
+      return;
+    }
+
+    Promise.resolve()
+      .then(() => lookup(host))
+      .then((records) => {
+        if (!Array.isArray(records) || records.length === 0) {
+          cb(pushLookupError("Push endpoint DNS lookup returned no addresses", "ENOTFOUND"));
+          return;
+        }
+
+        const validated: dns.LookupAddress[] = [];
+        for (const record of records) {
+          if (!record || typeof record.address !== "string" || !record.address) {
+            cb(
+              pushLookupError(
+                "Push endpoint DNS lookup returned an invalid address",
+                "ERR_PUSH_ENDPOINT_BLOCKED",
+              ),
+            );
+            return;
+          }
+
+          if (isPrivateOrReservedAddress(record.address)) {
+            cb(pushLookupError("Blocked push endpoint address", "ERR_PUSH_ENDPOINT_BLOCKED"));
+            return;
+          }
+
+          validated.push({
+            address: record.address,
+            family: record.family === 6 || record.address.includes(":") ? 6 : 4,
+          });
+        }
+
+        const requestedFamily =
+          options?.family === 4 || options?.family === "IPv4"
+            ? 4
+            : options?.family === 6 || options?.family === "IPv6"
+              ? 6
+              : 0;
+        const candidates = requestedFamily
+          ? validated.filter((record) => record.family === requestedFamily)
+          : validated;
+
+        if (candidates.length === 0) {
+          cb(
+            pushLookupError(
+              "No push endpoint addresses match the requested family",
+              "ENOTFOUND",
+            ),
+          );
+          return;
+        }
+
+        if (options?.all) {
+          cb(null, candidates);
+          return;
+        }
+
+        const first = candidates[0];
+        cb(null, first.address, first.family);
+      })
+      .catch(reject);
+  };
+}
+
+/**
+ * HTTPS agent whose connection-time lookup rejects private/reserved/loopback answers
+ * and pins the socket to the validated DNS result.
+ */
+export function createSafePushAgent(lookup: DnsLookupAll = defaultDnsLookup): https.Agent {
+  return new https.Agent({
+    lookup: createSafePushLookup(lookup),
+    keepAlive: false,
+  });
+}
+
+const PERMANENT_PUSH_ERROR_CODES = new Set(["ERR_CRYPTO_ECDH_INVALID_PUBLIC_KEY"]);
+
+const PERMANENT_PUSH_ERROR_MESSAGES = new Set([
+  "No user public key provided for encryption.",
+  "No user auth provided for encryption.",
+  "No authentication secret for webpush",
+  "Unable to determine key",
+]);
+
+export function isPermanentPushSubscriptionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+
+  if ("statusCode" in error) {
+    const statusCode = Number((error as { statusCode?: unknown }).statusCode);
+    if (statusCode === 404 || statusCode === 410) return true;
+  }
+
+  const code = "code" in error ? (error as { code?: unknown }).code : undefined;
+  if (typeof code === "string" && PERMANENT_PUSH_ERROR_CODES.has(code)) return true;
+
+  if (error instanceof Error) {
+    if (PERMANENT_PUSH_ERROR_MESSAGES.has(error.message)) return true;
+    if (/^The subscription (?:p256dh|auth) /.test(error.message)) return true;
+  }
+
+  return false;
+}
 
 async function defaultDnsLookup(hostname: string): Promise<ResolvedAddress[]> {
   const results = await dns.promises.lookup(hostname, { all: true, verbatim: true });

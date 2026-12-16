@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { appUrl } from "@/lib/alerts";
 import { destroySession } from "@/lib/auth";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
 
@@ -10,5 +11,5 @@ export async function POST(request: NextRequest) {
   }
 
   await destroySession();
-  return NextResponse.redirect(new URL("/", request.url), 303);
+  return NextResponse.redirect(appUrl("/"), 303);
 }

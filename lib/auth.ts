@@ -64,6 +64,7 @@ export async function requestMagicLink(email: string, requestUrl: string): Promi
     [email, tokenHash, expiresAt]
   );
 
+  // siteUrl ignores the request origin and always returns the canonical origin.
   const link = `${siteUrl(requestUrl)}/api/auth/verify?token=${token}`;
 
   await sendAlertEmail(

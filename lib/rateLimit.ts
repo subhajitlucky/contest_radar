@@ -10,6 +10,67 @@ export type RateLimitResult = {
   resetAt: Date;
 };
 
+const MEMORY_MAX_KEYS = 10_000;
+const MEMORY_SWEEP_INTERVAL_MS = 60_000;
+
+type MemoryRateLimitEntry = {
+  count: number;
+  resetAt: number;
+};
+
+const memoryLimits = new Map<string, MemoryRateLimitEntry>();
+let lastMemorySweep = 0;
+
+function pruneMemoryLimits(now: number, force = false): void {
+  if (!force && now - lastMemorySweep < MEMORY_SWEEP_INTERVAL_MS) return;
+  lastMemorySweep = now;
+
+  for (const [key, entry] of memoryLimits) {
+    if (entry.resetAt <= now) memoryLimits.delete(key);
+  }
+}
+
+function memoryRateLimit(
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowSeconds: number,
+): RateLimitResult {
+  const now = Date.now();
+  const key = `${scope}:${identifier}`;
+
+  pruneMemoryLimits(now);
+  let entry = memoryLimits.get(key);
+
+  if (!entry || entry.resetAt <= now) {
+    const isNewKey = !memoryLimits.has(key);
+    if (isNewKey && memoryLimits.size >= MEMORY_MAX_KEYS) {
+      pruneMemoryLimits(now, true);
+      while (memoryLimits.size >= MEMORY_MAX_KEYS) {
+        const oldestKey = memoryLimits.keys().next().value;
+        if (oldestKey === undefined) break;
+        memoryLimits.delete(oldestKey);
+      }
+    }
+
+    if (!isNewKey) memoryLimits.delete(key);
+    entry = {
+      count: 1,
+      resetAt: now + Math.max(1, Math.floor(windowSeconds * 1000)),
+    };
+    memoryLimits.set(key, entry);
+  } else {
+    entry.count += 1;
+  }
+
+  return {
+    ok: entry.count <= limit,
+    limit,
+    remaining: Math.max(0, limit - entry.count),
+    resetAt: new Date(entry.resetAt),
+  };
+}
+
 function normalizeIp(raw: string | null): string | null {
   if (!raw) return null;
 
@@ -87,10 +148,8 @@ export async function rateLimit(
   limit: number,
   windowSeconds: number,
 ): Promise<RateLimitResult> {
-  const resetAt = new Date(Date.now() + windowSeconds * 1000);
-
   if (!isDatabaseConfigured()) {
-    return { ok: true, limit, remaining: limit, resetAt };
+    return memoryRateLimit(scope, identifier, limit, windowSeconds);
   }
 
   const key = `${scope}:${identifier}`;
@@ -135,6 +194,7 @@ export function rateLimitResponse(result: RateLimitResult) {
 }
 
 export async function cleanupRateLimits(): Promise<void> {
+  // In-memory entries are swept opportunistically by memoryRateLimit.
   if (!isDatabaseConfigured()) return;
   await getPool().query(
     "DELETE FROM rate_limits WHERE reset_at < NOW() - INTERVAL '1 day'",
