@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getTimeZone } from "@/lib/timezoneServer";
 import CalendarStudio from "./CalendarStudio";
+import CalendarSyncPanel from "./CalendarSyncPanel";
 
 export const metadata: Metadata = {
   title: "Calendar Studio - ContestRadar",
@@ -102,6 +103,9 @@ export default async function CalendarPage() {
 
       <section className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <CalendarStudio timeZone={timeZone} />
+        <div className="mt-6">
+          <CalendarSyncPanel />
+        </div>
       </section>
     </div>
   );

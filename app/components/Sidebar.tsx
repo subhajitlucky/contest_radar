@@ -33,6 +33,8 @@ const NAV_GROUPS = [
       { href: "/alerts", label: "Alerts", icon: Bell },
       { href: "/copilot", label: "Copilot", icon: Sparkles },
       { href: "/calendar", label: "Calendar Studio", icon: CalendarDays },
+      { href: "/community", label: "Community", icon: Users },
+      { href: "/performance", label: "Performance", icon: Trophy },
     ],
   },
   {
@@ -40,6 +42,8 @@ const NAV_GROUPS = [
     items: [
       { href: "/practice", label: "Practice", icon: BookOpen },
       { href: "/virtual", label: "Virtual contest", icon: TimerReset },
+      { href: "/postmortem", label: "Post-Mortem", icon: Command },
+      { href: "/watch", label: "Watch Rooms", icon: TimerReset },
       { href: "/teams", label: "Teams", icon: Users },
       { href: "/profile", label: "Profile", icon: UserRound },
       { href: "/leaderboard", label: "Leaderboard", icon: Trophy },

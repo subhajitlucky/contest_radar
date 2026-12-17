@@ -21,6 +21,7 @@ import {
   type RecapResult,
   type RecapSummary,
 } from "@/lib/copilot";
+import { buildPostmortemQuery } from "@/lib/postmortem";
 
 const UPSOLVE_EVENT = "contestradar:copilot:upsolve-updated";
 
@@ -215,7 +216,13 @@ function RecapCard({
   );
 }
 
-export default function RecapPanel({ recap }: { recap: RecapResult }) {
+export default function RecapPanel({
+  recap,
+  handle,
+}: {
+  recap: RecapResult;
+  handle?: string | null;
+}) {
   const storeRaw = useSyncExternalStore(subscribeUpsolve, getUpsolveSnapshot, () => "");
   const [fallbackRaw, setFallbackRaw] = useState("");
   const raw = storeRaw || fallbackRaw;
@@ -245,10 +252,24 @@ export default function RecapPanel({ recap }: { recap: RecapResult }) {
           </p>
         </div>
         {!recap.empty && (
-          <span className="chip shrink-0">
-            Last {recap.contests.length} rated{" "}
-            {recap.contests.length === 1 ? "round" : "rounds"}
-          </span>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <span className="chip">
+              Last {recap.contests.length} rated{" "}
+              {recap.contests.length === 1 ? "round" : "rounds"}
+            </span>
+            {handle && (
+              <Link
+                href={`/postmortem?${buildPostmortemQuery({
+                  handle,
+                  contestId: recap.contests[0]?.contestId,
+                })}`}
+                className="btn btn-outline btn-sm"
+              >
+                Open full post-mortem
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         )}
       </div>
 

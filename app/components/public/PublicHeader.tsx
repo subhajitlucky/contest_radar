@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import ThemeToggle from "../ThemeToggle";
 import TimezoneSelect from "../TimezoneSelect";
@@ -11,7 +11,11 @@ const LINKS = [
   { href: "/contests", label: "Contests" },
   { href: "/companion", label: "Companion" },
   { href: "/copilot", label: "Copilot" },
+  { href: "/postmortem", label: "Post-Mortem" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/performance", label: "Performance" },
+  { href: "/community", label: "Community" },
+  { href: "/watch", label: "Watch Rooms" },
   { href: "/practice", label: "Practice" },
   { href: "/teams", label: "Teams" },
   { href: "/alerts", label: "Alerts" },
@@ -25,8 +29,19 @@ const DESKTOP_LINKS = [
   { href: "/companion", label: "Companion" },
   { href: "/copilot", label: "Copilot" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/community", label: "Community" },
+];
+
+const MORE_LINKS = [
+  { href: "/postmortem", label: "Post-Mortem Coach" },
+  { href: "/performance", label: "Performance Tracker" },
+  { href: "/watch", label: "Watch Rooms" },
+  { href: "/practice", label: "Practice" },
+  { href: "/teams", label: "Teams" },
   { href: "/alerts", label: "Alerts" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/about", label: "About" },
+  { href: "/developers", label: "Developers" },
 ];
 
 function MenuToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -57,6 +72,26 @@ export default function PublicHeader({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const handlePointer = (event: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [moreOpen]);
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -91,6 +126,7 @@ export default function PublicHeader({
             <Link
               key={link.href}
               href={link.href}
+              onClick={() => setMoreOpen(false)}
               aria-current={isActive(link.href) ? "page" : undefined}
               className={`text-sm transition-colors ${
                 isActive(link.href) ? "text-ink" : "text-muted hover:text-ink"
@@ -99,6 +135,53 @@ export default function PublicHeader({
               {link.label}
             </Link>
           ))}
+          <div className="relative" ref={moreRef}>
+            <button
+              type="button"
+              onClick={() => setMoreOpen((value) => !value)}
+              aria-expanded={moreOpen}
+              aria-controls="public-more-links"
+              className={`inline-flex items-center gap-1 text-sm transition-colors ${
+                moreOpen ? "text-ink" : "text-muted hover:text-ink"
+              }`}
+            >
+              More
+              <svg
+                className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
+            {moreOpen && (
+              <div
+                id="public-more-links"
+                className="absolute right-0 top-full z-50 mt-3 w-60 rounded-xl border border-line bg-background p-2 shadow-xl"
+              >
+                {MORE_LINKS.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMoreOpen(false)}
+                    aria-current={isActive(link.href) ? "page" : undefined}
+                    className={`block rounded-lg px-3 py-2 text-sm transition-colors ${
+                      isActive(link.href)
+                        ? "bg-panel-2 text-ink"
+                        : "text-muted hover:bg-panel-2 hover:text-ink"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">

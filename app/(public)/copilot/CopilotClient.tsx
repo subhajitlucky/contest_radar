@@ -653,7 +653,7 @@ export default function CopilotClient({
 
           <WeeklyPlanPanel plan={plan.weekly} handle={loaded.handle} />
 
-          <RecapPanel recap={plan.recap} />
+          <RecapPanel recap={plan.recap} handle={loaded.handle} />
         </div>
       )}
 

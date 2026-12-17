@@ -8,6 +8,7 @@ import { getWeekStreaks } from "@/lib/streak";
 import LinkCodeforces from "./LinkCodeforces";
 import LeaderboardOptIn from "./LeaderboardOptIn";
 import ManageAlerts from "./ManageAlerts";
+import PerformanceSection from "./PerformanceSection";
 import RatingLookup from "./RatingLookup";
 import SyncFavorites from "./SyncFavorites";
 
@@ -255,6 +256,12 @@ export default async function ProfilePage() {
             <LinkCodeforces initialHandle={account.cfHandle} initialRating={account.cfRating} />
             <LeaderboardOptIn initialOptIn={account.optIn} hasHandle={Boolean(account.cfHandle)} />
           </div>
+        </section>
+      )}
+
+      {user && (
+        <section className="px-4 pt-4 sm:px-6 lg:px-8">
+          <PerformanceSection />
         </section>
       )}
 
