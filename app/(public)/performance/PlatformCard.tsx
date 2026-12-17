@@ -46,12 +46,12 @@ export default function PlatformCard({
 
   return (
     <article
-      className="panel min-w-0 overflow-hidden"
+      className="panel panel-hover min-w-0 overflow-hidden"
       data-platform={selection.platform}
       aria-labelledby={headingId}
       aria-busy={status === "loading" ? true : undefined}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2">
             <span className="platform-dot" aria-hidden="true" />
@@ -59,7 +59,7 @@ export default function PlatformCard({
           </p>
           <h3
             id={headingId}
-            className="mt-1.5 break-all text-lg font-semibold leading-tight tracking-tight"
+            className="display mt-2 break-all text-[1.7rem] font-bold leading-none tracking-[-0.045em]"
           >
             {displayHandle}
           </h3>
@@ -67,7 +67,7 @@ export default function PlatformCard({
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-muted transition-colors hover:text-signal"
+            className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted transition-colors hover:text-signal"
           >
             View profile
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -109,12 +109,15 @@ export default function PlatformCard({
             />
             Loading {meta.label} profile…
           </p>
-          <div className="grid grid-cols-3 gap-2" aria-hidden="true">
-            <div className="h-14 animate-pulse rounded-lg bg-panel-2" />
-            <div className="h-14 animate-pulse rounded-lg bg-panel-2" />
-            <div className="h-14 animate-pulse rounded-lg bg-panel-2" />
+          <div className="grid grid-cols-3 gap-3" aria-hidden="true">
+            <div className="h-12 animate-pulse rounded-lg bg-panel-2" />
+            <div className="h-12 animate-pulse rounded-lg bg-panel-2" />
+            <div className="h-12 animate-pulse rounded-lg bg-panel-2" />
           </div>
-          <div className="h-3 w-2/3 animate-pulse rounded bg-panel-2" aria-hidden="true" />
+          <div
+            className="h-3 w-2/3 animate-pulse rounded bg-panel-2"
+            aria-hidden="true"
+          />
         </div>
       )}
 
@@ -128,7 +131,7 @@ export default function PlatformCard({
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-signal hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-signal underline-offset-4 hover:underline"
           >
             Open {meta.label} profile
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -141,45 +144,46 @@ export default function PlatformCard({
         <div className="space-y-4 px-4 py-4 sm:px-5">
           {warning && (
             <p
-              className="rounded-lg border border-line bg-panel-2 px-3 py-2 text-[11px] leading-relaxed text-muted"
+              className="border-l-2 border-line pl-2.5 text-[11px] leading-relaxed text-muted"
               role="status"
             >
               {warning}
             </p>
           )}
 
-          <dl className="grid grid-cols-3 gap-2">
-            <div className="min-w-0 rounded-lg border border-line bg-panel-2/60 p-2.5">
-              <dt className="eyebrow text-[10px]">Rating</dt>
-              <dd className="mt-1 text-xl font-semibold leading-none tracking-tight">
+          <dl className="grid grid-cols-3 gap-4 border-b border-line pb-4">
+            <div className="min-w-0">
+              <dt className="text-[11px] font-medium text-muted">Rating</dt>
+              <dd className="display mt-1.5 text-[clamp(1.4rem,2.4vw,1.9rem)] font-bold leading-none tabular-nums tracking-[-0.04em]">
                 {formatRatingValue(profile.rating)}
               </dd>
             </div>
-            <div className="min-w-0 rounded-lg border border-line bg-panel-2/60 p-2.5">
-              <dt className="eyebrow text-[10px]">Peak</dt>
-              <dd className="mt-1 text-xl font-semibold leading-none tracking-tight">
+            <div className="min-w-0">
+              <dt className="text-[11px] font-medium text-muted">Peak</dt>
+              <dd className="display mt-1.5 text-[clamp(1.4rem,2.4vw,1.9rem)] font-bold leading-none tabular-nums tracking-[-0.04em]">
                 {formatRatingValue(profile.maxRating)}
               </dd>
             </div>
-            <div className="min-w-0 rounded-lg border border-line bg-panel-2/60 p-2.5">
-              <dt className="eyebrow text-[10px]">Contests</dt>
-              <dd className="mt-1 text-xl font-semibold leading-none tracking-tight">
+            <div className="min-w-0">
+              <dt className="text-[11px] font-medium text-muted">Contests</dt>
+              <dd className="display mt-1.5 text-[clamp(1.4rem,2.4vw,1.9rem)] font-bold leading-none tabular-nums tracking-[-0.04em]">
                 {profile.contestsCount}
               </dd>
             </div>
           </dl>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="chip">{profile.rankTitle}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span className="font-medium text-foreground">{profile.rankTitle}</span>
             {typeof profile.globalRanking === "number" && (
-              <span className="chip">Global #{profile.globalRanking}</span>
+              <span className="text-muted">
+                Global{" "}
+                <span className="mono text-foreground">#{profile.globalRanking}</span>
+              </span>
             )}
           </div>
 
           {!profile.capabilities.ratingHistory && (
-            <p className="rounded-lg border border-line bg-panel-2/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
-              {meta.note}
-            </p>
+            <p className="text-[11px] leading-relaxed text-muted">{meta.note}</p>
           )}
 
           {profile.capabilities.ratingHistory && recentHistory.length === 0 && (
@@ -190,12 +194,12 @@ export default function PlatformCard({
 
           {recentHistory.length > 0 && (
             <div>
-              <p className="eyebrow mb-2">Recent contests</p>
-              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+              <p className="text-[11px] font-medium text-muted">Recent contests</p>
+              <ul className="mt-1 divide-y divide-line border-t border-line">
                 {recentHistory.map((entry, index) => (
                   <li
                     key={`${entry.date}-${entry.contestName}-${index}`}
-                    className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2"
+                    className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-2.5"
                   >
                     <div className="min-w-0 flex-1 basis-40">
                       <p className="truncate text-xs font-medium">
@@ -209,7 +213,7 @@ export default function PlatformCard({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="mono text-[11px] text-muted">
+                      <span className="mono text-[11px] tabular-nums text-muted">
                         {formatRatingValue(entry.rating)}
                       </span>
                       <DeltaValue delta={entry.delta} className="text-[11px]" />
@@ -222,17 +226,17 @@ export default function PlatformCard({
 
           {Object.keys(profile.tagStats).length > 0 && (
             <div>
-              <p className="eyebrow mb-2">Top tags</p>
-              <div className="flex flex-wrap gap-1.5">
+              <p className="text-[11px] font-medium text-muted">Top tags</p>
+              <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
                 {Object.entries(profile.tagStats)
                   .slice(0, 6)
                   .map(([tag, count]) => (
-                    <span key={tag} className="chip normal-case tracking-normal">
-                      {tag}
-                      <span className="text-ink">{count}</span>
-                    </span>
+                    <li key={tag}>
+                      <span className="text-foreground">{tag}</span>{" "}
+                      <span className="mono tabular-nums">{count}</span>
+                    </li>
                   ))}
-              </div>
+              </ul>
             </div>
           )}
         </div>

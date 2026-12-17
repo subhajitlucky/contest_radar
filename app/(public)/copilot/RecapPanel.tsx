@@ -62,18 +62,6 @@ function formatRecapDate(iso: string): string {
   }).format(date);
 }
 
-function deltaBadgeClass(direction: DeltaDirection): string {
-  switch (direction) {
-    case "positive":
-      return "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "negative":
-      return "border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-400";
-    case "neutral":
-    default:
-      return "border-line bg-panel-2 text-muted";
-  }
-}
-
 function deltaTextClass(direction: DeltaDirection): string {
   switch (direction) {
     case "positive":
@@ -125,13 +113,13 @@ function RecapCard({
   const doneCount = contest.upsolve.filter((item) => checkedIds.has(item.id)).length;
 
   return (
-    <li className="panel min-w-0 p-5 sm:p-6">
+    <li className="min-w-0 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">
+          <p className="text-xs text-muted">
             {formatRecapDate(contest.date)} · Rank #{contest.rank}
           </p>
-          <h3 className="mt-1.5 text-base font-semibold leading-snug">
+          <h3 className="mt-1 text-base font-semibold leading-snug">
             <a
               href={contest.url}
               target="_blank"
@@ -148,7 +136,7 @@ function RecapCard({
         </div>
 
         <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-semibold tabular-nums ${deltaBadgeClass(
+          className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-sm font-semibold tabular-nums ${deltaTextClass(
             contest.deltaDirection,
           )}`}
         >
@@ -158,18 +146,16 @@ function RecapCard({
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] uppercase tracking-wider text-muted">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-muted">
         <span>Rating</span>
-        <span className="text-foreground">
+        <span className="text-ink">
           {contest.oldRating} <span aria-hidden="true">→</span>
           <span className="sr-only"> to </span>
           {contest.newRating}
         </span>
         <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
         <span
-          className={`font-semibold normal-case tracking-normal ${deltaTextClass(
-            contest.deltaDirection,
-          )}`}
+          className={`font-semibold ${deltaTextClass(contest.deltaDirection)}`}
         >
           {formatDelta(contest.delta)} points
         </span>
@@ -177,8 +163,11 @@ function RecapCard({
 
       <div className="mt-4 border-t border-line pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="eyebrow flex items-center gap-1.5">
-            <ClipboardCheck className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <ClipboardCheck
+              className="h-3.5 w-3.5 text-signal"
+              aria-hidden="true"
+            />
             Upsolve checklist
           </p>
           <span className="mono text-[10px] uppercase tracking-wider text-muted">
@@ -202,7 +191,7 @@ function RecapCard({
                 <label
                   htmlFor={checkboxId}
                   className={`cursor-pointer break-words text-xs leading-relaxed ${
-                    checked ? "text-muted line-through" : "text-foreground"
+                    checked ? "text-muted line-through" : "text-ink"
                   }`}
                 >
                   {item.label}
@@ -239,21 +228,21 @@ export default function RecapPanel({
     <section aria-labelledby="recap-heading" className="min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-2xl">
-          <p className="eyebrow">After the round</p>
+          <p className="cr-kicker">After the round</p>
           <h2
             id="recap-heading"
-            className="display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="display mt-2 text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold leading-[0.95] tracking-[-0.05em]"
           >
             Post-contest recap.
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Your most recent rated rounds from public Codeforces history, with honest form
-            insights and an upsolve checklist that stays on this device.
+            Recent rated rounds, form insights, and an upsolve checklist that
+            stays on this device.
           </p>
         </div>
         {!recap.empty && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="chip">
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <span className="text-xs text-muted">
               Last {recap.contests.length} rated{" "}
               {recap.contests.length === 1 ? "round" : "rounds"}
             </span>
@@ -274,12 +263,14 @@ export default function RecapPanel({
       </div>
 
       {recap.empty ? (
-        <div className="panel mt-5 flex flex-col items-start gap-2 p-5 sm:p-6">
-          <History className="h-5 w-5 text-signal" aria-hidden="true" />
-          <h3 className="text-base font-semibold">No rated contests yet.</h3>
+        <div className="panel mt-5 flex min-w-0 flex-col items-start gap-2 p-5 sm:p-6">
+          <History className="h-4 w-4 text-signal" aria-hidden="true" />
+          <h3 className="display text-xl font-bold tracking-[-0.045em]">
+            No rated contests yet.
+          </h3>
           <p className="max-w-xl text-sm leading-relaxed text-muted">
-            Finish your first rated Codeforces round and your recap will appear here — rank,
-            rating change, form insights, and an upsolve checklist for each contest.
+            Finish your first rated Codeforces round and your recap will appear
+            here — rank, rating change, form insights, and an upsolve checklist.
           </p>
           <Link href="/contests" className="btn btn-outline btn-sm mt-2">
             Find a round
@@ -288,20 +279,20 @@ export default function RecapPanel({
         </div>
       ) : (
         <>
-          <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="panel min-w-0 p-4">
+          <dl className="mt-5 grid min-w-0 gap-px overflow-hidden rounded-[22px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+            <div className="min-w-0 bg-panel p-4 sm:p-5">
               <dt className="eyebrow">Best rank</dt>
-              <dd className="mt-1.5 text-2xl font-semibold tracking-tight">
+              <dd className="display mt-2 text-2xl font-bold tabular-nums leading-none tracking-[-0.045em]">
                 {summary.bestRank ? `#${summary.bestRank.rank}` : "—"}
               </dd>
-              <dd className="mt-1 truncate text-[11px] text-muted">
+              <dd className="mt-2 truncate text-[11px] text-muted">
                 {summary.bestRank ? summary.bestRank.contestName : "No rated rounds"}
               </dd>
             </div>
-            <div className="panel min-w-0 p-4">
+            <div className="min-w-0 bg-panel p-4 sm:p-5">
               <dt className="eyebrow">Avg delta</dt>
               <dd
-                className={`mt-1.5 text-2xl font-semibold tabular-nums tracking-tight ${deltaTextClass(
+                className={`display mt-2 text-2xl font-bold tabular-nums leading-none tracking-[-0.045em] ${deltaTextClass(
                   summary.avgDelta > 0
                     ? "positive"
                     : summary.avgDelta < 0
@@ -311,38 +302,38 @@ export default function RecapPanel({
               >
                 {formatDelta(summary.avgDelta)}
               </dd>
-              <dd className="mt-1 truncate text-[11px] text-muted">
+              <dd className="mt-2 truncate text-[11px] text-muted">
                 {formatDelta(summary.totalDelta)} total across last {summary.count}
               </dd>
             </div>
-            <div className="panel min-w-0 p-4">
+            <div className="min-w-0 bg-panel p-4 sm:p-5">
               <dt className="eyebrow">Current streak</dt>
-              <dd className="mt-1.5 break-words text-lg font-semibold leading-tight tracking-tight">
+              <dd className="mt-2 break-words text-lg font-semibold leading-tight tracking-tight">
                 {summary.streak.label}
               </dd>
-              <dd className="mt-1 truncate text-[11px] text-muted">
+              <dd className="mt-2 truncate text-[11px] text-muted">
                 Form: {summary.formLabel}
               </dd>
             </div>
-            <div className="panel min-w-0 p-4">
+            <div className="min-w-0 bg-panel p-4 sm:p-5">
               <dt className="eyebrow">Variance</dt>
-              <dd className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">
+              <dd className="display mt-2 text-2xl font-bold tabular-nums leading-none tracking-[-0.045em]">
                 {summary.volatility.label === "insufficient"
                   ? "—"
                   : `±${summary.volatility.stdDev}`}
               </dd>
-              <dd className="mt-1 truncate text-[11px] text-muted">
+              <dd className="mt-2 truncate text-[11px] text-muted">
                 {VOLATILITY_TEXT[summary.volatility.label]}
               </dd>
             </div>
           </dl>
 
-          <div className="panel mt-4 flex items-start gap-3 p-4 sm:p-5">
+          <div className="mt-4 flex items-start gap-3 border-y border-line py-4">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
             <p className="text-sm leading-relaxed">{summary.insight}</p>
           </div>
 
-          <ol className="mt-4 space-y-3">
+          <ol className="mt-4 min-w-0 divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-panel">
             {recap.contests.map((contest) => (
               <RecapCard
                 key={contest.contestId}

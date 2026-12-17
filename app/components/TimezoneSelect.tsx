@@ -53,8 +53,8 @@ export default function TimezoneSelect({ compact = false }: { compact?: boolean 
       data-variant={compact ? "compact" : "full"}
       className={
         compact
-          ? "h-10 w-[5.5rem] shrink-0 rounded-md border border-line bg-background px-1.5 font-mono text-[11px] uppercase tracking-wide text-muted transition-colors hover:border-ink/25 hover:text-ink"
-          : "h-8 max-w-[9.5rem] rounded-md border border-line bg-background px-2 font-mono text-[10px] text-muted transition-colors hover:border-ink/25 hover:text-ink"
+          ? "h-9 w-[5.75rem] shrink-0 rounded-full border border-line bg-panel/40 px-3 text-[11px] font-medium text-muted transition-colors hover:border-ink/30 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-signal/60"
+          : "h-10 w-full rounded-xl border border-line bg-panel px-3 text-sm text-ink transition-colors hover:border-ink/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-signal/60"
       }
     >
       {TIME_ZONE_OPTIONS.map((option) => (

@@ -280,61 +280,56 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
 
   return (
     <div>
-      <section
-        className="panel p-4 sm:p-5"
-        aria-label="Filter community contests"
-      >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_auto] lg:items-end">
-          <div className="min-w-0">
-            <label htmlFor="community-search" className="eyebrow">
+      <section className="border-y border-line py-4" aria-label="Filter community contests">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_200px_auto] lg:items-center">
+          <div className="relative min-w-0">
+            <label htmlFor="community-search" className="sr-only">
               Search
             </label>
-            <div className="relative mt-1.5">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-              <input
-                id="community-search"
-                type="search"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search hackathons, colleges, tags…"
-                className="field pl-9"
-                autoComplete="off"
-              />
-            </div>
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+            <input
+              id="community-search"
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Search contests, organizers, tags…"
+              className="field"
+              style={{ paddingLeft: "2.5rem" }}
+              autoComplete="off"
+            />
           </div>
 
-          <div className="min-w-0">
-            <label htmlFor="community-region" className="eyebrow">
+          <div className="relative min-w-0">
+            <label htmlFor="community-region" className="sr-only">
               Region
             </label>
-            <div className="relative mt-1.5">
-              <select
-                id="community-region"
-                value={region}
-                onChange={(event) =>
-                  setRegion(event.target.value as "all" | CommunityRegion)
-                }
-                className="field appearance-none pr-9"
-              >
-                <option value="all">All regions</option>
-                {COMMUNITY_REGIONS.map((item) => (
-                  <option key={item} value={item}>
-                    {COMMUNITY_REGION_LABELS[item]}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-            </div>
+            <select
+              id="community-region"
+              value={region}
+              onChange={(event) =>
+                setRegion(event.target.value as "all" | CommunityRegion)
+              }
+              className="field appearance-none"
+              style={{ paddingRight: "2.5rem" }}
+            >
+              <option value="all">All regions</option>
+              {COMMUNITY_REGIONS.map((item) => (
+                <option key={item} value={item}>
+                  {COMMUNITY_REGION_LABELS[item]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-muted transition-colors hover:text-ink">
+            <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-xs font-medium text-muted transition-colors hover:text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={includePast}
@@ -347,7 +342,7 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
               type="button"
               onClick={clearFilters}
               disabled={!hasActiveFilters}
-              className="btn btn-ghost btn-sm h-10 disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn btn-ghost btn-sm disabled:cursor-not-allowed disabled:opacity-40"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Clear
@@ -355,14 +350,18 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
           </div>
         </div>
 
-        <div className="mt-4 space-y-3 border-t border-line pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="eyebrow mr-1">Mode</span>
+        <div className="mt-3 flex flex-col gap-2.5 border-t border-line/70 pt-3 lg:flex-row lg:items-center lg:gap-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            <span className="mr-1.5 text-[11px] font-semibold text-muted">Mode</span>
             <button
               type="button"
               onClick={() => setMode("all")}
               aria-pressed={mode === "all"}
-              className={`chip transition-colors ${mode === "all" ? "chip-active" : "hover:text-ink"}`}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                mode === "all"
+                  ? "bg-[var(--ink)] text-[var(--bg)]"
+                  : "text-muted hover:bg-panel-2 hover:text-[var(--ink)]"
+              }`}
             >
               All
             </button>
@@ -373,20 +372,26 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
                 onClick={() => setMode(item)}
                 aria-pressed={mode === item}
                 data-mode={item}
-                className={`chip transition-colors ${mode === item ? "chip-active" : "hover:text-ink"}`}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  mode === item
+                    ? "bg-[var(--ink)] text-[var(--bg)]"
+                    : "text-muted hover:bg-panel-2 hover:text-[var(--ink)]"
+                }`}
               >
                 {COMMUNITY_MODE_LABELS[item]}
               </button>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="eyebrow mr-1">Tags</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:border-l lg:border-line lg:pl-6">
+            <span className="mr-1.5 text-[11px] font-semibold text-muted">Tags</span>
             <button
               type="button"
               onClick={() => setTag(null)}
               aria-pressed={tag === null}
-              className={`chip transition-colors ${tag === null ? "chip-active" : "hover:text-ink"}`}
+              className={`text-[11px] font-semibold transition-colors ${
+                tag === null ? "text-signal" : "text-muted hover:text-[var(--ink)]"
+              }`}
             >
               All tags
             </button>
@@ -397,7 +402,9 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
                 onClick={() => setTag((current) => (current === item ? null : item))}
                 aria-pressed={tag === item}
                 data-tag={item}
-                className={`chip transition-colors ${tag === item ? "chip-active" : "hover:text-ink"}`}
+                className={`text-[11px] font-medium transition-colors ${
+                  tag === item ? "text-signal" : "text-muted hover:text-[var(--ink)]"
+                }`}
               >
                 #{item}
               </button>
@@ -406,15 +413,12 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
         </div>
       </section>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs leading-relaxed text-muted" aria-live="polite">
           {status === "ready"
             ? `${total} approved ${total === 1 ? "contest" : "contests"} · Times in ${timeZoneLabel(timeZone)}`
             : "Approved community contests appear here after moderation."}
         </p>
-        <Link href="/community/submit" className="btn btn-ghost btn-sm">
-          Submit a contest
-        </Link>
       </div>
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -422,18 +426,20 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
       </p>
 
       {status === "loading" && (
-        <div className="mt-4 space-y-3" aria-busy="true">
+        <div className="mt-5 border-y border-line" aria-busy="true">
           <p className="sr-only">Loading community contests…</p>
           {[0, 1, 2].map((item) => (
-            <div key={item} className="panel animate-pulse p-4 sm:p-5">
+            <div
+              key={item}
+              className="animate-pulse border-b border-line py-6 last:border-b-0"
+            >
               <div className="flex items-start gap-4">
-                <div className="h-14 w-14 shrink-0 rounded-xl bg-panel-2" />
+                <div className="h-14 w-12 shrink-0 rounded-2xl bg-panel-2 sm:w-14" />
                 <div className="min-w-0 flex-1 space-y-3">
-                  <div className="h-3 w-24 rounded bg-panel-2" />
-                  <div className="h-5 w-2/3 rounded bg-panel-2" />
-                  <div className="h-3 w-1/2 rounded bg-panel-2" />
-                  <div className="h-3 w-full rounded bg-panel-2" />
-                  <div className="h-3 w-4/5 rounded bg-panel-2" />
+                  <div className="h-3 w-24 rounded-full bg-panel-2" />
+                  <div className="h-6 w-2/3 rounded-full bg-panel-2" />
+                  <div className="h-3 w-1/2 rounded-full bg-panel-2" />
+                  <div className="h-3 w-full rounded-full bg-panel-2" />
                 </div>
               </div>
             </div>
@@ -442,25 +448,24 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
       )}
 
       {status === "error" && (
-        <div className="panel mt-4 border-hot/35 p-6" role="alert">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-hot" aria-hidden="true" />
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold tracking-tight">
-                The board is out of range right now
-              </h2>
-              <p className="mt-1 break-words text-sm leading-relaxed text-muted">
-                {error || "Could not load community contests. Try again."}
-              </p>
-              <button
-                type="button"
-                onClick={() => setRetryToken((value) => value + 1)}
-                className="btn btn-outline btn-sm mt-4"
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
-              </button>
-            </div>
+        <div
+          className="mt-5 flex items-start gap-3 rounded-[22px] border border-hot/35 bg-hot/10 p-5 sm:p-6"
+          role="alert"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-hot" aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="display text-xl">The board is out of range right now</h2>
+            <p className="mt-1.5 break-words text-sm leading-relaxed text-muted">
+              {error || "Could not load community contests. Try again."}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRetryToken((value) => value + 1)}
+              className="btn btn-outline btn-sm mt-4"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </button>
           </div>
         </div>
       )}
@@ -468,26 +473,26 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
       {status === "ready" && error && (
         <p
           role="alert"
-          className="mt-4 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-ink"
+          className="mt-5 rounded-xl border border-hot/40 bg-hot/10 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]"
         >
           {error}
         </p>
       )}
 
       {status === "ready" && contests.length === 0 && (
-        <div className="panel mt-4 p-6 sm:p-8">
-          <p className="eyebrow">Nothing matches yet</p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
+        <div className="panel mt-5 p-6 sm:p-9">
+          <p className="text-[11px] font-semibold text-signal">Nothing matches yet</p>
+          <h2 className="display mt-3 text-2xl sm:text-3xl">
             {hasActiveFilters
               ? "No approved contests match these filters."
               : "No community contests are live yet."}
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
             {hasActiveFilters
-              ? "Try a different mode, region, or tag — or include past events to browse the archive."
-              : "Know a hackathon, college fest, ICPC prelim, or community contest? Submit it for moderation and it will show up here once approved."}
+              ? "Try a different mode, region, or tag — or include past events."
+              : "Know a hackathon, college fest, or community contest? Submit it for moderation."}
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2.5">
             {hasActiveFilters && (
               <button type="button" onClick={clearFilters} className="btn btn-outline btn-sm">
                 Clear filters
@@ -504,7 +509,7 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
       )}
 
       {status === "ready" && contests.length > 0 && (
-        <div className="stagger mt-4 space-y-3">
+        <div className="mt-5 border-t border-line">
           {contests.map((contest) => {
             const { dateLine, timeLine } = formatDateParts(
               contest.startTime,
@@ -513,7 +518,7 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
             );
             const ended =
               Number.isFinite(nowMs) && Date.parse(contest.endTime) <= nowMs;
-            const excerpt = truncateCommunityText(contest.description, 190);
+            const excerpt = truncateCommunityText(contest.description, 180);
             const locationOrMode =
               contest.location ||
               COMMUNITY_MODE_LABELS[contest.mode] ||
@@ -523,105 +528,98 @@ export default function CommunityBoard({ timeZone }: { timeZone: string }) {
               <article
                 key={contest.id}
                 data-community-contest={contest.id}
-                className="panel panel-hover min-w-0 p-4 sm:p-5"
+                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-4 border-b border-line py-6 sm:gap-5 sm:py-7"
               >
-                <div className="flex items-start gap-3 sm:gap-4">
-                  <CommunityVoteButton
-                    contestId={contest.id}
-                    contestTitle={contest.title}
-                    initialCount={contest.upvoteCount}
-                    initialVoted={contest.hasVoted}
-                    size="card"
-                    onAnnounce={setAnnouncement}
-                  />
+                <CommunityVoteButton
+                  contestId={contest.id}
+                  contestTitle={contest.title}
+                  initialCount={contest.upvoteCount}
+                  initialVoted={contest.hasVoted}
+                  size="card"
+                  onAnnounce={setAnnouncement}
+                />
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="chip">
-                        {contest.mode === "online" ? (
-                          <Globe className="h-3 w-3 text-signal" aria-hidden="true" />
-                        ) : (
-                          <MapPin className="h-3 w-3 text-signal" aria-hidden="true" />
-                        )}
-                        {COMMUNITY_MODE_LABELS[contest.mode]}
-                      </span>
-                      <span className="chip">
-                        {COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}
-                      </span>
-                      {contest.verified && (
-                        <span className="chip border-signal/40 bg-signal/10 text-signal">
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                          Verified
-                        </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      {contest.mode === "online" ? (
+                        <Globe className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                      ) : (
+                        <MapPin className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
                       )}
-                      {ended && <span className="chip">Ended</span>}
-                    </div>
-
-                    <h2 className="mt-2.5 break-words text-lg font-semibold leading-snug tracking-tight sm:text-xl">
-                      <Link
-                        href={`/community/${contest.id}`}
-                        className="transition-colors hover:text-signal"
-                      >
-                        {contest.title}
-                      </Link>
-                    </h2>
-
-                    {contest.organizer && (
-                      <p className="mt-1 break-words text-xs text-muted">
-                        By {contest.organizer}
-                      </p>
+                      {COMMUNITY_MODE_LABELS[contest.mode]}
+                    </span>
+                    <span>{COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}</span>
+                    {contest.verified && (
+                      <span className="inline-flex items-center gap-1 text-signal">
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        Verified
+                      </span>
                     )}
+                    {ended && <span>Ended</span>}
+                  </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
-                      <span className="inline-flex min-w-0 items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 shrink-0 text-signal" aria-hidden="true" />
-                        <span className="break-words">
-                          {dateLine}
-                          {timeLine ? ` · ${timeLine}` : ""}
-                        </span>
-                      </span>
-                      <span className="inline-flex min-w-0 items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-                        <span className="break-words">{locationOrMode}</span>
-                      </span>
-                    </div>
+                  <h2 className="display mt-2.5 break-words text-[1.45rem] sm:text-[1.7rem]">
+                    <Link
+                      href={`/community/${contest.id}`}
+                      className="cr-link-underline text-[var(--ink)] transition-colors hover:text-signal"
+                    >
+                      {contest.title}
+                    </Link>
+                  </h2>
 
-                    <p className="mt-3 break-words text-sm leading-relaxed text-muted">
-                      {excerpt}
+                  {contest.organizer && (
+                    <p className="mt-1.5 break-words text-xs text-muted">
+                      By {contest.organizer}
                     </p>
+                  )}
 
-                    {contest.tags.length > 0 && (
-                      <ul
-                        className="mt-3 flex flex-wrap gap-1.5"
-                        aria-label="Tags"
-                      >
-                        {contest.tags.map((item) => (
-                          <li
-                            key={item}
-                            className="mono rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-[0.06em] text-muted"
-                          >
-                            #{item}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                      <span className="break-words">
+                        {dateLine}
+                        {timeLine ? ` · ${timeLine}` : ""}
+                      </span>
+                    </span>
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                      <span className="break-words">{locationOrMode}</span>
+                    </span>
+                  </div>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/community/${contest.id}`}
-                        className="btn btn-outline btn-sm"
-                      >
-                        View details
-                      </Link>
-                      <a
-                        href={buildCommunityGoogleCalendarUrl(contest)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-ghost btn-sm"
-                      >
-                        Add to Google Calendar
-                      </a>
-                    </div>
+                  <p className="mt-3 break-words text-sm leading-relaxed text-muted">
+                    {excerpt}
+                  </p>
+
+                  {contest.tags.length > 0 && (
+                    <ul
+                      className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
+                      aria-label="Tags"
+                    >
+                      {contest.tags.map((item) => (
+                        <li key={item} className="text-[11px] font-medium text-muted">
+                          #{item}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Link
+                      href={`/community/${contest.id}`}
+                      className="btn btn-outline btn-sm"
+                    >
+                      View details
+                    </Link>
+                    <a
+                      href={buildCommunityGoogleCalendarUrl(contest)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-muted transition-colors hover:text-[var(--ink)]"
+                    >
+                      Add to Google Calendar
+                    </a>
                   </div>
                 </div>
               </article>

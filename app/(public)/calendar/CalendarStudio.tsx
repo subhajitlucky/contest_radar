@@ -421,7 +421,7 @@ export default function CalendarStudio({ timeZone }: { timeZone: string }) {
   const showAgenda = isReady && filtered.length > 0;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-7">
       <div className="min-w-0 lg:col-start-1 lg:row-start-1">
         <CalendarControls
           platforms={platforms}

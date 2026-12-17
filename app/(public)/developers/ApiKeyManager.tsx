@@ -197,17 +197,16 @@ export default function ApiKeyManager() {
   return (
     <section className="panel p-5 sm:p-7" aria-labelledby="api-keys-heading">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-panel-2/60">
           <KeyRound className="h-4 w-4 text-signal" aria-hidden="true" />
         </span>
-        <div>
-          <h2 id="api-keys-heading" className="text-lg font-semibold tracking-tight">
+        <div className="min-w-0">
+          <h2 id="api-keys-heading" className="display text-3xl sm:text-4xl">
             API keys
           </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-            Optional keys raise your v1 quota to a configurable hourly limit (default 600
-            requests/hour, 60&ndash;10000). Keys are shown once at creation and stored only
-            as a hash. Usage is counted per key by UTC day.
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            Optional keys raise your v1 quota (default 600 requests/hour, 60&ndash;10000).
+            Shown once at creation, stored hashed, usage counted by UTC day.
           </p>
         </div>
       </div>
@@ -225,23 +224,21 @@ export default function ApiKeyManager() {
       )}
 
       {sessionState === "signed-out" && (
-        <div className="mt-5 rounded-lg border border-line bg-panel-2 p-4">
-          <p className="text-sm font-medium text-ink">
+        <div className="mt-6 rounded-2xl border border-line bg-panel-2/50 p-4 sm:p-5">
+          <p className="text-sm font-semibold text-[var(--ink)]">
             Sign in to create and manage API keys
           </p>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-            API keys are tied to your ContestRadar account so you can raise your hourly
-            quota and revoke keys later. Sign in with a passwordless email link — no
-            password needed. Anonymous read-only API access still works without an
-            account.
+          <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
+            Keys are tied to your account so you can raise quotas and revoke later.
+            Passwordless email sign-in — anonymous access still works without an account.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link href="/login" className="btn btn-signal btn-sm">
               Sign in to manage keys
             </Link>
             <a
               href="#quickstart"
-              className="text-xs font-semibold text-muted transition-colors hover:text-ink"
+              className="text-xs font-semibold text-muted transition-colors hover:text-[var(--ink)]"
             >
               Continue with anonymous quickstart
             </a>
@@ -250,10 +247,13 @@ export default function ApiKeyManager() {
       )}
 
       {sessionState === "signed-in" && (
-        <div className="mt-6 space-y-6">
-          <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_auto] sm:items-end">
-            <div>
-              <label htmlFor="api-key-name" className="eyebrow">
+        <div className="mt-6 space-y-7">
+          <form
+            onSubmit={submit}
+            className="grid gap-3 border-t border-line pt-6 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end"
+          >
+            <div className="min-w-0">
+              <label htmlFor="api-key-name" className="text-xs font-semibold text-[var(--ink)]">
                 Key name
               </label>
               <input
@@ -268,8 +268,11 @@ export default function ApiKeyManager() {
                 autoComplete="off"
               />
             </div>
-            <div>
-              <label htmlFor="api-key-rate-limit" className="eyebrow">
+            <div className="min-w-0">
+              <label
+                htmlFor="api-key-rate-limit"
+                className="text-xs font-semibold text-[var(--ink)]"
+              >
                 Requests per hour
               </label>
               <input
@@ -305,7 +308,7 @@ export default function ApiKeyManager() {
 
           {createdKey && (
             <div
-              className="rounded-lg border border-hot/60 bg-hot/10 p-4"
+              className="rounded-2xl border border-hot/50 bg-hot/10 p-4 sm:p-5"
               role="status"
               aria-live="polite"
             >
@@ -315,10 +318,10 @@ export default function ApiKeyManager() {
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">
+                  <p className="text-sm font-semibold text-[var(--ink)]">
                     New key: {createdKey.name}
                   </p>
-                  <p className="mt-1 text-xs font-medium leading-relaxed text-ink">
+                  <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--ink)]">
                     One-time secret: copy this key now. It will not be shown again after
                     you dismiss this panel.
                   </p>
@@ -326,7 +329,7 @@ export default function ApiKeyManager() {
               </div>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <code
-                  className="mono min-w-0 flex-1 break-all rounded-md border border-line bg-panel px-3 py-2 text-[11px] text-ink"
+                  className="mono min-w-0 flex-1 break-all rounded-xl border border-white/10 bg-[#0c0c0f] px-3 py-2 text-[11px] text-[#f5f2ea]"
                   aria-label="New API key value"
                 >
                   {createdKey.key}
@@ -367,9 +370,9 @@ export default function ApiKeyManager() {
             </div>
           )}
 
-          <div>
+          <div className="border-t border-line pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold tracking-tight">Your keys</h3>
+              <h3 className="text-xs font-semibold text-[var(--ink)]">Your keys</h3>
               {keysLoading && (
                 <span className="text-xs text-muted" role="status">
                   Loading…
@@ -396,59 +399,71 @@ export default function ApiKeyManager() {
             )}
 
             {keys.length > 0 && (
-              <ul className="mt-3 divide-y divide-line border-y border-line">
+              <ul className="mt-3 divide-y divide-line border-t border-line">
                 {keys.map((apiKey) => {
                   const revoked = Boolean(apiKey.revoked_at);
                   return (
                     <li
                       key={apiKey.id}
-                      className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-start sm:justify-between"
+                      className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-medium text-ink">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <span className="text-sm font-semibold text-[var(--ink)]">
                             {apiKey.name}
                           </span>
-                          <code className="mono rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[11px] text-muted">
+                          <code className="mono rounded-md border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-muted">
                             {apiKey.key_prefix}…
                           </code>
-                          <span className={`chip ${revoked ? "" : "chip-active"}`}>
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
+                              revoked ? "text-muted" : "text-signal"
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                revoked ? "bg-[var(--muted)]" : "bg-signal"
+                              }`}
+                              aria-hidden="true"
+                            />
                             {revoked ? "Revoked" : "Active"}
                           </span>
                         </div>
-                        <p className="text-xs leading-relaxed text-muted">
-                          {apiKey.rate_limit_per_hour.toLocaleString()} req/hour ·
-                          Created {formatTimestamp(apiKey.created_at)} · Last used{" "}
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                          {apiKey.rate_limit_per_hour.toLocaleString()} req/hour · Created{" "}
+                          {formatTimestamp(apiKey.created_at)} · Last used{" "}
                           {formatTimestamp(apiKey.last_used_at)}
                           {revoked
                             ? ` · Revoked ${formatTimestamp(apiKey.revoked_at)}`
                             : ""}
                         </p>
                         <dl
-                          className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-md border border-line bg-panel-2 px-3 py-2 text-[11px]"
+                          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-2.5 text-[11px] sm:grid-cols-4"
                           aria-label={`Usage for ${apiKey.name}`}
                         >
-                          <div className="flex items-baseline gap-1.5">
-                            <dt className="eyebrow">Today</dt>
-                            <dd className="mono font-medium text-ink">
+                          <div>
+                            <dt className="text-[10px] font-medium text-muted">Today</dt>
+                            <dd className="mono mt-0.5 font-semibold text-[var(--ink)]">
                               {formatCount(apiKey.usage?.today)}
                             </dd>
                           </div>
-                          <div className="flex items-baseline gap-1.5">
-                            <dt className="eyebrow">7d</dt>
-                            <dd className="mono font-medium text-ink">
+                          <div>
+                            <dt className="text-[10px] font-medium text-muted">7d</dt>
+                            <dd className="mono mt-0.5 font-semibold text-[var(--ink)]">
                               {formatCount(apiKey.usage?.last_7d)}
                             </dd>
                           </div>
-                          <div className="flex items-baseline gap-1.5">
-                            <dt className="eyebrow">30d</dt>
-                            <dd className="mono font-medium text-ink">
+                          <div>
+                            <dt className="text-[10px] font-medium text-muted">30d</dt>
+                            <dd className="mono mt-0.5 font-semibold text-[var(--ink)]">
                               {formatCount(apiKey.usage?.last_30d)}
                             </dd>
                           </div>
-                          <div className="flex items-baseline gap-1.5">
-                            <dt className="eyebrow">Hour window</dt>
-                            <dd className="mono font-medium text-ink">
+                          <div>
+                            <dt className="text-[10px] font-medium text-muted">
+                              Hour window
+                            </dt>
+                            <dd className="mono mt-0.5 font-semibold text-[var(--ink)]">
                               {formatCount(apiKey.usage?.current_window)} /{" "}
                               {apiKey.rate_limit_per_hour.toLocaleString()}
                             </dd>

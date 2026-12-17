@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import ModerationConsole from "./ModerationConsole";
 
 export const metadata: Metadata = {
@@ -11,37 +11,26 @@ export const metadata: Metadata = {
 
 export default function CommunityModerationPage() {
   return (
-    <div>
-      <section className="relative overflow-hidden border-b border-line">
-        <div
-          className="landing-grid pointer-events-none absolute inset-0 opacity-60"
-          aria-hidden="true"
-        />
-        <div className="relative px-4 py-10 sm:px-6 lg:px-8">
-          <Link
-            href="/community"
-            className="mono inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Community board
-          </Link>
-          <p className="eyebrow mt-6 flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-            Moderation queue
-          </p>
-          <h1 className="display mt-4 max-w-3xl text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl">
-            Keep the board <span className="serif-accent">signal, not noise.</span>
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-            Review community submissions, verify trustworthy events, reject
-            spam with a reason, and archive listings that have ended or need to
-            come down. Moderators need the server&apos;s{" "}
-            <span className="mono text-xs text-ink">COMMUNITY_MODERATION_TOKEN</span>.
-          </p>
-        </div>
+    <div className="cr-page">
+      <section className="border-b border-line pb-8 sm:pb-10">
+        <Link
+          href="/community"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-[var(--ink)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Community board
+        </Link>
+        <p className="cr-kicker mt-6">Moderation queue</p>
+        <h1 className="display mt-5 max-w-3xl text-[clamp(2.5rem,5.4vw,4.4rem)]">
+          Keep the board <span className="cr-title-accent">signal, not noise.</span>
+        </h1>
+        <p className="cr-lede mt-4">
+          Review submissions before they reach the board. Requires the server&apos;s{" "}
+          <span className="mono text-xs text-[var(--ink)]">COMMUNITY_MODERATION_TOKEN</span>.
+        </p>
       </section>
 
-      <section className="px-4 py-8 sm:px-6 lg:px-8">
+      <section className="pt-8">
         <ModerationConsole />
       </section>
     </div>

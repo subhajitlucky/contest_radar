@@ -23,19 +23,19 @@ import type {
   FitKind,
 } from "@/lib/copilot";
 
-function fitBadgeClass(kind: FitKind): string {
+function fitTone(kind: FitKind): string {
   switch (kind) {
     case "strong":
-      return "border-signal/40 bg-signal/10 text-signal";
+      return "text-signal";
     case "good":
-      return "border-cyan/40 bg-cyan/10 text-cyan";
+      return "text-cyan";
     case "stretch":
-      return "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400";
+      return "text-amber-700 dark:text-amber-400";
     case "too-advanced":
-      return "border-hot/40 bg-hot/10 text-hot";
+      return "text-hot";
     case "too-easy":
     default:
-      return "border-line bg-panel-2 text-muted";
+      return "text-muted";
   }
 }
 
@@ -52,7 +52,7 @@ function RecommendationCard({
   return (
     <article
       data-platform={contest.platformKey}
-      className="panel panel-hover relative flex min-w-0 flex-col overflow-hidden p-5"
+      className="panel panel-hover relative flex min-w-0 flex-col overflow-hidden p-5 sm:p-6"
     >
       <span className="platform-bar absolute inset-x-0 top-0" aria-hidden="true" />
 
@@ -64,40 +64,44 @@ function RecommendationCard({
           </span>
         </span>
         <span
-          className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10px] uppercase leading-none tracking-wider ${fitBadgeClass(
+          className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold ${fitTone(
             rec.fitKind,
           )}`}
           title="Estimated fit from the contest name and your rating band — guidance, not official"
         >
-          <span className="font-semibold">#{rank}</span>
+          <span className="mono">#{rank}</span>
           <span aria-hidden="true">·</span>
           {rec.fitLabel}
         </span>
       </div>
 
-      <h3 className="display mt-3 break-words text-xl font-semibold leading-tight tracking-tight">
+      <h3 className="display mt-3 break-words text-[1.4rem] font-bold leading-[1.05] tracking-[-0.045em]">
         {contest.name}
       </h3>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
           {formatDate(contest.startTime)} · {formatTime(contest.startTime)} IST
         </span>
         <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
         <span>{formatDuration(contest.duration)}</span>
-      </div>
+      </p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="chip">{rec.formatLabel}</span>
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
+        <span>{rec.formatLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span>Est. band: {rec.audienceLabel}</span>
         {rec.isFavorite && (
-          <span className="chip border-signal/40 text-signal">
-            <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-            Favorite
-          </span>
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 font-medium text-signal">
+              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+              Favorite
+            </span>
+          </>
         )}
-        <span className="chip">Est. band: {rec.audienceLabel}</span>
-      </div>
+      </p>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-y border-line py-3">
         <div>
@@ -107,15 +111,17 @@ function RecommendationCard({
             className="mono mt-1 block text-xl font-semibold tabular-nums tracking-tight text-signal"
           />
         </div>
-        <p className="mono text-right text-[10px] uppercase leading-relaxed tracking-wider text-muted">
-          Guidance only
-          <br />
-          estimated from name
+        <p className="text-[11px] leading-relaxed text-muted">
+          Guidance only · estimated from name
         </p>
       </div>
 
-      <p className="mt-3 break-words text-[13px] leading-relaxed text-muted">{rec.reason}</p>
-      <p className="mt-2 break-words text-[11px] leading-relaxed text-muted">{rec.skipAdvice}</p>
+      <p className="mt-3 break-words text-[13px] leading-relaxed text-muted">
+        {rec.reason}
+      </p>
+      <p className="mt-1.5 break-words text-[11px] leading-relaxed text-muted">
+        {rec.skipAdvice}
+      </p>
 
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
         <Link
@@ -160,18 +166,13 @@ export default function RecommendationsPanel({
     <section aria-labelledby="recommendations-heading" className="min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-2xl">
-          <p className="eyebrow">Next {windowDays} days</p>
+          <p className="cr-kicker">Next {windowDays} days</p>
           <h2
             id="recommendations-heading"
-            className="display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="display mt-2 text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold leading-[0.95] tracking-[-0.05em]"
           >
             Rounds worth your time.
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Top picks in the next {windowDays} days, balancing your rating band, platform
-            variety, favorites, and how soon the round starts. Difficulty is estimated from
-            contest names — guidance, not official.
-          </p>
         </div>
         <Link href="/contests" className="btn btn-outline btn-sm shrink-0">
           Full schedule
@@ -182,27 +183,40 @@ export default function RecommendationsPanel({
       <div className="mt-5" aria-live="polite">
         {error ? (
           <div
-            className="panel flex flex-wrap items-center justify-between gap-4 border-hot/30 p-5"
+            className="flex flex-wrap items-center justify-between gap-4 border-y border-line py-4"
             role="alert"
           >
-            <div className="flex min-w-0 items-start gap-2.5">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-hot" aria-hidden="true" />
-              <p className="text-sm leading-relaxed text-muted">{error}</p>
-            </div>
-            <button type="button" onClick={onRetry} className="btn btn-outline btn-sm shrink-0">
+            <p className="flex min-w-0 items-start gap-2.5 text-sm leading-relaxed text-muted">
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 text-hot"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 break-words">{error}</span>
+            </p>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="btn btn-outline btn-sm shrink-0"
+            >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Retry
             </button>
           </div>
         ) : showInitialLoading ? (
-          <div className="panel flex items-center gap-3 p-5" role="status">
-            <LoaderCircle className="h-4 w-4 animate-spin text-signal" aria-hidden="true" />
+          <div
+            className="flex items-center gap-3 border-y border-line py-4"
+            role="status"
+          >
+            <LoaderCircle
+              className="h-4 w-4 shrink-0 animate-spin text-signal"
+              aria-hidden="true"
+            />
             <p className="text-sm text-muted">Loading upcoming rounds…</p>
           </div>
         ) : recommendations.length === 0 ? (
-          <div className="panel flex flex-col items-start gap-2 p-5 sm:p-6">
-            <Compass className="h-5 w-5 text-signal" aria-hidden="true" />
-            <h3 className="text-base font-semibold">
+          <div className="panel flex min-w-0 flex-col items-start gap-2 p-5 sm:p-6">
+            <Compass className="h-4 w-4 text-signal" aria-hidden="true" />
+            <h3 className="display text-xl font-bold tracking-[-0.045em]">
               {hasWindowContests
                 ? "Nothing in this window matches your current band."
                 : `No upcoming contests found in the next ${windowDays} days.`}
@@ -227,26 +241,31 @@ export default function RecommendationsPanel({
       </div>
 
       {skip.length > 0 && !error && !showInitialLoading && (
-        <div className="panel mt-4 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
-            <p className="eyebrow flex items-center gap-2">
-              <Info className="h-3.5 w-3.5 text-hot" aria-hidden="true" />
+        <div className="mt-6 border-t border-line pt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <Info className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
               Skip for now — likely too advanced
             </p>
-            <span className="mono text-[10px] uppercase tracking-wider text-muted">
-              Estimated from name
+            <span className="text-[11px] text-muted">
+              Estimated from contest name
             </span>
           </div>
-          <ul className="divide-y divide-line">
+          <ul className="mt-2 divide-y divide-line">
             {skip.map((rec) => (
               <li
                 key={rec.key}
                 data-platform={rec.contest.platformKey}
-                className="flex flex-wrap items-start gap-3 px-5 py-3.5"
+                className="flex min-w-0 flex-wrap items-start gap-3 py-3"
               >
-                <span className="platform-dot mt-1.5 shrink-0" aria-hidden="true" />
+                <span
+                  className="platform-dot mt-1.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-[13px] font-medium">{rec.contest.name}</p>
+                  <p className="break-words text-[13px] font-medium text-ink">
+                    {rec.contest.name}
+                  </p>
                   <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">
                     {rec.reason}
                   </p>

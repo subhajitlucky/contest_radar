@@ -78,27 +78,24 @@ function QueueItemCard({
     : `${item.attempts} attempt${item.attempts === 1 ? "" : "s"} · ${item.wrongAttempts} wrong`;
 
   return (
-    <li className="panel min-w-0 p-4 sm:p-5" data-upsolve-index={item.index}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="min-w-0 py-4" data-upsolve-index={item.index}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mono text-[11px] font-semibold uppercase tracking-wider text-muted">
-              {item.index}
-            </span>
-            <span className="chip border-line px-2 py-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
+            <span className="mono font-semibold text-foreground">{item.index}</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">
               {item.rating !== null ? item.rating : "Unrated"}
             </span>
-            {item.unattempted ? (
-              <span className="chip border-signal/40 px-2 py-0.5 text-signal">
-                Unattempted
-              </span>
-            ) : (
-              <span className="chip px-2 py-0.5">Unsolved</span>
-            )}
-            <span className="text-[11px] leading-relaxed text-muted">{attemptText}</span>
+            <span aria-hidden="true">·</span>
+            <span className={item.unattempted ? "font-medium text-signal" : undefined}>
+              {item.unattempted ? "Unattempted" : "Unsolved"}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{attemptText}</span>
           </div>
 
-          <p className="mt-2 break-words text-sm font-semibold leading-snug">
+          <p className="mt-1.5 break-words text-sm font-semibold leading-snug">
             <a
               href={item.problemUrl}
               target="_blank"
@@ -115,16 +112,11 @@ function QueueItemCard({
 
           {item.tags.length > 0 && (
             <ul
-              className="mt-2 flex flex-wrap gap-1.5"
+              className="mt-1.5 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-muted"
               aria-label={`Tags for problem ${item.index}`}
             >
               {item.tags.map((tag) => (
-                <li
-                  key={tag}
-                  className="chip px-1.5 py-0.5 normal-case tracking-normal"
-                >
-                  {tag}
-                </li>
+                <li key={tag}>{tag}</li>
               ))}
             </ul>
           )}
@@ -134,7 +126,7 @@ function QueueItemCard({
               href={practiceAction.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex max-w-full items-center gap-1 break-words text-[11px] font-medium text-signal underline-offset-4 hover:underline"
+              className="mt-1.5 inline-flex max-w-full items-center gap-1 break-words text-[11px] font-medium text-signal underline-offset-4 hover:underline"
             >
               <span className="break-words">{practiceAction.label}</span>
               <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -145,12 +137,12 @@ function QueueItemCard({
 
         {state && (
           <span
-            className={`chip max-w-full shrink-0 whitespace-normal break-words ${
+            className={`shrink-0 text-[11px] font-medium ${
               stateDescription === "review-due"
-                ? "border-signal/50 text-signal"
+                ? "text-signal"
                 : state.status === "done"
-                  ? "border-emerald-500/35 text-emerald-700 dark:text-emerald-400"
-                  : ""
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-muted"
             }`}
           >
             {statusLabel(state, now)}
@@ -158,7 +150,7 @@ function QueueItemCard({
         )}
       </div>
 
-      <div className="pm-no-print mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
+      <div className="pm-no-print mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <label
           htmlFor={checkboxId}
           className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium"
@@ -275,7 +267,7 @@ export default function UpsolveQueuePanel({
   const unattempted = queue.filter((item) => item.unattempted);
 
   const renderList = (items: UpsolveQueueItem[]) => (
-    <ul className="mt-4 space-y-3">
+    <ul className="mt-4 divide-y divide-line border-y border-line">
       {items.map((item) => {
         const problemKey = getUpsolveProblemKey(item.contestId, item.index);
         return (
@@ -298,23 +290,25 @@ export default function UpsolveQueuePanel({
       <section aria-labelledby="upsolve-heading" className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 max-w-2xl">
-            <p className="eyebrow">Next actions</p>
+            <p className="text-xs text-muted">Next actions</p>
             <h3
               id="upsolve-heading"
-              className="mt-1 text-lg font-semibold tracking-tight sm:text-xl"
+              className="display mt-1 text-2xl font-bold tracking-[-0.04em]"
             >
               Upsolve queue
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Attempted-but-unsolved problems first, closest to your pre-contest rating.
-              Upsolve progress stays in this browser for @{handle} · contest {contestId}.
+            <p className="mt-1.5 text-xs leading-relaxed text-muted">
+              Closest to your pre-contest rating first. Progress stays in this
+              browser for @{handle} · contest {contestId}.
             </p>
           </div>
-          <span className="chip shrink-0">{attempted.length} to upsolve</span>
+          <span className="text-xs tabular-nums text-muted">
+            {attempted.length} to upsolve
+          </span>
         </div>
 
         {attempted.length === 0 ? (
-          <p className="panel mt-4 p-4 text-sm leading-relaxed text-muted">
+          <p className="mt-4 border-t border-line pt-4 text-sm leading-relaxed text-muted">
             No attempted problems were left unsolved for this contest.
           </p>
         ) : (
@@ -325,16 +319,15 @@ export default function UpsolveQueuePanel({
       {unattempted.length > 0 && (
         <section aria-labelledby="unattempted-heading" className="min-w-0">
           <div className="min-w-0 max-w-2xl">
-            <p className="eyebrow">Optional stretch</p>
+            <p className="text-xs text-muted">Optional stretch</p>
             <h4
               id="unattempted-heading"
-              className="mt-1 text-base font-semibold tracking-tight"
+              className="display mt-1 text-xl font-bold tracking-[-0.04em]"
             >
               Recommended unattempted
             </h4>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Nearby problems from this contest you did not submit to — shown only when
-              contest standings metadata is available.
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Nearby unsolved problems from this contest.
             </p>
           </div>
           {renderList(unattempted)}

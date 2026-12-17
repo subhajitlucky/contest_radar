@@ -37,7 +37,7 @@ export default function CopyLinkButton() {
   }
 
   return (
-    <div className="inline-flex flex-col gap-1">
+    <div className="inline-flex max-w-full flex-col gap-1">
       <button
         type="button"
         onClick={() => void copyLink()}
@@ -54,7 +54,7 @@ export default function CopyLinkButton() {
         {copied ? "Contest link copied to clipboard." : ""}
       </span>
       {error && (
-        <span role="alert" className="text-xs leading-relaxed text-hot">
+        <span role="alert" className="break-words text-xs leading-relaxed text-hot">
           {error}
         </span>
       )}

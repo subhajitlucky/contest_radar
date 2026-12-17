@@ -320,25 +320,26 @@ export default function PushSubscribe() {
   const busy = status === "loading";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <p className="max-w-xl text-sm leading-relaxed text-muted">
-        Get a native notification before contests start. Push works in Chrome, Edge, and
-        Android browsers; iOS requires the site to be installed to the home screen. Each
-        browser or device is a separate destination.
+        Native notifications before contests start. Works in Chrome, Edge, and
+        Android; iOS needs a home-screen install.
       </p>
 
-      <details className="rounded-lg border border-line bg-panel-2/50 px-4 py-3">
-        <summary className="cursor-pointer text-xs font-semibold text-ink">
+      <details className="rounded-2xl border border-line bg-panel-2/35 px-4 py-3.5">
+        <summary className="cursor-pointer text-[13px] font-semibold text-foreground">
           Push preferences: platforms, lead time, extra reminders &amp; per-platform lead
         </summary>
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-5 border-t border-line pt-4">
           <fieldset>
-            <legend className="eyebrow">Platforms</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <legend className="text-xs font-semibold text-foreground">
+              Platforms
+            </legend>
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {PLATFORM_KEYS.map((key) => (
                 <label
                   key={key}
-                  className={`chip cursor-pointer ${
+                  className={`chip min-h-11 cursor-pointer select-none px-3.5 text-[12.5px] sm:min-h-9 ${
                     platforms.includes(key) ? "chip-active" : ""
                   }`}
                 >
@@ -359,7 +360,10 @@ export default function PushSubscribe() {
           </fieldset>
 
           <div>
-            <label htmlFor="push-lead" className="eyebrow">
+            <label
+              htmlFor="push-lead"
+              className="block text-xs font-semibold text-foreground"
+            >
               Remind me before
             </label>
             <select
@@ -377,17 +381,21 @@ export default function PushSubscribe() {
           </div>
 
           <fieldset>
-            <legend className="eyebrow">Extra reminders</legend>
+            <legend className="text-xs font-semibold text-foreground">
+              Extra reminders
+            </legend>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               Add up to {MAX_REMINDER_OFFSETS} more reminders before each contest.
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {REMINDER_OPTIONS.map((minutes) => {
                 const checked = reminderOffsets.includes(minutes);
                 return (
                   <label
                     key={minutes}
-                    className={`chip cursor-pointer ${checked ? "chip-active" : ""} ${
+                    className={`chip min-h-11 cursor-pointer select-none px-3.5 text-[12.5px] sm:min-h-9 ${
+                      checked ? "chip-active" : ""
+                    } ${
                       !checked && reminderOffsets.length >= MAX_REMINDER_OFFSETS
                         ? "cursor-not-allowed opacity-50"
                         : ""
@@ -408,7 +416,9 @@ export default function PushSubscribe() {
           </fieldset>
 
           <fieldset>
-            <legend className="eyebrow">Per-platform lead times</legend>
+            <legend className="text-xs font-semibold text-foreground">
+              Per-platform lead times
+            </legend>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {(platforms.length > 0 ? platforms : PLATFORM_KEYS).map((key) => (
                 <div key={key}>
@@ -438,12 +448,12 @@ export default function PushSubscribe() {
         </div>
       </details>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
         <button
           type="button"
           onClick={enable}
           disabled={busy || hasSubscription}
-          className="btn btn-signal"
+          className="btn btn-signal min-h-11 disabled:pointer-events-none disabled:opacity-55"
         >
           {status === "enabled" ? (
             <>
@@ -464,7 +474,7 @@ export default function PushSubscribe() {
               type="button"
               onClick={updatePreferences}
               disabled={busy}
-              className="btn btn-outline"
+              className="btn btn-outline min-h-11"
             >
               {action === "update" ? "Saving…" : "Save preferences"}
             </button>
@@ -472,21 +482,21 @@ export default function PushSubscribe() {
               type="button"
               onClick={disable}
               disabled={busy}
-              className="btn btn-outline"
+              className="btn btn-outline min-h-11"
             >
               <BellOff className="h-4 w-4" aria-hidden="true" />
               {action === "disable" ? "Disabling…" : "Disable browser push"}
             </button>
           </>
         )}
-
-        <span className="text-[10px] text-muted">No account required</span>
       </div>
 
       {message && (
         <p
           role={status === "error" ? "alert" : "status"}
-          className={`text-xs leading-relaxed ${status === "error" ? "text-hot" : "text-signal"}`}
+          className={`text-xs leading-relaxed ${
+            status === "error" ? "text-hot" : "text-signal"
+          }`}
         >
           {message}
         </p>

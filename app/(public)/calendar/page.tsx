@@ -1,12 +1,4 @@
 import type { Metadata } from "next";
-import {
-  CalendarClock,
-  CalendarDays,
-  Download,
-  Link2,
-  ListChecks,
-  type LucideIcon,
-} from "lucide-react";
 import { getTimeZone } from "@/lib/timezoneServer";
 import CalendarStudio from "./CalendarStudio";
 import CalendarSyncPanel from "./CalendarSyncPanel";
@@ -17,33 +9,6 @@ export const metadata: Metadata = {
     "Build a conflict-free contest calendar: pick platforms, choose a 7, 30, or 90 day window, spot overlapping rounds, and export .ics or subscribe with a live feed. Free, no login.",
 };
 
-const HIGHLIGHTS: Array<{
-  icon: LucideIcon;
-  title: string;
-  copy: string;
-}> = [
-  {
-    icon: CalendarClock,
-    title: "7 / 30 / 90-day horizon",
-    copy: "Rolling from now. Live rounds stay in view; ended rounds drop out.",
-  },
-  {
-    icon: ListChecks,
-    title: "Clash detection",
-    copy: "See which included rounds overlap, and by exactly how many minutes.",
-  },
-  {
-    icon: Download,
-    title: "Selective .ics export",
-    copy: "Uncheck anything you don't want, then download one clean calendar file.",
-  },
-  {
-    icon: Link2,
-    title: "Live subscribe feed",
-    copy: "Copy a feed URL for Google Calendar, Apple Calendar, or Outlook.",
-  },
-];
-
 export default async function CalendarPage() {
   const timeZone = await getTimeZone();
 
@@ -51,59 +16,26 @@ export default async function CalendarPage() {
     <div>
       <section className="relative overflow-hidden border-b border-line">
         <div
-          className="landing-grid pointer-events-none absolute inset-0 opacity-70"
           aria-hidden="true"
+          className="pointer-events-none absolute -top-56 right-[-12%] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,var(--cr-glow),transparent_64%)] blur-2xl"
         />
-        <div className="relative px-4 pb-10 pt-10 sm:px-6 sm:pb-14 sm:pt-14 lg:px-8">
-          <p className="eyebrow flex items-center gap-2">
-            <CalendarDays className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-            Calendar Studio
-          </p>
-          <div className="mt-5 grid gap-8 lg:grid-cols-[1.12fr_0.88fr] lg:items-end lg:gap-12">
-            <div>
-              <h1 className="display max-w-2xl text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl lg:text-6xl">
-                <span className="block">Your schedule,</span>{" "}
-                <span className="serif-accent block">on your terms.</span>
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted">
-                Choose your platforms, set a horizon, and catch overlapping
-                rounds before they land on your calendar. Export a clean .ics,
-                subscribe from any calendar app, or send individual rounds to
-                Google Calendar — free, no login.
-              </p>
-            </div>
-
-            <ul
-              className="hidden gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid sm:grid-cols-2"
-              aria-label="Studio highlights"
-            >
-              {HIGHLIGHTS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.title} className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Icon
-                        className="h-3.5 w-3.5 shrink-0 text-signal"
-                        aria-hidden="true"
-                      />
-                      <p className="mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.1em]">
-                        {item.title}
-                      </p>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                      {item.copy}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
+        <div className="relative mx-auto w-full max-w-[1320px] px-5 pb-9 pt-9 sm:px-8 sm:pb-11 sm:pt-12 lg:px-11">
+          <p className="cr-kicker cr-rise">Calendar Studio</p>
+          <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+            <h1 className="display cr-rise cr-rise-1 text-[clamp(2.6rem,9.5vw,4.9rem)] font-bold leading-[0.9] tracking-[-0.06em]">
+              <span className="block sm:inline">Your schedule,</span>{" "}
+              <span className="block text-signal sm:inline">on your terms.</span>
+            </h1>
+            <p className="cr-lede cr-rise cr-rise-2 max-w-sm text-[0.98rem] leading-relaxed lg:pb-2 lg:text-right">
+              Pick platforms, catch clashes, and export a clean .ics. Free, no login.
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <section className="mx-auto w-full max-w-[1320px] px-5 py-7 sm:px-8 sm:py-9 lg:px-11 lg:py-11">
         <CalendarStudio timeZone={timeZone} />
-        <div className="mt-6">
+        <div className="mt-10 sm:mt-12">
           <CalendarSyncPanel />
         </div>
       </section>

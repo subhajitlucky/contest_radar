@@ -106,9 +106,12 @@ export default function EmailAlertForm() {
   };
 
   return (
-    <form onSubmit={submit} className="mt-5 space-y-5">
+    <form onSubmit={submit} className="mt-6 space-y-6">
       <div>
-        <label htmlFor="alert-email" className="eyebrow">
+        <label
+          htmlFor="alert-email"
+          className="block text-[13px] font-medium text-foreground"
+        >
           Email address
         </label>
         <input
@@ -120,20 +123,18 @@ export default function EmailAlertForm() {
           placeholder="you@example.com"
           className="field mt-2"
         />
-        <p className="mt-2 text-xs text-muted">
-          Each email address is its own destination. Submitting it again updates that
-          destination&apos;s preferences rather than creating duplicates.
-        </p>
       </div>
 
       <fieldset>
-        <legend className="eyebrow">Platforms</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <legend className="text-[13px] font-medium text-foreground">
+          Platforms
+        </legend>
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {PLATFORM_KEYS.map((key) => (
             <label
               key={key}
               data-platform={key}
-              className={`chip cursor-pointer ${
+              className={`chip min-h-11 cursor-pointer select-none px-3.5 text-[12.5px] sm:min-h-9 ${
                 platforms.includes(key) ? "chip-active" : ""
               }`}
             >
@@ -154,7 +155,10 @@ export default function EmailAlertForm() {
       </fieldset>
 
       <div>
-        <label htmlFor="alert-lead" className="eyebrow">
+        <label
+          htmlFor="alert-lead"
+          className="block text-[13px] font-medium text-foreground"
+        >
           Remind me before
         </label>
         <select
@@ -171,16 +175,17 @@ export default function EmailAlertForm() {
         </select>
       </div>
 
-      <details className="rounded-lg border border-line bg-panel-2/50 px-4 py-3">
-        <summary className="cursor-pointer text-xs font-semibold text-ink">
+      <details className="rounded-2xl border border-line bg-panel-2/35 px-4 py-3.5">
+        <summary className="cursor-pointer text-[13px] font-semibold text-foreground">
           Advanced: per-platform lead times &amp; repeated reminders
         </summary>
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-5 border-t border-line pt-4">
           <fieldset>
-            <legend className="eyebrow">Per-platform lead times</legend>
+            <legend className="text-xs font-semibold text-foreground">
+              Per-platform lead times
+            </legend>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Override the main lead time for specific platforms. Leave on default to use
-              the main lead time.
+              Override the main lead time for specific platforms.
             </p>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {(platforms.length > 0 ? platforms : PLATFORM_KEYS).map((key) => (
@@ -210,11 +215,12 @@ export default function EmailAlertForm() {
           </fieldset>
 
           <fieldset>
-            <legend className="eyebrow">Extra reminders</legend>
+            <legend className="text-xs font-semibold text-foreground">
+              Extra reminders
+            </legend>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Send up to {MAX_REMINDER_OFFSETS} additional reminders before each contest, in
-              addition to your main lead time. If one matches your main lead time, it is sent
-              once.
+              Send up to {MAX_REMINDER_OFFSETS} additional reminders before each
+              contest, in addition to your main lead time.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {REMINDER_OPTIONS.map((minutes) => {
@@ -222,7 +228,9 @@ export default function EmailAlertForm() {
                 return (
                   <label
                     key={minutes}
-                    className={`chip cursor-pointer ${checked ? "chip-active" : ""} ${
+                    className={`chip min-h-11 cursor-pointer select-none px-3.5 text-[12.5px] sm:min-h-9 ${
+                      checked ? "chip-active" : ""
+                    } ${
                       !checked && reminderOffsets.length >= MAX_REMINDER_OFFSETS
                         ? "cursor-not-allowed opacity-50"
                         : ""
@@ -244,7 +252,7 @@ export default function EmailAlertForm() {
         </div>
       </details>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel-2/50 px-4 py-3">
+      <label className="flex cursor-pointer items-start gap-3 py-1">
         <input
           type="checkbox"
           checked={digestEnabled}
@@ -252,28 +260,34 @@ export default function EmailAlertForm() {
           className="mt-0.5 h-4 w-4 accent-[var(--signal)]"
         />
         <span>
-          <span className="block text-[13px] font-medium text-ink">
+          <span className="block text-[13px] font-medium text-foreground">
             Weekly contest digest
           </span>
           <span className="mt-0.5 block text-xs leading-relaxed text-muted">
-            Get one email each week with upcoming contests that match your platforms.
+            One weekly email with upcoming contests on your platforms.
           </span>
         </span>
       </label>
 
-      <button type="submit" disabled={status === "loading"} className="btn btn-signal w-full">
+      <button
+        type="submit"
+        disabled={status === "loading"}
+        className="btn btn-signal min-h-11 w-full disabled:pointer-events-none disabled:opacity-60"
+      >
         {status === "loading" ? "Sending…" : "Send confirmation link"}
       </button>
 
       {status === "success" && (
         <div
           role="status"
-          className="rounded-lg border border-signal/40 bg-signal/10 px-3.5 py-3 text-sm"
+          className="rounded-2xl border border-signal/35 bg-signal/[0.08] px-4 py-3.5 text-sm"
         >
-          <p className="font-medium text-ink">
+          <p className="font-medium text-foreground">
             Check your inbox and click the confirmation button to activate alerts.
           </p>
-          {message && <p className="mt-1 text-xs leading-relaxed text-muted">{message}</p>}
+          {message && (
+            <p className="mt-1 text-xs leading-relaxed text-muted">{message}</p>
+          )}
         </div>
       )}
 
@@ -284,9 +298,7 @@ export default function EmailAlertForm() {
       )}
 
       <p className="text-xs leading-relaxed text-muted">
-        Double opt-in: we email you a confirmation link, and reminders start only after you
-        click it. You can pause, snooze, or remove alerts anytime from your profile or with
-        Telegram chat commands.
+        Double opt-in: reminders start after you confirm your email.
       </p>
     </form>
   );

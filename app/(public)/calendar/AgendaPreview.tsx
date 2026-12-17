@@ -64,13 +64,19 @@ export default function AgendaPreview({
   }, [contests, timeZone]);
 
   return (
-    <section className="panel overflow-hidden" aria-labelledby="agenda-heading">
-      <div className="flex flex-col gap-3 border-b border-line px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <section
+      className="panel overflow-hidden"
+      aria-labelledby="agenda-heading"
+    >
+      <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="min-w-0">
-          <h2 id="agenda-heading" className="text-sm font-semibold tracking-tight">
+          <h2
+            id="agenda-heading"
+            className="display text-xl font-bold leading-none tracking-[-0.045em]"
+          >
             Agenda preview
           </h2>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
             {contests.length} round{contests.length === 1 ? "" : "s"} in view ·{" "}
             {includedCount} included · times in {timeZoneLabel(timeZone)}
           </p>
@@ -80,7 +86,7 @@ export default function AgendaPreview({
             <button
               type="button"
               onClick={onResolveClashes}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/10 px-2.5 text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-500/15 sm:min-h-9 dark:text-amber-200"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-amber-500/45 bg-amber-500/10 px-3 text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-500/15 sm:min-h-8 dark:text-amber-200"
             >
               <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
               Skip clashes
@@ -90,7 +96,7 @@ export default function AgendaPreview({
             <button
               type="button"
               onClick={onIncludeAll}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2.5 text-[11px] font-medium text-muted transition-colors hover:text-ink sm:min-h-9"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3 text-[11px] font-medium text-muted transition-colors hover:text-foreground sm:min-h-8"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Include all
@@ -108,15 +114,15 @@ export default function AgendaPreview({
 
           return (
             <section key={day} className="border-t border-line first:border-t-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-panel-2/60 px-4 py-2 sm:px-5">
-                <h3 className="mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.1em]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-5">
+                <h3 className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                   {dayLabel}
                 </h3>
-                <p className="mono text-[10px] uppercase leading-[1.4] tracking-[0.08em] text-muted">
+                <p className="text-[10px] font-medium text-muted">
                   {dayIncluded} of {items.length} included
                 </p>
               </div>
-              <ul className="divide-y divide-line/70">
+              <ul className="divide-y divide-line/70 border-t border-line/70">
                 {items.map((contest) => {
                   const key = contestKey(contest);
                   return (
@@ -172,8 +178,8 @@ function ContestAgendaRow({
       data-included={included ? "true" : "false"}
       data-clashing={clashing ? "true" : "false"}
       className={`relative flex gap-2 px-2 py-3.5 transition-colors sm:gap-3 sm:px-5 sm:py-4 ${
-        clashing ? "bg-amber-500/[0.07]" : ""
-      } ${included ? "" : "bg-panel-2/30"}`}
+        clashing ? "bg-amber-500/[0.06]" : ""
+      } ${included ? "" : "bg-panel-2/25"}`}
     >
       {clashing && (
         <span
@@ -182,51 +188,51 @@ function ContestAgendaRow({
         />
       )}
 
-      <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-panel-2">
+      <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-panel-2">
         <input
           type="checkbox"
           checked={included}
           onChange={() => onToggle(key)}
           aria-label={`Include ${contest.name} in calendar`}
-          className="h-[18px] w-[18px] cursor-pointer rounded border-line"
+          className="h-[17px] w-[17px] cursor-pointer rounded border-line"
           style={{ accentColor: "var(--signal)" }}
         />
       </label>
 
       <div className="min-w-0 flex-1">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <div
               className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${
                 included ? "" : "opacity-60"
               }`}
             >
-              <span className="mono text-xs font-semibold tabular-nums">
+              <span className="mono text-[13px] font-semibold tabular-nums leading-none tracking-[-0.02em]">
                 {formatTime(contest.startTime, timeZone)}
               </span>
-              <span className="mono inline-flex items-center gap-1.5 text-[10px] uppercase leading-[1.4] tracking-[0.1em] text-muted">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted">
                 <span className="platform-dot" aria-hidden="true" />
                 {contest.platform}
               </span>
-              <span className="text-muted/70" aria-hidden="true">
+              <span className="text-muted/50" aria-hidden="true">
                 ·
               </span>
               <span className="text-[11px] text-muted">{contest.type}</span>
-              <span className="text-muted/70" aria-hidden="true">
+              <span className="text-muted/50" aria-hidden="true">
                 ·
               </span>
               <span className="text-[11px] text-muted">
                 {formatDuration(contest.duration)}
               </span>
               {isLive && (
-                <span className="status-live mono text-[10px] uppercase leading-none tracking-[0.08em]">
+                <span className="status-live text-[10px] uppercase leading-none tracking-[0.08em]">
                   Live now
                 </span>
               )}
             </div>
 
             <p
-              className={`mt-1 break-words text-sm font-medium leading-snug ${
+              className={`mt-1.5 break-words text-sm font-semibold leading-snug tracking-[-0.015em] ${
                 included ? "" : "text-muted line-through decoration-line"
               }`}
             >
@@ -234,7 +240,7 @@ function ContestAgendaRow({
             </p>
 
             {!included && (
-              <p className="mono mt-1 text-[10px] uppercase leading-[1.4] tracking-[0.08em] text-muted">
+              <p className="mt-1 text-[10px] font-medium text-muted">
                 Excluded from export
               </p>
             )}
@@ -264,13 +270,13 @@ function ContestAgendaRow({
             )}
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-col sm:items-stretch">
+          <div className="flex shrink-0 flex-wrap items-center gap-1 sm:flex-col sm:items-stretch">
             <a
               href={getGoogleCalendarUrl(contest)}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Add ${contest.name} to Google Calendar`}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-line px-2.5 text-[11px] font-medium text-muted transition-colors hover:border-ink/25 hover:text-ink sm:min-h-8"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-[11px] font-medium text-muted transition-colors hover:border-foreground/25 hover:text-foreground sm:min-h-8"
             >
               <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
               Google Calendar
@@ -278,7 +284,7 @@ function ContestAgendaRow({
             <Link
               href={detailHref}
               aria-label={`View details for ${contest.name}`}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line px-2.5 text-[11px] font-medium text-muted transition-colors hover:border-ink/25 hover:text-ink sm:min-h-8"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-3 text-[11px] font-medium text-muted transition-colors hover:bg-panel-2 hover:text-foreground sm:min-h-8"
             >
               Details
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

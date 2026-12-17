@@ -50,9 +50,12 @@ export default function DiscordForm() {
   };
 
   return (
-    <form onSubmit={submit} className="mt-5 space-y-5">
+    <form onSubmit={submit} className="mt-6 space-y-6">
       <div>
-        <label htmlFor="discord-webhook" className="eyebrow">
+        <label
+          htmlFor="discord-webhook"
+          className="block text-[13px] font-medium text-foreground"
+        >
           Discord webhook URL
         </label>
         <input
@@ -64,19 +67,23 @@ export default function DiscordForm() {
           placeholder="https://discord.com/api/webhooks/..."
           className="field mt-2"
         />
-        <p className="mt-2 text-xs text-muted">
-          In Discord: Server Settings → Integrations → Webhooks → New Webhook → Copy URL.
+        <p className="mt-2 text-xs leading-relaxed text-muted">
+          Server Settings → Integrations → Webhooks → New Webhook → Copy URL.
         </p>
       </div>
 
       <fieldset>
-        <legend className="eyebrow">Platforms</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <legend className="text-[13px] font-medium text-foreground">
+          Platforms
+        </legend>
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {PLATFORM_KEYS.map((key) => (
             <label
               key={key}
               data-platform={key}
-              className={`chip cursor-pointer ${platforms.includes(key) ? "chip-active" : ""}`}
+              className={`chip min-h-11 cursor-pointer select-none px-3.5 text-[12.5px] sm:min-h-9 ${
+                platforms.includes(key) ? "chip-active" : ""
+              }`}
             >
               <input
                 type="checkbox"
@@ -95,7 +102,10 @@ export default function DiscordForm() {
       </fieldset>
 
       <div>
-        <label htmlFor="discord-lead" className="eyebrow">
+        <label
+          htmlFor="discord-lead"
+          className="block text-[13px] font-medium text-foreground"
+        >
           Remind me before
         </label>
         <select
@@ -112,21 +122,31 @@ export default function DiscordForm() {
         </select>
       </div>
 
-      <button type="submit" disabled={status === "loading"} className="btn btn-signal w-full">
+      <button
+        type="submit"
+        disabled={status === "loading"}
+        className="btn btn-signal min-h-11 w-full disabled:pointer-events-none disabled:opacity-60"
+      >
         {status === "loading" ? "Saving…" : "Enable Discord reminders"}
       </button>
 
       {message && (
         <p
           role={status === "error" ? "alert" : "status"}
-          className={`text-sm ${status === "success" ? "text-signal" : status === "error" ? "text-hot" : "text-muted"}`}
+          className={`text-sm leading-relaxed ${
+            status === "success"
+              ? "text-signal"
+              : status === "error"
+                ? "text-hot"
+                : "text-muted"
+          }`}
         >
           {message}
         </p>
       )}
 
       <p className="text-xs leading-relaxed text-muted">
-        The webhook URL is stored on the server and used only to post contest reminders.
+        Stored on the server and used only to post contest reminders.
       </p>
     </form>
   );

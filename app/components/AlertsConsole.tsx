@@ -102,14 +102,14 @@ const COMMANDS = [
 function StatusBadge({ ready }: { ready: boolean }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none ${
-        ready
-          ? "border-signal/40 bg-signal/10 text-ink"
-          : "border-line bg-panel-2 text-muted"
+      className={`inline-flex shrink-0 items-center gap-1.5 text-[10px] font-semibold leading-none ${
+        ready ? "text-foreground" : "text-muted"
       }`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${ready ? "bg-signal" : "bg-muted/50"}`}
+        className={`h-1.5 w-1.5 rounded-full ${
+          ready ? "bg-signal" : "bg-muted/40"
+        }`}
         aria-hidden="true"
       />
       {ready ? "Ready" : "Soon"}
@@ -132,19 +132,21 @@ function PanelHeading({
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md border border-line">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line">
           <Icon
             className={`h-4 w-4 ${ready ? "text-signal" : "text-muted"}`}
             aria-hidden="true"
           />
         </span>
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-          <p className="mono text-[10px] uppercase tracking-[0.14em] text-muted">{eyebrow}</p>
+        <div className="min-w-0">
+          <h2 className="display text-[1.7rem] font-bold leading-none tracking-[-0.05em] sm:text-[1.95rem]">
+            {title}
+          </h2>
+          <p className="mt-1.5 text-xs text-muted">{eyebrow}</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         <StatusBadge ready={ready} />
         {action}
       </div>
@@ -169,17 +171,19 @@ function UnavailableNotice({
   return (
     <div
       role="note"
-      className="mt-5 rounded-xl border border-dashed border-line bg-panel-2/60 p-5 sm:p-6"
+      className="mt-6 rounded-2xl border border-line bg-panel-2/35 p-5 sm:p-6"
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-panel">
         <Icon className="h-4 w-4 text-muted" aria-hidden="true" />
       </span>
-      <p className="eyebrow mt-4 flex items-center gap-1.5">
-        <Clock className="h-3 w-3" aria-hidden="true" />
+      <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
         Coming soon
       </p>
-      <h3 className="mt-1.5 text-base font-semibold tracking-tight text-ink">{copy.title}</h3>
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted">{copy.detail}</p>
+      <h3 className="display mt-2 text-xl font-bold leading-tight tracking-[-0.04em] text-foreground">
+        {copy.title}
+      </h3>
+      <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">{copy.detail}</p>
 
       {availableChannels.length > 0 && (
         <div className="mt-5 border-t border-line pt-4">
@@ -191,7 +195,7 @@ function UnavailableNotice({
                 <button
                   type="button"
                   onClick={() => onSelect(option.id)}
-                  className="font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:text-signal"
+                  className="font-medium text-foreground underline decoration-line underline-offset-4 transition-colors hover:text-signal"
                 >
                   {option.label}
                 </button>
@@ -255,10 +259,10 @@ export default function AlertsConsole({
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[250px_1fr]">
-      <div>
+    <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="min-w-0">
         <div
-          className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:block lg:space-y-1.5"
+          className="flex flex-wrap gap-1.5 lg:flex-col lg:flex-nowrap lg:gap-0.5"
           role="tablist"
           aria-label="Alert channels"
         >
@@ -277,14 +281,10 @@ export default function AlertsConsole({
                 tabIndex={active ? 0 : -1}
                 onClick={() => setChannel(item.id)}
                 onKeyDown={(event) => selectRelativeTab(event, index)}
-                className={`flex flex-col items-start gap-2 rounded-lg border px-3 py-3 text-left transition-colors lg:flex-row lg:items-center ${
+                className={`flex shrink-0 items-center gap-2.5 rounded-full px-3.5 py-2.5 text-left transition-colors lg:w-full lg:rounded-xl lg:px-3.5 lg:py-3 ${
                   active
-                    ? ready
-                      ? "border-ink/25 bg-panel text-ink"
-                      : "border-line bg-panel-2/70 text-ink"
-                    : ready
-                      ? "border-transparent text-muted hover:border-line hover:bg-panel hover:text-ink"
-                      : "border-transparent text-muted hover:border-line hover:bg-panel/60 hover:text-ink"
+                    ? "bg-panel-2 text-foreground"
+                    : "text-muted hover:bg-panel-2/50 hover:text-foreground"
                 }`}
               >
                 <Icon
@@ -293,13 +293,13 @@ export default function AlertsConsole({
                       ? active
                         ? "text-signal"
                         : "text-muted"
-                      : "text-muted/60"
+                      : "text-muted/55"
                   }`}
                   aria-hidden="true"
                 />
                 <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="block text-[13px] font-medium leading-tight">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="block text-[13px] font-semibold leading-tight">
                       {item.label}
                     </span>
                     <StatusBadge ready={ready} />
@@ -319,14 +319,7 @@ export default function AlertsConsole({
         )}
       </div>
 
-      <div className="panel min-h-[420px] p-5 sm:p-7">
-        <p className="mb-5 rounded-md border border-line bg-panel-2/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
-          Mix and match destinations: enable email, Telegram, Discord, and browser push
-          together. Each destination keeps its own platforms, lead times, extra reminders, and
-          digest preferences; saving the same email or webhook updates that destination instead
-          of duplicating it.
-        </p>
-
+      <div className="panel min-h-[420px] min-w-0 p-5 sm:p-7 lg:p-8">
         {channel === "telegram" && (
           <section
             id="channel-telegram"
@@ -349,18 +342,17 @@ export default function AlertsConsole({
               />
             ) : (
               <>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-                  Query contests, subscribe to reminders, snooze alerts, and manage everything
-                  from chat.
+                <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">
+                  Query, subscribe, and snooze right from chat.
                 </p>
 
                 <div className="mt-5 divide-y divide-line border-y border-line">
                   {COMMANDS.map((item) => (
                     <div
                       key={item.command}
-                      className="flex items-center justify-between gap-3 py-2.5"
+                      className="flex items-center justify-between gap-4 py-3"
                     >
-                      <code className="mono text-[11px] font-medium text-ink">
+                      <code className="mono text-[11px] font-medium text-foreground">
                         {item.command}
                       </code>
                       <span className="text-right text-[11px] text-muted">
@@ -375,7 +367,7 @@ export default function AlertsConsole({
                     href={`https://t.me/${botUsername}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-signal mt-6"
+                    className="btn btn-signal mt-6 min-h-11"
                   >
                     Open @{botUsername}
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -411,9 +403,8 @@ export default function AlertsConsole({
               />
             ) : (
               <>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-                  Post contest reminders into a Discord channel. Paste the webhook URL and
-                  choose platforms and lead time.
+                <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">
+                  Post contest reminders into a Discord channel via webhook.
                 </p>
                 <DiscordForm />
               </>
@@ -442,10 +433,8 @@ export default function AlertsConsole({
               />
             ) : (
               <>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-                  Pick platforms and lead time, then optionally add per-platform overrides,
-                  extra reminders, or a weekly digest. Confirm once, then reminders arrive by
-                  email.
+                <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">
+                  Pick platforms and lead time, then confirm once by email.
                 </p>
                 <EmailAlertForm />
               </>
@@ -473,7 +462,7 @@ export default function AlertsConsole({
                 onSelect={(next) => selectChannel(next, true)}
               />
             ) : (
-              <div className="mt-4">
+              <div className="mt-5">
                 <PushSubscribe />
               </div>
             )}
@@ -510,9 +499,9 @@ export default function AlertsConsole({
               />
             ) : (
               <>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-                  Add a live feed to Google Calendar, Apple Calendar, or Outlook. New rounds
-                  appear automatically after each source refresh.
+                <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">
+                  Add a live feed to Google Calendar, Apple Calendar, or Outlook.
+                  New rounds appear automatically.
                 </p>
 
                 <div className="mt-5 divide-y divide-line border-y border-line">
@@ -521,22 +510,22 @@ export default function AlertsConsole({
                       key={key}
                       href={`/api/calendar.ics?platform=${key}`}
                       data-platform={key}
-                      className="flex items-center justify-between gap-3 py-3 text-[13px] transition-colors hover:text-signal"
+                      className="flex items-center justify-between gap-3 py-3 text-[13px] font-medium transition-colors hover:text-signal"
                     >
                       <span className="flex items-center gap-2">
                         <span className="platform-dot" aria-hidden="true" />
                         {PLATFORM_META[key].name}
                       </span>
-                      <span className="mono text-[10px] uppercase tracking-wider text-muted">
-                        .ics feed
-                      </span>
+                      <span className="text-[11px] text-muted">.ics feed</span>
                     </a>
                   ))}
                 </div>
 
-                <div className="mt-5 rounded-md border border-line bg-panel-2 p-3">
-                  <p className="eyebrow">Embed this calendar</p>
-                  <code className="mt-2 block break-all font-mono text-[10px] leading-relaxed text-muted">
+                <div className="mt-5 rounded-2xl border border-line bg-panel-2/40 p-4">
+                  <p className="text-xs font-semibold text-foreground">
+                    Embed this calendar
+                  </p>
+                  <code className="mono mt-2 block break-all text-[10px] leading-relaxed text-muted">
                     {`<iframe src="https://contestradar.vercel.app/embed/calendar?platform=codeforces" width="380" height="520" title="ContestRadar calendar"></iframe>`}
                   </code>
                 </div>

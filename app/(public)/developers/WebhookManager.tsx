@@ -311,17 +311,16 @@ export default function WebhookManager() {
   return (
     <section className="panel p-5 sm:p-7" aria-labelledby="webhooks-heading">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-panel-2/60">
           <Webhook className="h-4 w-4 text-signal" aria-hidden="true" />
         </span>
-        <div>
-          <h2 id="webhooks-heading" className="text-lg font-semibold tracking-tight">
+        <div className="min-w-0">
+          <h2 id="webhooks-heading" className="display text-3xl sm:text-4xl">
             Contest webhooks
           </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-            Register up to {MAX_WEBHOOKS} HTTPS endpoints to receive signed JSON
-            notifications when scheduled contest refreshes add, update, or remove a
-            contest. Deliveries are authenticated with an HMAC-SHA256 signature.
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            Signed JSON POST requests when refreshes add, update, or remove a contest —
+            up to {MAX_WEBHOOKS} HTTPS endpoints, HMAC-SHA256 signatures.
           </p>
         </div>
       </div>
@@ -339,22 +338,21 @@ export default function WebhookManager() {
       )}
 
       {sessionState === "signed-out" && (
-        <div className="mt-5 rounded-lg border border-line bg-panel-2 p-4">
-          <p className="text-sm font-medium text-ink">
+        <div className="mt-6 rounded-2xl border border-line bg-panel-2/50 p-4 sm:p-5">
+          <p className="text-sm font-semibold text-[var(--ink)]">
             Sign in to register webhook endpoints
           </p>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-            Webhooks are tied to your ContestRadar account so you can rotate signing
-            secrets, pause delivery, and remove endpoints later. Sign in with a
-            passwordless email link — no password needed.
+          <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
+            Webhooks are tied to your account so you can rotate secrets, pause delivery,
+            and remove endpoints later. Passwordless email sign-in.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link href="/login" className="btn btn-signal btn-sm">
               Sign in to manage webhooks
             </Link>
             <a
               href="#api-keys"
-              className="text-xs font-semibold text-muted transition-colors hover:text-ink"
+              className="text-xs font-semibold text-muted transition-colors hover:text-[var(--ink)]"
             >
               Set up an API key instead
             </a>
@@ -363,14 +361,11 @@ export default function WebhookManager() {
       )}
 
       {sessionState === "signed-in" && (
-        <div className="mt-6 space-y-6">
-          <form
-            onSubmit={submit}
-            className="space-y-4 rounded-lg border border-line bg-panel-2/50 p-4"
-          >
+        <div className="mt-6 space-y-7">
+          <form onSubmit={submit} className="space-y-4 border-t border-line pt-6">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
-              <div>
-                <label htmlFor="webhook-url" className="eyebrow">
+              <div className="min-w-0">
+                <label htmlFor="webhook-url" className="text-xs font-semibold text-[var(--ink)]">
                   Endpoint URL
                 </label>
                 <input
@@ -391,8 +386,11 @@ export default function WebhookManager() {
                   and reserved hosts are blocked.
                 </span>
               </div>
-              <div>
-                <label htmlFor="webhook-description" className="eyebrow">
+              <div className="min-w-0">
+                <label
+                  htmlFor="webhook-description"
+                  className="text-xs font-semibold text-[var(--ink)]"
+                >
                   Description (optional)
                 </label>
                 <input
@@ -409,24 +407,31 @@ export default function WebhookManager() {
             </div>
 
             <fieldset>
-              <legend className="eyebrow">Events</legend>
+              <legend className="text-xs font-semibold text-[var(--ink)]">Events</legend>
               <div className="mt-2 flex flex-wrap gap-2">
-                {EVENT_OPTIONS.map((option) => (
-                  <label
-                    key={option.value}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs"
-                    title={option.detail}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={events.includes(option.value)}
-                      onChange={() => toggleEvent(option.value)}
-                      className="h-3.5 w-3.5 accent-[var(--signal)]"
-                    />
-                    <span className="font-medium text-ink">{option.label}</span>
-                    <code className="mono text-[10px] text-muted">{option.value}</code>
-                  </label>
-                ))}
+                {EVENT_OPTIONS.map((option) => {
+                  const selected = events.includes(option.value);
+                  return (
+                    <label
+                      key={option.value}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                        selected
+                          ? "border-signal/50 bg-signal/10"
+                          : "border-line hover:border-[color-mix(in_srgb,var(--ink)_22%,var(--line))]"
+                      }`}
+                      title={option.detail}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleEvent(option.value)}
+                        className="h-3.5 w-3.5 accent-[var(--signal)]"
+                      />
+                      <span className="font-semibold text-[var(--ink)]">{option.label}</span>
+                      <code className="mono text-[10px] text-muted">{option.value}</code>
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
 
@@ -459,7 +464,7 @@ export default function WebhookManager() {
 
           {revealedSecret && (
             <div
-              className="rounded-lg border border-hot/60 bg-hot/10 p-4"
+              className="rounded-2xl border border-hot/50 bg-hot/10 p-4 sm:p-5"
               role="status"
               aria-live="polite"
             >
@@ -469,12 +474,12 @@ export default function WebhookManager() {
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">
+                  <p className="text-sm font-semibold text-[var(--ink)]">
                     {revealedSecret.reason === "created"
                       ? "Webhook created — copy this signing secret now"
                       : "Signing secret rotated — update your receiver"}
                   </p>
-                  <p className="mt-1 break-all text-xs font-medium leading-relaxed text-ink">
+                  <p className="mt-1 break-all text-xs font-medium leading-relaxed text-[var(--ink)]">
                     {revealedSecret.reason === "created"
                       ? "One-time secret: copy it now. It will not be shown again after you dismiss this panel."
                       : "The previous secret stopped working. Copy the new secret now; it will not be shown again."}{" "}
@@ -488,7 +493,7 @@ export default function WebhookManager() {
               </div>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <code
-                  className="mono min-w-0 flex-1 break-all rounded-md border border-line bg-panel px-3 py-2 text-[11px] text-ink"
+                  className="mono min-w-0 flex-1 break-all rounded-xl border border-white/10 bg-[#0c0c0f] px-3 py-2 text-[11px] text-[#f5f2ea]"
                   aria-label="New webhook signing secret"
                 >
                   {revealedSecret.secret}
@@ -529,9 +534,9 @@ export default function WebhookManager() {
             </div>
           )}
 
-          <div>
+          <div className="border-t border-line pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold tracking-tight">
+              <h3 className="text-xs font-semibold text-[var(--ink)]">
                 Your endpoints{" "}
                 <span className="font-normal text-muted">
                   ({webhooks.length}/{MAX_WEBHOOKS})
@@ -564,7 +569,7 @@ export default function WebhookManager() {
             )}
 
             {webhooks.length > 0 && (
-              <ul className="mt-3 divide-y divide-line border-y border-line">
+              <ul className="mt-3 divide-y divide-line border-t border-line">
                 {webhooks.map((webhook) => {
                   const isBusy = busy?.id === webhook.id;
                   const succeeded = webhook.deliveries_succeeded ?? 0;
@@ -575,13 +580,21 @@ export default function WebhookManager() {
                       className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
                     >
                       <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <code className="mono break-all text-xs font-medium text-ink">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <code className="mono break-all text-xs font-medium text-[var(--ink)]">
                             {webhook.url}
                           </code>
                           <span
-                            className={`chip ${webhook.active ? "chip-active" : ""}`}
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
+                              webhook.active ? "text-signal" : "text-muted"
+                            }`}
                           >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                webhook.active ? "bg-signal" : "bg-[var(--muted)]"
+                              }`}
+                              aria-hidden="true"
+                            />
                             {webhook.active ? "Active" : "Paused"}
                           </span>
                         </div>
@@ -590,21 +603,16 @@ export default function WebhookManager() {
                             {webhook.description}
                           </p>
                         )}
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-x-2.5 gap-y-1">
                           {webhook.events.map((eventName) => (
-                            <code
-                              key={eventName}
-                              className="mono rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-muted"
-                            >
+                            <code key={eventName} className="mono text-[10px] text-muted">
                               {eventName}
                             </code>
                           ))}
                         </div>
-                        <p className="text-xs leading-relaxed text-muted">
+                        <p className="text-[11px] leading-relaxed text-muted">
                           Secret{" "}
-                          <code className="mono text-[11px]">
-                            {webhook.secret_masked}
-                          </code>{" "}
+                          <code className="mono text-[10px]">{webhook.secret_masked}</code>{" "}
                           · Last delivery {describeLastDelivery(webhook)} ·{" "}
                           {succeeded.toLocaleString()}/{total.toLocaleString()} succeeded
                         </p>
@@ -644,7 +652,7 @@ export default function WebhookManager() {
                         </button>
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm text-hot"
+                          className="btn btn-ghost btn-sm"
                           onClick={() => void removeWebhook(webhook)}
                           disabled={isBusy}
                           aria-label={`Delete webhook ${webhook.url}`}

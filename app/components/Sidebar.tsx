@@ -66,19 +66,15 @@ export default function Sidebar({ nextContest }: { nextContest: Contest | null }
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[276px] flex-col border-r border-line bg-panel lg:flex">
-      <div className="flex h-16 items-center border-b border-line px-5">
+    <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-line bg-[var(--bg)]/80 backdrop-blur-xl lg:flex">
+      <div className="flex h-[72px] items-center px-5">
         <Link href="/" className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center border border-ink">
-            <span className="h-1.5 w-1.5 bg-signal" />
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-ink/15 bg-panel">
+            <span className="absolute inset-[6px] rounded-full border border-ink/20" />
+            <span className="relative h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_12px_var(--signal)]" />
           </span>
-          <span>
-            <span className="block text-[17px] font-semibold leading-none tracking-tight">
-              ContestRadar
-            </span>
-            <span className="mono mt-1 block text-[10px] uppercase tracking-[0.16em] text-muted">
-              contest intelligence
-            </span>
+          <span className="display text-[19px] font-bold leading-none tracking-[-0.05em]">
+            ContestRadar
           </span>
         </Link>
       </div>
@@ -96,10 +92,10 @@ export default function Sidebar({ nextContest }: { nextContest: Contest | null }
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors ${
                       active
-                        ? "bg-panel-2 text-ink"
-                        : "text-muted hover:bg-panel-2 hover:text-ink"
+                        ? "bg-panel-2 text-ink shadow-[inset_0_0_0_1px_var(--line)]"
+                        : "text-muted hover:bg-panel-2/70 hover:text-ink"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -118,7 +114,7 @@ export default function Sidebar({ nextContest }: { nextContest: Contest | null }
               key={key}
               href={`/contests?platform=${key}`}
               data-platform={key}
-              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-panel-2 hover:text-ink"
+              className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] text-muted transition-colors hover:bg-panel-2/70 hover:text-ink"
             >
               <span className="platform-dot" aria-hidden="true" />
               {PLATFORM_META[key].name}
@@ -134,7 +130,7 @@ export default function Sidebar({ nextContest }: { nextContest: Contest | null }
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-panel-2 hover:text-ink"
+                className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] text-muted transition-colors hover:bg-panel-2/70 hover:text-ink"
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {item.label}
@@ -149,7 +145,7 @@ export default function Sidebar({ nextContest }: { nextContest: Contest | null }
           <Link
             href="/contests"
             data-platform={nextContest.platformKey}
-            className="block rounded-lg border border-line bg-background p-3.5 transition-colors hover:border-ink/25"
+            className="block rounded-2xl border border-line bg-panel/60 p-3.5 transition-colors hover:border-ink/25"
           >
             <span className="flex items-center gap-2">
               <span className="platform-dot" aria-hidden="true" />

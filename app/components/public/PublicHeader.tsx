@@ -44,12 +44,25 @@ const MORE_LINKS = [
   { href: "/developers", label: "Developers" },
 ];
 
+function BrandMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-ink/15 bg-panel"
+    >
+      <span className="absolute inset-[6px] rounded-full border border-ink/20" />
+      <span className="absolute inset-[11px] rounded-full border border-ink/15" />
+      <span className="relative h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_12px_var(--signal)]" />
+    </span>
+  );
+}
+
 function MenuToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
       onClick={onToggle}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-ink/30 hover:text-ink"
       aria-expanded={open}
       aria-controls="public-mobile-menu"
       aria-label={open ? "Close menu" : "Open menu"}
@@ -102,52 +115,52 @@ export default function PublicHeader({
       ? { href: "/login", label: "Sign in" }
       : { href: "/alerts", label: "Get alerts" };
 
-  const toggleMenu = () => setOpen((value) => !value);
-
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur">
-      <div className="shell flex h-16 items-center justify-between gap-2 sm:gap-4">
-        <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-ink">
-            <span className="h-1.5 w-1.5 bg-signal" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[17px] font-semibold leading-none tracking-tight">
-              ContestRadar
-            </span>
-            <span className="mono mt-1 block text-[10px] uppercase tracking-[0.16em] text-muted">
-              contest intelligence
-            </span>
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-[var(--cr-header)] backdrop-blur-xl">
+      <div className="cr-container flex h-16 items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-full focus-ring"
+          aria-label="ContestRadar home"
+        >
+          <BrandMark />
+          <span className="display text-[19px] font-bold leading-none tracking-[-0.05em] text-ink">
+            ContestRadar
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-5 lg:flex xl:gap-6" aria-label="Public">
-          {DESKTOP_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMoreOpen(false)}
-              aria-current={isActive(link.href) ? "page" : undefined}
-              className={`text-sm transition-colors ${
-                isActive(link.href) ? "text-ink" : "text-muted hover:text-ink"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Public">
+          {DESKTOP_LINKS.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMoreOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+                  active
+                    ? "bg-panel-2 text-ink"
+                    : "text-muted hover:bg-panel-2/60 hover:text-ink"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
           <div className="relative" ref={moreRef}>
             <button
               type="button"
               onClick={() => setMoreOpen((value) => !value)}
               aria-expanded={moreOpen}
               aria-controls="public-more-links"
-              className={`inline-flex items-center gap-1 text-sm transition-colors ${
-                moreOpen ? "text-ink" : "text-muted hover:text-ink"
+              className={`inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+                moreOpen ? "bg-panel-2 text-ink" : "text-muted hover:bg-panel-2/60 hover:text-ink"
               }`}
             >
               More
               <svg
-                className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`}
                 viewBox="0 0 20 20"
                 fill="currentColor"
                 aria-hidden="true"
@@ -162,7 +175,7 @@ export default function PublicHeader({
             {moreOpen && (
               <div
                 id="public-more-links"
-                className="absolute right-0 top-full z-50 mt-3 w-60 rounded-xl border border-line bg-background p-2 shadow-xl"
+                className="absolute right-0 top-full z-50 mt-3 w-64 rounded-2xl border border-line bg-[var(--bg)] p-2 shadow-2xl motion-safe:animate-[cr-rise_180ms_cubic-bezier(0.16,1,0.3,1)]"
               >
                 {MORE_LINKS.map((link) => (
                   <Link
@@ -170,13 +183,14 @@ export default function PublicHeader({
                     href={link.href}
                     onClick={() => setMoreOpen(false)}
                     aria-current={isActive(link.href) ? "page" : undefined}
-                    className={`block rounded-lg px-3 py-2 text-sm transition-colors ${
+                    className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                       isActive(link.href)
                         ? "bg-panel-2 text-ink"
                         : "text-muted hover:bg-panel-2 hover:text-ink"
                     }`}
                   >
                     {link.label}
+                    <ArrowUpRight className="h-3.5 w-3.5 opacity-50" aria-hidden="true" />
                   </Link>
                 ))}
               </div>
@@ -184,45 +198,33 @@ export default function PublicHeader({
           </div>
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <div className="hidden xl:block">
-            <TimezoneSelect />
-          </div>
-          <div className="lg:block xl:hidden">
+        <div className="hidden items-center gap-2 sm:flex">
+          <div className="hidden sm:block">
             <TimezoneSelect compact />
           </div>
           <ThemeToggle />
-          <Link
-            href={cta.href}
-            className="btn btn-signal h-10 px-3 text-xs xl:px-4 xl:text-[0.79rem]"
-          >
+          <Link href={cta.href} className="btn btn-signal h-10 px-4 text-xs">
             {cta.label}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
+          <div className="lg:hidden">
+            <MenuToggle open={open} onToggle={() => setOpen((value) => !value)} />
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 sm:hidden">
           <ThemeToggle />
-          <MenuToggle open={open} onToggle={toggleMenu} />
-        </div>
-
-        <div className="hidden items-center gap-2 sm:flex lg:hidden">
-          <TimezoneSelect compact />
-          <ThemeToggle />
-          <Link href={cta.href} className="btn btn-signal h-10 px-3 text-xs">
-            {cta.label}
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-          <MenuToggle open={open} onToggle={toggleMenu} />
+          <MenuToggle open={open} onToggle={() => setOpen((value) => !value)} />
         </div>
       </div>
 
-      <div className="shell flex items-center justify-between gap-3 border-t border-line py-1.5 sm:hidden">
+      {/* Mobile utility strip: always keeps timezone + primary CTA visible */}
+      <div className="cr-container flex items-center justify-between gap-3 border-t border-line/70 py-2 sm:hidden">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="eyebrow shrink-0">Time zone</span>
+          <span className="text-[11px] font-medium text-muted">Time zone</span>
           <TimezoneSelect compact />
         </div>
-        <Link href={cta.href} className="btn btn-signal h-10 shrink-0 px-3 text-xs">
+        <Link href={cta.href} className="btn btn-signal h-10 shrink-0 px-4 text-xs">
           {cta.label}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
@@ -231,36 +233,37 @@ export default function PublicHeader({
       {open && (
         <div
           id="public-mobile-menu"
-          className="max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-line bg-background lg:hidden"
+          className="max-h-[calc(100dvh-8.5rem)] overflow-y-auto border-t border-line bg-[var(--bg)] lg:hidden"
         >
-          <nav className="shell grid gap-1 py-3" aria-label="Public mobile">
-            {LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                aria-current={isActive(link.href) ? "page" : undefined}
-                className={`rounded-md px-3 py-2.5 text-sm ${
-                  isActive(link.href)
-                    ? "bg-panel-2 text-ink"
-                    : "text-muted hover:bg-panel-2 hover:text-ink"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <div className="px-3 py-2">
-              <p className="eyebrow mb-1.5">Time zone</p>
+          <nav className="cr-container grid gap-0.5 py-4" aria-label="Public mobile">
+            {LINKS.map((link, index) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-medium transition-colors ${
+                    active
+                      ? "bg-panel-2 text-ink"
+                      : "text-muted hover:bg-panel-2 hover:text-ink"
+                  }`}
+                >
+                  <span className="flex items-baseline gap-3">
+                    <span className="font-mono text-[10px] text-muted/70">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    {link.label}
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                </Link>
+              );
+            })}
+            <div className="mt-3 border-t border-line px-3.5 pb-1 pt-4">
+              <p className="eyebrow mb-2">Time zone</p>
               <TimezoneSelect />
             </div>
-            <Link
-              href={cta.href}
-              onClick={() => setOpen(false)}
-              className="btn btn-signal mt-2 h-10"
-            >
-              {cta.label}
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
           </nav>
         </div>
       )}

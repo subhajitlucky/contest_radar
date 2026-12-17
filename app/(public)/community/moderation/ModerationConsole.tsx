@@ -74,9 +74,9 @@ function isModerationContestLike(
 
 function statusTone(status: CommunityStatus): string {
   if (status === "rejected") return "border-hot/40 bg-hot/10 text-hot";
-  if (status === "archived") return "border-line bg-panel-2 text-muted";
+  if (status === "archived") return "border-line text-muted";
   if (status === "approved") return "border-signal/45 bg-signal/10 text-signal";
-  return "border-signal/30 bg-panel-2 text-ink";
+  return "border-signal/30 text-[var(--ink)]";
 }
 
 function formatTimestamp(iso: string | null): string {
@@ -357,14 +357,17 @@ export default function ModerationConsole() {
   }
 
   return (
-    <div className="space-y-5">
-      <section className="panel p-4 sm:p-5" aria-label="Moderation access">
+    <div className="space-y-6">
+      <section className="cr-surface-glass p-5 sm:p-6" aria-label="Moderation access">
         <form
           onSubmit={handleUnlock}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
         >
-          <div className="min-w-0 flex-1">
-            <label htmlFor="moderation-token" className="eyebrow">
+          <div className="min-w-0">
+            <label
+              htmlFor="moderation-token"
+              className="text-xs font-semibold text-[var(--ink)]"
+            >
               Moderation token
             </label>
             <input
@@ -373,15 +376,15 @@ export default function ModerationConsole() {
               value={tokenInput}
               onChange={(event) => setTokenInput(event.target.value)}
               placeholder="Server bearer token"
-              className="field mt-1.5"
+              className="field mt-2"
               autoComplete="off"
               spellCheck={false}
               aria-describedby="moderation-token-hint"
             />
-            <p id="moderation-token-hint" className="mt-1.5 text-xs leading-relaxed text-muted">
-              Kept only in this tab&apos;s sessionStorage
-              (<span className="mono text-[10px]">{COMMUNITY_MODERATION_STORAGE_KEY}</span>).
-              Never added to URLs or logs.
+            <p id="moderation-token-hint" className="mt-2 text-xs leading-relaxed text-muted">
+              Kept in this tab&apos;s sessionStorage only (
+              <span className="mono text-[10px]">{COMMUNITY_MODERATION_STORAGE_KEY}</span>
+              ). Never added to URLs or logs.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -408,25 +411,24 @@ export default function ModerationConsole() {
       </section>
 
       {status === "locked" && !token && (
-        <div className="panel p-6 sm:p-8">
-          <p className="eyebrow flex items-center gap-2">
-            <Lock className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+        <div className="panel p-6 sm:p-9">
+          <p className="flex items-center gap-2 text-[11px] font-semibold text-signal">
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Locked
           </p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h2 className="display mt-3 text-2xl sm:text-3xl">
             Moderation queue access
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
             Enter the bearer token configured in the server environment as{" "}
-            <span className="mono text-xs text-ink">COMMUNITY_MODERATION_TOKEN</span>{" "}
+            <span className="mono text-xs text-[var(--ink)]">COMMUNITY_MODERATION_TOKEN</span>{" "}
             to review pending submissions. The token stays in this tab&apos;s
             sessionStorage only, and moderation pages are marked noindex.
           </p>
-          <p className="mt-3 text-xs leading-relaxed text-muted">
-            If the server variable is not configured, the moderation API
-            responds with a helpful 503 message and public submissions stay
-            pending. Public visitors can still browse and submit on the{" "}
-            <Link href="/community" className="font-medium text-signal hover:underline">
+          <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">
+            If the variable isn&apos;t configured, the API returns a 503 and public
+            submissions stay pending. Visitors can still browse the{" "}
+            <Link href="/community" className="font-semibold text-signal hover:underline">
               community board
             </Link>
             .
@@ -436,9 +438,9 @@ export default function ModerationConsole() {
 
       {token && (
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <div
-              className="flex flex-wrap gap-1.5"
+              className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-panel/70 p-1"
               role="group"
               aria-label="Moderation status filter"
             >
@@ -449,7 +451,11 @@ export default function ModerationConsole() {
                   onClick={() => setTab(item.value)}
                   aria-pressed={tab === item.value}
                   data-moderation-tab={item.value}
-                  className={`chip transition-colors ${tab === item.value ? "chip-active" : "hover:text-ink"}`}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                    tab === item.value
+                      ? "bg-[var(--ink)] text-[var(--bg)]"
+                      : "text-muted hover:text-[var(--ink)]"
+                  }`}
                 >
                   {item.label}
                 </button>
@@ -475,7 +481,7 @@ export default function ModerationConsole() {
                 ? `${total} ${total === 1 ? "contest" : "contests"} in ${tab}`
                 : "Loading moderation queue…"}
             </p>
-            <p className="mono text-[10px] uppercase tracking-[0.08em] text-muted">
+            <p className="text-[11px] text-muted">
               Token stored in sessionStorage only
             </p>
           </div>
@@ -484,23 +490,23 @@ export default function ModerationConsole() {
             {message}
           </p>
           {message && (
-            <p className="mt-3 flex items-start gap-2 rounded-lg border border-signal/35 bg-signal/10 px-3 py-2 text-xs leading-relaxed text-ink">
+            <p className="mt-4 flex items-start gap-2 rounded-xl border border-signal/35 bg-signal/10 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal" aria-hidden="true" />
               <span>{message}</span>
             </p>
           )}
 
           {status === "loading" && (
-            <div className="mt-4 space-y-3" aria-busy="true">
+            <div className="mt-5 space-y-4" aria-busy="true">
               <p className="sr-only">Loading moderation queue…</p>
               {[0, 1].map((item) => (
-                <div key={item} className="panel animate-pulse p-4 sm:p-5">
+                <div key={item} className="panel animate-pulse p-5 sm:p-6">
                   <div className="space-y-3">
-                    <div className="h-3 w-24 rounded bg-panel-2" />
-                    <div className="h-5 w-2/3 rounded bg-panel-2" />
-                    <div className="h-3 w-full rounded bg-panel-2" />
-                    <div className="h-3 w-4/5 rounded bg-panel-2" />
-                    <div className="h-8 w-48 rounded bg-panel-2" />
+                    <div className="h-3 w-24 rounded-full bg-panel-2" />
+                    <div className="h-6 w-2/3 rounded-full bg-panel-2" />
+                    <div className="h-3 w-full rounded-full bg-panel-2" />
+                    <div className="h-3 w-4/5 rounded-full bg-panel-2" />
+                    <div className="h-8 w-48 rounded-full bg-panel-2" />
                   </div>
                 </div>
               ))}
@@ -508,41 +514,42 @@ export default function ModerationConsole() {
           )}
 
           {status === "error" && (
-            <div className="panel mt-4 border-hot/35 p-6" role="alert">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-hot" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h2 className="text-base font-semibold tracking-tight">
-                    Could not load the moderation queue
-                  </h2>
-                  <p className="mt-1 break-words text-sm leading-relaxed text-muted">
-                    {error || "Try again or clear the token and re-enter it."}
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setRefreshToken((current) => current + 1)}
-                      className="btn btn-outline btn-sm"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      Retry
-                    </button>
-                    <button type="button" onClick={clearToken} className="btn btn-ghost btn-sm">
-                      Clear token
-                    </button>
-                  </div>
+            <div
+              className="mt-5 flex items-start gap-3 rounded-[22px] border border-hot/35 bg-hot/10 p-5 sm:p-6"
+              role="alert"
+            >
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-hot" aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="display text-xl">
+                  Could not load the moderation queue
+                </h2>
+                <p className="mt-1.5 break-words text-sm leading-relaxed text-muted">
+                  {error || "Try again or clear the token and re-enter it."}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRefreshToken((current) => current + 1)}
+                    className="btn btn-outline btn-sm"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Retry
+                  </button>
+                  <button type="button" onClick={clearToken} className="btn btn-ghost btn-sm">
+                    Clear token
+                  </button>
                 </div>
               </div>
             </div>
           )}
 
           {status === "ready" && contests.length === 0 && (
-            <div className="panel mt-4 p-6 sm:p-8">
-              <p className="eyebrow">All clear</p>
-              <h2 className="mt-2 text-lg font-semibold tracking-tight sm:text-xl">
+            <div className="panel mt-5 p-6 sm:p-9">
+              <p className="text-[11px] font-semibold text-signal">All clear</p>
+              <h2 className="display mt-3 text-2xl sm:text-3xl">
                 No contests in this queue.
               </h2>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
                 Try another status tab, or refresh to check for new public
                 submissions.
               </p>
@@ -550,7 +557,7 @@ export default function ModerationConsole() {
           )}
 
           {status === "ready" && contests.length > 0 && (
-            <div className="mt-4 space-y-3">
+            <div className="mt-5 space-y-4">
               {contests.map((contest) => {
                 const busy = busyId === contest.id;
                 const cardError = cardErrors[contest.id];
@@ -561,39 +568,35 @@ export default function ModerationConsole() {
                   <article
                     key={contest.id}
                     data-moderation-contest={contest.id}
-                    className="panel min-w-0 p-4 sm:p-5"
+                    className="panel min-w-0 p-5 sm:p-6"
                   >
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-muted">
                       <span
-                        className={`chip ${statusTone(contest.status)}`}
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusTone(contest.status)}`}
                       >
                         {COMMUNITY_STATUS_LABELS[contest.status] ?? contest.status}
                       </span>
                       {contest.verified && (
-                        <span className="chip border-signal/40 bg-signal/10 text-signal">
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 text-signal">
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           Verified
                         </span>
                       )}
-                      <span className="chip">
-                        {COMMUNITY_MODE_LABELS[contest.mode] ?? contest.mode}
-                      </span>
-                      <span className="chip">
-                        {COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}
-                      </span>
-                      <span className="mono ml-auto text-[10px] text-muted">
+                      <span>{COMMUNITY_MODE_LABELS[contest.mode] ?? contest.mode}</span>
+                      <span>{COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}</span>
+                      <span className="ml-auto font-medium text-muted">
                         {contest.upvoteCount} {contest.upvoteCount === 1 ? "vote" : "votes"}
                       </span>
                     </div>
 
-                    <h2 className="mt-3 break-words text-lg font-semibold leading-snug tracking-tight sm:text-xl">
+                    <h2 className="display mt-3 break-words text-2xl">
                       {contest.title}
                     </h2>
 
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                       <span className="break-words">
                         Organizer:{" "}
-                        <span className="text-ink">
+                        <span className="text-[var(--ink)]">
                           {contest.organizer ?? "—"}
                         </span>
                       </span>
@@ -608,54 +611,51 @@ export default function ModerationConsole() {
                     </p>
 
                     {contest.tags.length > 0 && (
-                      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
+                      <ul className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Tags">
                         {contest.tags.map((tag) => (
-                          <li
-                            key={tag}
-                            className="mono rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-[0.06em] text-muted"
-                          >
+                          <li key={tag} className="text-[11px] font-medium text-muted">
                             #{tag}
                           </li>
                         ))}
                       </ul>
                     )}
 
-                    <dl className="mt-4 grid gap-x-4 gap-y-2 border-t border-line pt-3 text-xs sm:grid-cols-2">
+                    <dl className="mt-4 grid gap-x-5 gap-y-3 border-t border-line pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
                       {contest.location && (
                         <div>
-                          <dt className="mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                          <dt className="text-[10px] font-semibold text-muted">
                             Location
                           </dt>
-                          <dd className="mt-0.5 break-words text-ink">
+                          <dd className="mt-1 break-words text-[var(--ink)]">
                             {contest.location}
                           </dd>
                         </div>
                       )}
                       {contest.eligibility && (
                         <div>
-                          <dt className="mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                          <dt className="text-[10px] font-semibold text-muted">
                             Eligibility
                           </dt>
-                          <dd className="mt-0.5 break-words text-ink">
+                          <dd className="mt-1 break-words text-[var(--ink)]">
                             {contest.eligibility}
                           </dd>
                         </div>
                       )}
                       {contest.prize && (
                         <div>
-                          <dt className="mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                          <dt className="text-[10px] font-semibold text-muted">
                             Prize
                           </dt>
-                          <dd className="mt-0.5 break-words text-ink">
+                          <dd className="mt-1 break-words text-[var(--ink)]">
                             {contest.prize}
                           </dd>
                         </div>
                       )}
                       <div>
-                        <dt className="mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                        <dt className="text-[10px] font-semibold text-muted">
                           Submitted
                         </dt>
-                        <dd className="mt-0.5 break-words text-ink">
+                        <dd className="mt-1 break-words text-[var(--ink)]">
                           {formatTimestamp(contest.createdAt)}
                           {contest.submitterName
                             ? ` · ${contest.submitterName}`
@@ -663,25 +663,28 @@ export default function ModerationConsole() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                        <dt className="text-[10px] font-semibold text-muted">
                           Moderated
                         </dt>
-                        <dd className="mt-0.5 break-words text-ink">
+                        <dd className="mt-1 break-words text-[var(--ink)]">
                           {formatTimestamp(contest.moderatedAt)}
                         </dd>
                       </div>
                     </dl>
 
                     {contest.rejectionReason && (
-                      <p className="mt-3 rounded-lg border border-hot/30 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-ink">
+                      <p className="mt-4 rounded-xl border border-hot/30 bg-hot/10 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]">
                         <span className="font-semibold">Rejection reason:</span>{" "}
                         {contest.rejectionReason}
                       </p>
                     )}
 
-                    <div className="mt-4 border-t border-line pt-4">
-                      <label htmlFor={reasonId} className="eyebrow">
-                        Rejection reason <span className="font-normal normal-case tracking-normal text-muted">(required to reject, 3–300 characters)</span>
+                    <div className="mt-5 border-t border-line pt-4">
+                      <label htmlFor={reasonId} className="text-xs font-semibold text-[var(--ink)]">
+                        Rejection reason{" "}
+                        <span className="font-normal text-muted">
+                          (required to reject, 3–300 characters)
+                        </span>
                       </label>
                       <input
                         id={reasonId}
@@ -694,7 +697,7 @@ export default function ModerationConsole() {
                           }))
                         }
                         placeholder="e.g. Duplicate listing or broken official link"
-                        className="field mt-1.5"
+                        className="field mt-2"
                         maxLength={300}
                         disabled={busy}
                         aria-invalid={Boolean(cardError)}

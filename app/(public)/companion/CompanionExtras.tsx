@@ -22,26 +22,26 @@ interface ExtraLink {
 const EXTRAS: ExtraLink[] = [
   {
     title: "Calendar Studio",
-    copy: "Pick platforms, spot overlapping rounds, export .ics, or subscribe to a live feed.",
+    copy: "Pick platforms, catch overlaps, export a clean .ics.",
     href: "/calendar",
     icon: CalendarDays,
   },
   {
     title: "Alerts",
-    copy: "Get email, Telegram, Discord, or web push reminders before the round starts.",
+    copy: "Email, Telegram, Discord, or push before the round.",
     href: "/alerts",
     icon: Bell,
   },
   {
     title: "Browser extension",
-    copy: "See upcoming rounds while you browse. Open source on GitHub.",
+    copy: "See upcoming rounds while you browse.",
     href: EXTENSION_URL,
     icon: Blocks,
     external: true,
   },
   {
     title: "Contest Copilot",
-    copy: "Rating-aware round picks, a weekly prep plan, and a post-contest recap.",
+    copy: "Rating-aware picks, a weekly plan, and a recap.",
     href: "/copilot",
     icon: Sparkles,
   },
@@ -49,42 +49,36 @@ const EXTRAS: ExtraLink[] = [
 
 export default function CompanionExtras() {
   return (
-    <section
-      aria-labelledby="companion-extras-heading"
-      className="min-w-0 space-y-3"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="min-w-0">
-          <p className="eyebrow">More from ContestRadar</p>
-          <h2
-            id="companion-extras-heading"
-            className="display mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl"
-          >
-            Keep the signal after the round.
-          </h2>
-        </div>
-        <span className="chip shrink-0">All free · No login required</span>
+    <section aria-labelledby="companion-extras-heading" className="min-w-0">
+      <div className="min-w-0">
+        <p className="cr-kicker">More from ContestRadar</p>
+        <h2
+          id="companion-extras-heading"
+          className="display mt-2 text-[clamp(1.7rem,3vw,2.25rem)] font-bold leading-[0.97] tracking-[-0.05em]"
+        >
+          Keep the signal after the round.
+        </h2>
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="mt-5 grid gap-x-8 gap-y-5 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
         {EXTRAS.map((item) => {
           const Icon = item.icon;
           const body = (
             <>
               <span className="flex items-center justify-between gap-2">
-                <Icon className="h-4 w-4 text-signal" aria-hidden="true" />
+                <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-ink transition-colors group-hover:text-signal">
+                  <Icon
+                    className="h-3.5 w-3.5 shrink-0 text-signal"
+                    aria-hidden="true"
+                  />
+                  {item.title}
+                </span>
                 <ArrowUpRight
-                  className="h-3.5 w-3.5 text-muted transition-colors group-hover:text-ink"
+                  className="h-3.5 w-3.5 shrink-0 text-muted transition-colors group-hover:text-ink"
                   aria-hidden="true"
                 />
               </span>
-              <span className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold">
-                {item.title}
-                <span className="mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
-                  Free
-                </span>
-              </span>
-              <span className="mt-1.5 text-xs leading-relaxed text-muted">
+              <span className="mt-1.5 block text-xs leading-relaxed text-muted">
                 {item.copy}
               </span>
             </>
@@ -97,7 +91,7 @@ export default function CompanionExtras() {
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="panel panel-hover group flex h-full min-w-0 flex-col p-4"
+                  className="group flex min-w-0 flex-col rounded-lg"
                 >
                   {body}
                   <span className="sr-only"> (opens in new tab)</span>
@@ -105,7 +99,7 @@ export default function CompanionExtras() {
               ) : (
                 <Link
                   href={item.href}
-                  className="panel panel-hover group flex h-full min-w-0 flex-col p-4"
+                  className="group flex min-w-0 flex-col rounded-lg"
                 >
                   {body}
                 </Link>

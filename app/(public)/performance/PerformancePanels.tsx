@@ -2,9 +2,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   ExternalLink,
-  Sparkles,
   Target,
-  TrendingUp,
   Trophy,
 } from "lucide-react";
 import {
@@ -20,18 +18,17 @@ export function StatsGrid({ insights }: { insights: PerformanceInsights }) {
 
   return (
     <section aria-labelledby="performance-stats-heading" className="min-w-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <h2
           id="performance-stats-heading"
-          className="eyebrow flex items-center gap-2"
+          className="display text-2xl font-bold tracking-[-0.04em] sm:text-3xl"
         >
-          <TrendingUp className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
           Combined snapshot
         </h2>
         {stats.bestContestRank && (
           <p className="text-[11px] text-muted">
-            Best contest rank{" "}
-            <span className="mono text-ink">
+            Best rank{" "}
+            <span className="mono text-foreground">
               #{stats.bestContestRank.rank}
             </span>{" "}
             on {PERFORMANCE_PLATFORM_META[stats.bestContestRank.platform].label}
@@ -39,32 +36,32 @@ export function StatsGrid({ insights }: { insights: PerformanceInsights }) {
         )}
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="panel min-w-0 p-4">
-          <dt className="eyebrow">Platforms</dt>
-          <dd className="mt-1.5 text-2xl font-semibold leading-none tracking-tight sm:text-3xl">
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-6 lg:grid-cols-4">
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-muted">Platforms</dt>
+          <dd className="display mt-2 text-[clamp(2rem,3.2vw,2.8rem)] font-bold leading-none tabular-nums tracking-[-0.05em]">
             {stats.linkedPlatforms}
           </dd>
-          <dd className="mt-1.5 text-[11px] text-muted">
-            {stats.activePlatforms} with synced stats
+          <dd className="mt-1.5 truncate text-[11px] text-muted">
+            {stats.activePlatforms} synced
           </dd>
         </div>
 
-        <div className="panel min-w-0 p-4">
-          <dt className="eyebrow">Rated contests</dt>
-          <dd className="mt-1.5 text-2xl font-semibold leading-none tracking-tight sm:text-3xl">
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-muted">Rated contests</dt>
+          <dd className="display mt-2 text-[clamp(2rem,3.2vw,2.8rem)] font-bold leading-none tabular-nums tracking-[-0.05em]">
             {stats.totalContests}
           </dd>
-          <dd className="mt-1.5 text-[11px] text-muted">
+          <dd className="mt-1.5 truncate text-[11px] text-muted">
             {stats.taggedProblems > 0
               ? `${stats.taggedProblems} tagged problems solved`
               : "Across linked platforms"}
           </dd>
         </div>
 
-        <div className="panel min-w-0 p-4">
-          <dt className="eyebrow">Best rating</dt>
-          <dd className="mt-1.5 text-2xl font-semibold leading-none tracking-tight sm:text-3xl">
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-muted">Best rating</dt>
+          <dd className="display mt-2 text-[clamp(2rem,3.2vw,2.8rem)] font-bold leading-none tabular-nums tracking-[-0.05em]">
             {best ? formatRatingValue(best.rating) : "—"}
           </dd>
           <dd className="mt-1.5 truncate text-[11px] text-muted">
@@ -74,9 +71,9 @@ export function StatsGrid({ insights }: { insights: PerformanceInsights }) {
           </dd>
         </div>
 
-        <div className="panel min-w-0 p-4">
-          <dt className="eyebrow">Latest delta</dt>
-          <dd className="mt-1.5 text-2xl font-semibold leading-none tracking-tight sm:text-3xl">
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-muted">Latest delta</dt>
+          <dd className="display mt-2 text-[clamp(2rem,3.2vw,2.8rem)] font-bold leading-none tabular-nums tracking-[-0.05em]">
             {latest ? (
               <DeltaValue delta={latest.delta} />
             ) : (
@@ -93,9 +90,9 @@ export function StatsGrid({ insights }: { insights: PerformanceInsights }) {
 
       {stats.peakAggregate !== null && stats.linkedPlatforms > 1 && (
         <p className="mt-2 text-[11px] text-muted">
-          Peak rating sum: <span className="mono text-ink">{stats.peakAggregate}</span>{" "}
-          (each platform&apos;s peak added for reference; rating scales are not
-          directly comparable).
+          Peak sum{" "}
+          <span className="mono text-foreground">{stats.peakAggregate}</span>{" "}
+          across linked platforms (scales are not directly comparable).
         </p>
       )}
     </section>
@@ -105,22 +102,22 @@ export function StatsGrid({ insights }: { insights: PerformanceInsights }) {
 export function InsightsPanel({ insights }: { insights: PerformanceInsights }) {
   return (
     <section
-      className="panel min-w-0 p-5"
+      className="panel min-w-0 p-5 sm:p-6"
       aria-labelledby="performance-insights-heading"
     >
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-signal" aria-hidden="true" />
-        <h2 id="performance-insights-heading" className="text-sm font-semibold">
-          Performance insights
-        </h2>
-      </div>
+      <h2
+        id="performance-insights-heading"
+        className="text-base font-semibold tracking-tight"
+      >
+        Performance insights
+      </h2>
       <p className="mt-1 text-xs leading-relaxed text-muted">
-        Deterministic signals from your synced tags and contest history.
+        Signals from synced tags and contest history.
       </p>
 
-      <div className="mt-5 grid min-w-0 gap-6 lg:grid-cols-3">
-        <div className="min-w-0">
-          <h3 className="eyebrow flex items-center gap-2">
+      <div className="mt-6 grid min-w-0 gap-8 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-line">
+        <div className="min-w-0 lg:pr-6">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Trophy className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
             Strengths
           </h3>
@@ -130,7 +127,7 @@ export function InsightsPanel({ insights }: { insights: PerformanceInsights }) {
               handle to surface your strongest topics.
             </p>
           ) : (
-            <ul className="mt-3 space-y-3">
+            <ul className="mt-4 space-y-3.5">
               {insights.strengths.map((strength) => {
                 const percent = Math.min(
                   100,
@@ -162,19 +159,19 @@ export function InsightsPanel({ insights }: { insights: PerformanceInsights }) {
           )}
         </div>
 
-        <div className="min-w-0">
-          <h3 className="eyebrow flex items-center gap-2">
+        <div className="min-w-0 lg:px-6">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Target className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
             Practice gaps
           </h3>
-          <ul className="mt-3 space-y-2.5">
+          <ul className="mt-3 divide-y divide-line">
             {insights.gaps.map((gap) => (
               <li
                 key={gap.topicId}
-                className="min-w-0 rounded-lg border border-line bg-panel-2/40 p-3"
+                className="min-w-0 py-3 first:pt-0 last:pb-0"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="break-words text-xs font-medium">{gap.tag}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="break-words text-xs font-semibold">{gap.tag}</p>
                   <span className="mono shrink-0 text-[10px] text-muted">
                     {gap.count} solved
                   </span>
@@ -186,7 +183,7 @@ export function InsightsPanel({ insights }: { insights: PerformanceInsights }) {
                   href={gap.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-signal hover:underline"
+                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-signal underline-offset-4 hover:underline"
                 >
                   {gap.linkLabel}
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -197,22 +194,20 @@ export function InsightsPanel({ insights }: { insights: PerformanceInsights }) {
           </ul>
         </div>
 
-        <div className="min-w-0">
-          <h3 className="eyebrow">Recommended next</h3>
-          <ol className="mt-3 space-y-3">
+        <div className="min-w-0 lg:pl-6">
+          <h3 className="text-sm font-semibold">Recommended next</h3>
+          <ol className="mt-3 divide-y divide-line">
             {insights.recommendations.map((rec, index) => (
               <li
                 key={rec.id}
-                className="min-w-0 rounded-lg border border-line bg-panel-2/40 p-3"
+                className="min-w-0 py-3 first:pt-0 last:pb-0"
               >
-                <div className="flex items-start gap-2">
-                  <span className="mono mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line text-[10px] text-muted">
-                    {index + 1}
+                <div className="flex items-start gap-3">
+                  <span className="mono mt-0.5 shrink-0 text-[10px] text-muted">
+                    {String(index + 1).padStart(2, "0")}
                   </span>
                   <div className="min-w-0">
-                    <p className="break-words text-xs font-semibold">
-                      {rec.title}
-                    </p>
+                    <p className="break-words text-xs font-semibold">{rec.title}</p>
                     <p className="mt-1 text-[11px] leading-relaxed text-muted">
                       {rec.detail}
                     </p>
@@ -220,7 +215,7 @@ export function InsightsPanel({ insights }: { insights: PerformanceInsights }) {
                       (rec.href.startsWith("/") ? (
                         <Link
                           href={rec.href}
-                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-signal hover:underline"
+                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-signal underline-offset-4 hover:underline"
                         >
                           {rec.linkLabel ?? "Open"}
                           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -230,7 +225,7 @@ export function InsightsPanel({ insights }: { insights: PerformanceInsights }) {
                           href={rec.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-signal hover:underline"
+                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-signal underline-offset-4 hover:underline"
                         >
                           {rec.linkLabel ?? "Open"}
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />

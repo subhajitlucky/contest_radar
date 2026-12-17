@@ -14,13 +14,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   AtSign,
-  Compass,
-  History,
-  ListChecks,
   LoaderCircle,
   ShieldCheck,
   Sparkles,
-  type LucideIcon,
 } from "lucide-react";
 import type { Contest } from "@/lib/contestTypes";
 import {
@@ -86,38 +82,13 @@ function SummaryStat({
   hint: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-panel-2/50 p-4">
+    <div className="min-w-0 bg-panel p-4 sm:p-5">
       <dt className="eyebrow">{label}</dt>
-      <dd className="mt-1.5 break-words text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
+      <dd className="display mt-2 break-words text-[1.4rem] font-bold leading-none tracking-[-0.045em] tabular-nums sm:text-[1.6rem]">
         {value}
       </dd>
-      <dd className="mt-1 truncate text-[11px] text-muted">{hint}</dd>
+      <dd className="mt-2 truncate text-[11px] text-muted">{hint}</dd>
     </div>
-  );
-}
-
-function PreviewCard({
-  number,
-  icon: Icon,
-  title,
-  body,
-}: {
-  number: string;
-  icon: LucideIcon;
-  title: string;
-  body: string;
-}) {
-  return (
-    <article className="panel min-w-0 p-5">
-      <div className="flex items-center justify-between gap-2">
-        <Icon className="h-5 w-5 text-signal" aria-hidden="true" />
-        <span className="mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-          {number}
-        </span>
-      </div>
-      <h3 className="mt-4 text-sm font-semibold">{title}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted">{body}</p>
-    </article>
   );
 }
 
@@ -304,196 +275,159 @@ export default function CopilotClient({
   const progressPercent = nextTier ? Math.round((progressValue / progressMax) * 100) : 100;
 
   return (
-    <div className="min-w-0">
-      <section className="relative overflow-hidden border-b border-line">
-        <div
-          className="landing-grid pointer-events-none absolute inset-0 opacity-70"
-          aria-hidden="true"
-        />
-        <div className="relative px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16">
-          <div className="grid min-w-0 items-start gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-            <div className="min-w-0">
-              <p className="eyebrow flex flex-wrap items-center gap-3">
-                <span className="status-live">Free</span>
-                <span>No login required</span>
-                <span aria-hidden="true">·</span>
-                <span>Codeforces-powered</span>
-              </p>
-
-              <h1 className="display mt-6 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">
-                Contest Copilot
-                <span className="serif-accent mt-2 block text-3xl leading-[1.02] sm:text-5xl">
-                  Your next rating climb, planned.
-                </span>
-              </h1>
-
-              <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-                Enter a Codeforces handle and get three upcoming rounds worth your time, a
-                weekly prep checklist, and an honest post-contest recap with upsolve tasks.
-                No account, no paywall — just public rating data turned into a plan.
-              </p>
-
-              <ul
-                className="mt-6 flex flex-wrap gap-2"
-                aria-label="What Contest Copilot includes"
-              >
-                <li className="chip">3 smart round picks</li>
-                <li className="chip">Weekly prep checklist</li>
-                <li className="chip">Post-contest recap</li>
-              </ul>
-
-              <dl className="mt-8 grid max-w-md grid-cols-3 gap-3 border-t border-line pt-5 sm:gap-4">
-                <div className="min-w-0">
-                  <dt className="mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                    Cost
-                  </dt>
-                  <dd className="display mt-1 break-words text-xl font-semibold tracking-tight sm:text-2xl">
-                    Free
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                    Login
-                  </dt>
-                  <dd className="display mt-1 break-words text-xl font-semibold tracking-tight sm:text-2xl">
-                    Optional
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                    Paywalls
-                  </dt>
-                  <dd className="display mt-1 break-words text-xl font-semibold tracking-tight sm:text-2xl">
-                    0
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <form
-              onSubmit={onSubmit}
-              noValidate
-              className="panel relative min-w-0 p-5 sm:p-6"
-              aria-labelledby="copilot-form-heading"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="eyebrow" id="copilot-form-heading">
-                  Build your plan
-                </p>
-                {signedIn && initialHandle ? (
-                  <span className="chip border-signal/40 text-signal">Linked handle</span>
-                ) : (
-                  <span className="chip">Public data only</span>
-                )}
-              </div>
-
-              <label htmlFor="copilot-handle" className="mt-4 block text-sm font-medium">
-                Codeforces handle
-              </label>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                <div className="relative min-w-0 flex-1">
-                  <AtSign
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="copilot-handle"
-                    name="handle"
-                    value={handleInput}
-                    onChange={(event) => {
-                      setHandleInput(event.target.value);
-                      if (error) setError(null);
-                    }}
-                    placeholder="tourist"
-                    className="field h-11 pl-9"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={32}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={
-                      error ? "copilot-handle-hint copilot-handle-error" : "copilot-handle-hint"
-                    }
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn btn-signal h-11 shrink-0 px-5 disabled:cursor-not-allowed disabled:opacity-70"
-                  aria-busy={loading}
-                >
-                  {loading ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  {loading ? "Building plan…" : "Build my plan"}
-                </button>
-              </div>
-
-              {signedIn && initialHandle ? (
-                <p className="mt-3 text-xs leading-relaxed text-muted">
-                  Signed in — we prefilled and loaded your linked handle{" "}
-                  <span className="font-semibold text-foreground">@{initialHandle}</span>.
-                  Edit it to plan for another handle, or manage it in your{" "}
-                  <Link
-                    href="/profile"
-                    className="font-semibold text-signal underline-offset-4 hover:underline"
-                  >
-                    profile
-                  </Link>
-                  .
-                </p>
-              ) : signedIn ? (
-                <p className="mt-3 text-xs leading-relaxed text-muted">
-                  Signed in. Type a handle below, or link one on your{" "}
-                  <Link
-                    href="/profile"
-                    className="font-semibold text-signal underline-offset-4 hover:underline"
-                  >
-                    profile
-                  </Link>{" "}
-                  for a one-click start next time.
-                </p>
-              ) : (
-                <p className="mt-3 text-xs leading-relaxed text-muted">
-                  Works without an account — sign in only if you want your Codeforces handle
-                  prefilled next time.
-                </p>
-              )}
-
-              <p id="copilot-handle-hint" className="mt-2 text-[11px] leading-relaxed text-muted">
-                Letters, numbers, dots, dashes, or underscores (up to 32). Reads public
-                Codeforces data via ContestRadar&apos;s cached API; checklists stay in this
-                browser.
-              </p>
-
-              {error && (
-                <p
-                  id="copilot-handle-error"
-                  role="alert"
-                  className="mt-3 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-hot"
-                >
-                  {error}
-                </p>
-              )}
-
-              <p className="sr-only" role="status" aria-live="polite">
-                {loading
-                  ? "Loading Codeforces profile and building your plan."
-                  : loaded
-                    ? "Your contest plan is ready."
-                    : ""}
-              </p>
-            </form>
-          </div>
+    <div className="cr-page min-w-0">
+      <header className="grid min-w-0 gap-8 border-b border-line pb-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-end lg:gap-12 lg:pb-10">
+        <div className="min-w-0">
+          <p className="cr-kicker cr-rise">Codeforces-powered · free forever</p>
+          <h1 className="display cr-rise cr-rise-1 mt-5 text-[clamp(2.55rem,6vw,4.9rem)]">
+            Contest Copilot{" "}
+            <span className="serif-accent mt-2 block text-[clamp(1.45rem,3.2vw,2.4rem)] leading-[1.04] tracking-[-0.045em]">
+              Your next rating climb, planned.
+            </span>
+          </h1>
+          <p className="cr-lede cr-rise cr-rise-2 mt-5">
+            Enter a Codeforces handle for three rounds worth your time, a weekly
+            prep checklist, and an honest recap.
+          </p>
         </div>
-      </section>
+
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="cr-surface-glass cr-rise cr-rise-2 relative min-w-0 p-5 sm:p-6"
+          aria-labelledby="copilot-form-heading"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="eyebrow" id="copilot-form-heading">
+              <span className="text-ink">Build your plan</span>
+            </p>
+            {signedIn && initialHandle ? (
+              <span className="text-[11px] font-semibold text-signal">
+                Linked handle
+              </span>
+            ) : (
+              <span className="text-[11px] text-muted">Public rating data</span>
+            )}
+          </div>
+
+          <label
+            htmlFor="copilot-handle"
+            className="mt-4 block text-xs font-medium text-muted"
+          >
+            Codeforces handle
+          </label>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <div className="relative min-w-0 flex-1">
+              <AtSign
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <input
+                id="copilot-handle"
+                name="handle"
+                value={handleInput}
+                onChange={(event) => {
+                  setHandleInput(event.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="tourist"
+                className="field h-11"
+                style={{ paddingLeft: "2.25rem" }}
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={32}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={
+                  error
+                    ? "copilot-handle-hint copilot-handle-error"
+                    : "copilot-handle-hint"
+                }
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-signal h-11 min-h-11 shrink-0 px-5 disabled:cursor-not-allowed disabled:opacity-70"
+              aria-busy={loading}
+            >
+              {loading ? (
+                <LoaderCircle
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              )}
+              {loading ? "Building plan…" : "Build my plan"}
+            </button>
+          </div>
+
+          {signedIn && initialHandle ? (
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              Signed in — prefilled @
+              <span className="font-semibold text-ink">{initialHandle}</span>.
+              Edit it for another handle, or manage it in your{" "}
+              <Link
+                href="/profile"
+                className="font-semibold text-signal underline-offset-4 hover:underline"
+              >
+                profile
+              </Link>
+              .
+            </p>
+          ) : signedIn ? (
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              Signed in. Type a handle, or link one on your{" "}
+              <Link
+                href="/profile"
+                className="font-semibold text-signal underline-offset-4 hover:underline"
+              >
+                profile
+              </Link>{" "}
+              for a one-click start.
+            </p>
+          ) : (
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              No account needed — sign in only to prefill your handle next time.
+            </p>
+          )}
+
+          <p
+            id="copilot-handle-hint"
+            className="mt-2 text-[11px] leading-relaxed text-muted"
+          >
+            Letters, numbers, dots, dashes, or underscores (up to 32). Public
+            Codeforces data; checklists stay in this browser.
+          </p>
+
+          {error && (
+            <p
+              id="copilot-handle-error"
+              role="alert"
+              className="mt-3 border-l-2 border-hot pl-3 text-xs leading-relaxed text-hot"
+            >
+              {error}
+            </p>
+          )}
+
+          <p className="sr-only" role="status" aria-live="polite">
+            {loading
+              ? "Loading Codeforces profile and building your plan."
+              : loaded
+                ? "Your contest plan is ready."
+                : ""}
+          </p>
+        </form>
+      </header>
 
       {loading && (
-        <section className="px-5 pt-8 sm:px-8" aria-busy="true">
-          <div className="panel flex items-center gap-3 p-6" role="status">
+        <section className="pt-8" aria-busy="true">
+          <div
+            className="flex items-center gap-3 border-y border-line py-4"
+            role="status"
+          >
             <LoaderCircle
               className="h-5 w-5 shrink-0 animate-spin text-signal"
               aria-hidden="true"
@@ -501,7 +435,7 @@ export default function CopilotClient({
             <div className="min-w-0">
               <p className="text-sm font-semibold">Building your plan…</p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                Reading public Codeforces rating history and matching it with upcoming
+                Reading public Codeforces rating history and matching upcoming
                 rounds.
               </p>
             </div>
@@ -510,13 +444,13 @@ export default function CopilotClient({
       )}
 
       {loaded && plan && tier && (
-        <div className="space-y-10 px-5 py-8 sm:px-8 sm:py-10">
+        <div className="space-y-12 py-9 sm:py-10">
           <section aria-labelledby="copilot-summary-heading" className="min-w-0">
-            <div className="panel overflow-hidden">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line p-5 sm:p-6">
+            <div className="panel min-w-0 overflow-hidden">
+              <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-line bg-panel-2 text-sm font-semibold"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-panel-2 text-xs font-semibold text-signal"
                     aria-hidden="true"
                   >
                     {initialsFor(loaded.profile.handle)}
@@ -525,13 +459,15 @@ export default function CopilotClient({
                     <p className="eyebrow">Plan for</p>
                     <h2
                       id="copilot-summary-heading"
-                      className="truncate text-lg font-semibold tracking-tight sm:text-xl"
+                      className="display mt-1 break-words text-3xl font-bold leading-none tracking-[-0.05em] sm:text-4xl"
                     >
                       {loaded.profile.handle}
                     </h2>
-                    <p className="mt-0.5 break-words text-xs text-muted">
-                      <span className="font-semibold text-signal">{tier.label}</span> ·{" "}
-                      {tier.rangeLabel}
+                    <p className="mt-2 break-words text-xs text-muted">
+                      <span className="font-semibold text-signal">
+                        {tier.label}
+                      </span>{" "}
+                      · {tier.rangeLabel}
                       {loaded.profile.organization
                         ? ` · ${loaded.profile.organization}`
                         : loaded.profile.country
@@ -541,8 +477,10 @@ export default function CopilotClient({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="chip">{titleCaseRank(loaded.profile.rank)}</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="text-xs text-muted">
+                    {titleCaseRank(loaded.profile.rank)}
+                  </span>
                   <a
                     href={`https://codeforces.com/profile/${encodeURIComponent(
                       loaded.profile.handle,
@@ -557,11 +495,13 @@ export default function CopilotClient({
                 </div>
               </div>
 
-              <dl className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 sm:p-6 lg:grid-cols-5">
+              <dl className="grid min-w-0 grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
                 <SummaryStat
                   label="Rating"
                   value={
-                    loaded.profile.rating !== null ? String(loaded.profile.rating) : "Unrated"
+                    loaded.profile.rating !== null
+                      ? String(loaded.profile.rating)
+                      : "Unrated"
                   }
                   hint={tier.label}
                 />
@@ -573,7 +513,8 @@ export default function CopilotClient({
                       : "—"
                   }
                   hint={
-                    loaded.profile.maxRank && loaded.profile.maxRank !== "unrated"
+                    loaded.profile.maxRank &&
+                    loaded.profile.maxRank !== "unrated"
                       ? `Peak ${titleCaseRank(loaded.profile.maxRank)}`
                       : "No peak yet"
                   }
@@ -594,7 +535,9 @@ export default function CopilotClient({
                 />
                 <SummaryStat
                   label="Week streak"
-                  value={weekStreak.current > 0 ? `${weekStreak.current} wk` : "—"}
+                  value={
+                    weekStreak.current > 0 ? `${weekStreak.current} wk` : "—"
+                  }
                   hint={
                     weekStreak.longest > 0
                       ? `Best ${weekStreak.longest} wk`
@@ -606,8 +549,8 @@ export default function CopilotClient({
               <div className="border-t border-line px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs leading-relaxed text-muted">
-                    <span className="font-semibold text-foreground">{tier.label}</span> band (
-                    {tier.rangeLabel})
+                    <span className="font-semibold text-ink">{tier.label}</span>{" "}
+                    band ({tier.rangeLabel})
                     {!isRated
                       ? " — unrated; your first rated round sets your baseline."
                       : nextTier
@@ -624,13 +567,17 @@ export default function CopilotClient({
                   className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-panel-2"
                   role="progressbar"
                   aria-label={
-                    nextTier ? `Progress toward ${nextTier.label}` : "Rating tier progress"
+                    nextTier
+                      ? `Progress toward ${nextTier.label}`
+                      : "Rating tier progress"
                   }
                   aria-valuemin={0}
                   aria-valuemax={progressMax}
                   aria-valuenow={progressValue}
                   aria-valuetext={
-                    isRated ? `${tier.label} band progress` : "Unrated — no rating yet"
+                    isRated
+                      ? `${tier.label} band progress`
+                      : "Unrated — no rating yet"
                   }
                 >
                   <div
@@ -659,49 +606,28 @@ export default function CopilotClient({
 
       {!loaded && !loading && (
         <section
-          className="px-5 py-12 sm:px-8"
+          className="py-10 sm:py-12"
           aria-labelledby="copilot-preview-heading"
         >
           <div className="max-w-2xl">
-            <p className="eyebrow">What you get</p>
+            <p className="cr-kicker">What you get</p>
             <h2
               id="copilot-preview-heading"
-              className="display mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="display mt-3 text-[clamp(2rem,4vw,3rem)] font-bold leading-[0.95] tracking-[-0.05em]"
             >
               From handle to habit in one page.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
-              No sign-up, no paywall. Type any public Codeforces handle and Contest Copilot
-              turns rating history into a practical week.
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
+              Type any public Codeforces handle. Contest Copilot turns rating
+              history into three rounds worth your time, a weekly prep
+              checklist, and an honest recap.
             </p>
           </div>
 
-          <div className="mt-8 grid gap-3 md:grid-cols-3">
-            <PreviewCard
-              number="01"
-              icon={Compass}
-              title="Three rounds worth your time"
-              body="Upcoming rounds in the next 10 days scored against your rating band, platform variety, and saved favorites — with a plain-English reason for each pick and an honest skip list."
-            />
-            <PreviewCard
-              number="02"
-              icon={ListChecks}
-              title="A weekly prep checklist"
-              body="Six or seven concrete tasks matched to your tier and recent form, with verified practice links. Tick them off and progress stays in this browser."
-            />
-            <PreviewCard
-              number="03"
-              icon={History}
-              title="Post-contest recap & upsolve"
-              body="Your last few rated rounds, form insights, and an upsolve checklist per contest. Works for any handle, signed in or not."
-            />
-          </div>
-
-          <div className="panel mt-3 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
             <p className="text-xs leading-relaxed text-muted">
-              <span className="font-semibold text-foreground">How it works:</span> enter a
-              handle → we read its public Codeforces rating history and the upcoming schedule
-              → you get round picks, a weekly checklist, and a recap.
+              How it works: handle → public rating history + upcoming schedule →
+              picks, checklist, recap.
             </p>
             <Link href="/contests" className="btn btn-outline btn-sm shrink-0">
               Browse schedule
@@ -711,20 +637,18 @@ export default function CopilotClient({
         </section>
       )}
 
-      <section className="px-5 pb-14 pt-2 sm:px-8" aria-label="About Contest Copilot guidance">
-        <div className="panel flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-3xl text-xs leading-relaxed text-muted">
-            <span className="font-semibold text-foreground">Guidance, not official.</span>{" "}
-            Plans are generated from public Codeforces data and contest-name heuristics.
-            Difficulty and fit estimates are not official. Always trust your own judgement and
-            the official problem set. Free forever — no paywall, no sponsored picks.
-          </p>
-          <p className="mono inline-flex shrink-0 items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-muted">
-            <ShieldCheck className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-            Free · Public data
-          </p>
-        </div>
-      </section>
+      <footer className="mt-12 flex flex-col gap-3 border-t border-line pt-5 text-xs text-muted sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+        <p className="max-w-3xl leading-relaxed">
+          <span className="font-semibold text-ink">Guidance, not official.</span>{" "}
+          Plans use public Codeforces data and contest-name heuristics;
+          difficulty and fit are estimates, not official. Free forever — no
+          paywall, no sponsored picks.
+        </p>
+        <p className="inline-flex shrink-0 items-center gap-1.5 text-[11px]">
+          <ShieldCheck className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+          Free · Public data
+        </p>
+      </footer>
     </div>
   );
 }

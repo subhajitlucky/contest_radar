@@ -4,16 +4,13 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowUpRight,
   CalendarDays,
   Download,
   ExternalLink,
   Globe,
-  GraduationCap,
   MapPin,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Trophy,
   Users,
 } from "lucide-react";
@@ -175,34 +172,28 @@ export default async function CommunityContestDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <div>
-        <section className="border-b border-line">
-          <div className="px-4 py-10 sm:px-6 lg:px-8">
-            <Link
-              href="/community"
-              className="mono inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              More community contests
-            </Link>
-            <p className="eyebrow mt-6 flex items-center gap-2">
-              <GraduationCap className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-              Community contest
-            </p>
-            <h1 className="display mt-4 max-w-3xl text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl">
-              Temporarily <span className="serif-accent">off the air.</span>
-            </h1>
-          </div>
+      <div className="cr-page">
+        <section className="border-b border-line pb-8 sm:pb-10">
+          <Link
+            href="/community"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-[var(--ink)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            More community contests
+          </Link>
+          <p className="cr-kicker mt-6">Community contest</p>
+          <h1 className="display mt-5 max-w-3xl text-[clamp(2.5rem,5.4vw,4.4rem)]">
+            Temporarily <span className="cr-title-accent">off the air.</span>
+          </h1>
         </section>
-        <section className="px-4 py-8 sm:px-6 lg:px-8">
+        <section className="pt-8">
           <div className="panel max-w-2xl p-6 sm:p-8">
             <p className="text-sm leading-relaxed text-muted">
               The community board database is unavailable right now, so this
-              contest cannot be loaded. Please try again in a moment — the
-              community calendar feed keeps serving a valid empty calendar while
-              the database recovers.
+              contest cannot be loaded. Try again in a moment — the community
+              calendar feed keeps serving while it recovers.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2.5">
               <a
                 href={`/community/${encodeURIComponent(id)}`}
                 className="btn btn-signal"
@@ -229,242 +220,208 @@ export default async function CommunityContestDetailPage({
   const icsPath = buildCommunityCalendarPath({ contestId: contest.id });
 
   return (
-    <div>
-      <section className="relative overflow-hidden border-b border-line">
-        <div
-          className="landing-grid pointer-events-none absolute inset-0 opacity-60"
-          aria-hidden="true"
-        />
-        <div className="relative px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-          <Link
-            href="/community"
-            className="mono inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
+    <div className="cr-page">
+      <section className="border-b border-line pb-8 sm:pb-10">
+        <Link
+          href="/community"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-[var(--ink)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          More community contests
+        </Link>
+
+        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            {contest.mode === "online" ? (
+              <Globe className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+            ) : (
+              <MapPin className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+            )}
+            {COMMUNITY_MODE_LABELS[contest.mode]}
+          </span>
+          <span>{COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}</span>
+          {contest.verified && (
+            <span className="inline-flex items-center gap-1 text-signal">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Verified
+            </span>
+          )}
+          {ended && <span>Ended</span>}
+        </div>
+
+        <h1 className="display mt-4 max-w-4xl break-words text-[clamp(2.4rem,5.8vw,4.9rem)]">
+          {contest.title}
+        </h1>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          <span className="break-words">
+            Organized by{" "}
+            <span className="font-semibold text-[var(--ink)]">
+              {contest.organizer ?? "Community organizer"}
+            </span>
+          </span>
+          {contest.verified && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-signal">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Verified by moderators
+            </span>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <CalendarDays className="h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
+            <span className="break-words">{dateLine}</span>
+          </span>
+          {contest.location && (
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
+              <span className="break-words">{contest.location}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="mt-7 flex flex-wrap items-start gap-2.5">
+          <CommunityVoteButton
+            contestId={contest.id}
+            contestTitle={contest.title}
+            initialCount={contest.upvoteCount}
+            initialVoted={contest.hasVoted}
+            size="detail"
+          />
+          <a
+            href={contest.url}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-signal"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            More community contests
-          </Link>
-
-          <div className="mt-5 flex flex-wrap items-center gap-1.5">
-            <span className="chip">
-              {contest.mode === "online" ? (
-                <Globe className="h-3 w-3 text-signal" aria-hidden="true" />
-              ) : (
-                <MapPin className="h-3 w-3 text-signal" aria-hidden="true" />
-              )}
-              {COMMUNITY_MODE_LABELS[contest.mode]}
-            </span>
-            <span className="chip">
-              {COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}
-            </span>
-            {contest.verified && (
-              <span className="chip border-signal/40 bg-signal/10 text-signal">
-                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                Verified
-              </span>
-            )}
-            {ended && <span className="chip">Ended</span>}
-          </div>
-
-          <h1 className="display mt-4 max-w-4xl break-words text-3xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-            {contest.title}
-          </h1>
-
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
-            <span className="break-words">
-              Organized by{" "}
-              <span className="font-medium text-ink">
-                {contest.organizer ?? "Community organizer"}
-              </span>
-            </span>
-            {contest.verified && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-signal">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Verified by moderators
-              </span>
-            )}
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <CalendarDays className="h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
-              <span className="break-words">{dateLine}</span>
-            </span>
-            {contest.location && (
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <MapPin className="h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
-                <span className="break-words">{contest.location}</span>
-              </span>
-            )}
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-start gap-2.5">
-            <CommunityVoteButton
-              contestId={contest.id}
-              contestTitle={contest.title}
-              initialCount={contest.upvoteCount}
-              initialVoted={contest.hasVoted}
-              size="detail"
-            />
-            <a
-              href={googleCalendarUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-outline"
-            >
-              <CalendarDays className="h-4 w-4" aria-hidden="true" />
-              Add to Google Calendar
-            </a>
-            <a href={icsPath} className="btn btn-outline">
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download .ics
-            </a>
-            <CopyLinkButton />
-          </div>
+            Open official page
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+          <a
+            href={googleCalendarUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-outline"
+          >
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            Add to Google Calendar
+          </a>
+          <a href={icsPath} className="btn btn-outline">
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Download .ics
+          </a>
+          <CopyLinkButton />
         </div>
       </section>
 
-      <section className="px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-          <div className="min-w-0 space-y-5">
-            <div className="panel p-5 sm:p-6">
-              <p className="eyebrow">About this contest</p>
-              <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink/90">
-                {paragraphs.map((paragraph, index) => (
-                  <p key={index} className="whitespace-pre-line break-words">
-                    {paragraph}
-                  </p>
+      <section className="grid gap-8 pt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10">
+        <div className="min-w-0 space-y-8">
+          <div>
+            <h2 className="display text-2xl sm:text-3xl">About this contest</h2>
+            <div className="mt-4 space-y-3.5 text-[0.95rem] leading-relaxed text-[var(--ink)]">
+              {paragraphs.map((paragraph, index) => (
+                <p key={index} className="whitespace-pre-line break-words">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+
+            {contest.tags.length > 0 && (
+              <ul
+                className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-4"
+                aria-label="Tags"
+              >
+                {contest.tags.map((tag) => (
+                  <li key={tag} className="text-[11px] font-medium text-muted">
+                    #{tag}
+                  </li>
                 ))}
-              </div>
-
-              {contest.tags.length > 0 && (
-                <ul className="mt-5 flex flex-wrap gap-1.5 border-t border-line pt-4" aria-label="Tags">
-                  {contest.tags.map((tag) => (
-                    <li
-                      key={tag}
-                      className="mono rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-[0.06em] text-muted"
-                    >
-                      #{tag}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {(contest.eligibility || contest.prize) && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {contest.eligibility && (
-                  <div className="panel p-5">
-                    <p className="eyebrow flex items-center gap-2">
-                      <Users className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                      Eligibility
-                    </p>
-                    <p className="mt-2 break-words text-sm leading-relaxed text-ink">
-                      {contest.eligibility}
-                    </p>
-                  </div>
-                )}
-                {contest.prize && (
-                  <div className="panel p-5">
-                    <p className="eyebrow flex items-center gap-2">
-                      <Trophy className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                      Prize
-                    </p>
-                    <p className="mt-2 break-words text-sm leading-relaxed text-ink">
-                      {contest.prize}
-                    </p>
-                  </div>
-                )}
-              </div>
+              </ul>
             )}
-
-            <div className="panel p-5 sm:p-6">
-              <p className="eyebrow flex items-center gap-2">
-                <Sparkles className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                Keep exploring
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Browse more hackathons, college fests, ICPC prelims, and
-                community contests — or subscribe to the feed and get a one-hour
-                reminder for every approved event.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/community" className="btn btn-outline btn-sm">
-                  More community contests
-                </Link>
-                <a href="/api/community/calendar.ics" className="btn btn-ghost btn-sm">
-                  Subscribe .ics
-                </a>
-              </div>
-            </div>
           </div>
 
-          <aside className="space-y-4" aria-label="Contest details">
-            <div className="panel p-5">
-              <p className="eyebrow">When &amp; where</p>
-              <dl className="mt-4 space-y-4 text-sm">
+          {(contest.eligibility || contest.prize) && (
+            <dl className="grid gap-6 border-y border-line py-5 sm:grid-cols-2">
+              {contest.eligibility && (
                 <div>
-                  <dt className="mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                    Date &amp; time
+                  <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    <Users className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                    Eligibility
                   </dt>
-                  <dd className="mt-1 break-words leading-relaxed text-ink">
-                    {dateLine}
+                  <dd className="mt-1.5 break-words text-sm font-medium leading-relaxed text-[var(--ink)]">
+                    {contest.eligibility}
                   </dd>
                 </div>
+              )}
+              {contest.prize && (
                 <div>
-                  <dt className="mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                    Mode
+                  <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    <Trophy className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                    Prize
                   </dt>
-                  <dd className="mt-1 leading-relaxed text-ink">
-                    {COMMUNITY_MODE_LABELS[contest.mode]}
-                    {contest.location ? ` · ${contest.location}` : ""}
+                  <dd className="mt-1.5 break-words text-sm font-medium leading-relaxed text-[var(--ink)]">
+                    {contest.prize}
                   </dd>
                 </div>
-                <div>
-                  <dt className="mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                    Region
-                  </dt>
-                  <dd className="mt-1 leading-relaxed text-ink">
-                    {COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}
-                  </dd>
-                </div>
-              </dl>
+              )}
+            </dl>
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/community" className="btn btn-outline btn-sm">
+              More community contests
+            </Link>
+            <a
+              href="/api/community/calendar.ics"
+              className="text-xs font-semibold text-muted transition-colors hover:text-[var(--ink)]"
+            >
+              Subscribe .ics
+            </a>
+          </div>
+        </div>
+
+        <aside className="space-y-4" aria-label="Contest details">
+          <div className="panel p-5 sm:p-6">
+            <p className="text-[11px] font-semibold text-signal">When &amp; where</p>
+            <dl className="mt-4 space-y-4 text-sm">
+              <div>
+                <dt className="text-[11px] font-medium text-muted">Date &amp; time</dt>
+                <dd className="mt-1 break-words leading-relaxed text-[var(--ink)]">
+                  {dateLine}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-medium text-muted">Mode</dt>
+                <dd className="mt-1 leading-relaxed text-[var(--ink)]">
+                  {COMMUNITY_MODE_LABELS[contest.mode]}
+                  {contest.location ? ` · ${contest.location}` : ""}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-medium text-muted">Region</dt>
+                <dd className="mt-1 leading-relaxed text-[var(--ink)]">
+                  {COMMUNITY_REGION_LABELS[contest.region] ?? contest.region}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="text-[11px] font-medium text-muted">Official page</p>
               <a
                 href={contest.url}
                 target="_blank"
                 rel="noreferrer"
-                className="btn btn-signal mt-5 w-full"
+                className="mt-1 block break-all text-xs font-semibold text-signal hover:underline"
               >
-                Open official page
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <p className="mt-3 break-all text-[11px] leading-relaxed text-muted">
                 {contest.url}
-              </p>
+              </a>
             </div>
-
-            <div className="panel p-5">
-              <p className="eyebrow">Add to your calendar</p>
-              <div className="mt-3 space-y-2">
-                <a
-                  href={googleCalendarUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-outline btn-sm w-full"
-                >
-                  Google Calendar
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-                <a href={icsPath} className="btn btn-outline btn-sm w-full">
-                  Download .ics
-                </a>
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-muted">
-                Includes a reminder one hour before the start time. Times shown
-                in {timeZoneLabel(timeZone)}.
-              </p>
-            </div>
-          </aside>
-        </div>
+            <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
+              Times in {timeZoneLabel(timeZone)} · calendar reminders fire one hour
+              before start.
+            </p>
+          </div>
+        </aside>
       </section>
     </div>
   );

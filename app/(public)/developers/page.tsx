@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Code2, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import ApiKeyManager from "./ApiKeyManager";
 import CopyButton from "./CopyButton";
 import DeveloperDocsNav from "./DeveloperDocsNav";
@@ -203,81 +203,75 @@ const CURL_SNIPPETS = [
   },
 ];
 
+const CODE_BLOCK_CLASS =
+  "min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0f] shadow-[0_28px_60px_-42px_rgba(0,0,0,0.9)]";
+const CODE_COPY_CLASS =
+  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-[10px] font-semibold text-[#f5f2ea] transition-colors hover:bg-white/10";
+
 export default function DevelopersPage() {
   return (
-    <div>
+    <div className="pb-10">
       <section className="border-b border-line">
-        <div className="px-4 py-10 sm:px-6 lg:px-8">
-          <p className="eyebrow flex items-center gap-2">
-            <Code2 className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-            Developers
-          </p>
-          <h1 className="display mt-4 max-w-3xl text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl">
-            Build on the <span className="serif-accent">schedule</span>.
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-            Read-only JSON endpoints for contests, stats, and calendar feeds. Anonymous
-            access is rate limited; optional API keys raise your quota. No paywall, and
-            responses remain cacheable.
-          </p>
+        <div className="cr-container pb-8 pt-8 sm:pb-10 sm:pt-10">
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div className="min-w-0">
+              <p className="cr-kicker cr-rise">Developers</p>
+              <h1 className="display cr-rise cr-rise-1 mt-5 text-[clamp(2.6rem,5.4vw,4.6rem)]">
+                Build on the <span className="cr-title-accent">schedule.</span>
+              </h1>
+              <p className="cr-lede cr-rise cr-rise-2 mt-4">
+                Read-only JSON and iCal for contests, stats, and calendars — anonymous or
+                with a key.
+              </p>
+            </div>
+            <div className="cr-rise cr-rise-2 flex flex-wrap items-center gap-2.5 lg:justify-end">
+              <a
+                href="/api/v1/openapi.json"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-signal"
+              >
+                OpenAPI 3.1
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a href="#quickstart" className="btn btn-outline">
+                Quick start
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
       <DeveloperDocsNav />
 
-      <section
-        id="quickstart"
-        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
-      >
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <aside className="panel h-fit min-w-0 p-5">
-            <p className="eyebrow">Versioned API</p>
-            <h2 className="mt-2 text-lg font-semibold tracking-tight">
-              Stable <code className="mono text-sm">/api/v1</code>
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-muted">
-              Every v1 response includes <code className="mono">apiVersion: 1</code>,{" "}
-              <code className="mono">X-API-Version: 1</code>, and{" "}
-              <code className="mono">X-RateLimit-*</code> headers.
-            </p>
-            <a
-              href="/api/v1/openapi.json"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-signal"
-            >
-              OpenAPI 3.1 spec
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-            <p className="mt-3 text-xs leading-relaxed text-muted">
-              Prefer <code className="mono">/api/v1</code> for new integrations. The
-              unversioned endpoints below remain available for existing clients.
-            </p>
-          </aside>
-
-          <div className="min-w-0 space-y-4">
-            <article className="panel min-w-0 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold tracking-tight">Quick start</h2>
+      <div className="cr-container pb-16 pt-8 sm:pt-10">
+        <section
+          id="quickstart"
+          className="scroll-mt-36 border-b border-line pb-10 sm:scroll-mt-32 sm:pb-14"
+        >
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-8">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 className="display text-3xl sm:text-4xl">Quick start</h2>
                 <code className="mono text-[11px] text-muted">v1 · JSON / iCal</code>
               </div>
 
-              <div className="mt-4 space-y-3">
+              <div className="mt-5 space-y-3">
                 {CURL_SNIPPETS.map((snippet) => (
-                  <div
-                    key={snippet.label}
-                    className="min-w-0 overflow-hidden rounded-md border border-line bg-panel-2"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
-                      <p className="text-[11px] font-medium text-muted">{snippet.label}</p>
+                  <div key={snippet.label} className={CODE_BLOCK_CLASS}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+                      <p className="text-[11px] font-medium text-[#a7a49d]">
+                        {snippet.label}
+                      </p>
                       <CopyButton
                         value={snippet.code}
                         label="Copy curl"
                         copiedLabel="Copied curl"
                         what="curl snippet"
+                        className={CODE_COPY_CLASS}
                       />
                     </div>
-                    <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-ink/90">
+                    <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed text-[#f5f2ea]">
                       <code>{snippet.code}</code>
                     </pre>
                   </div>
@@ -285,189 +279,196 @@ export default function DevelopersPage() {
               </div>
 
               <p className="mt-4 text-xs leading-relaxed text-muted">
-                Anonymous callers get 60 requests/minute per client. API keys start at 600
-                requests/hour by default and can be configured from 60 to 10000 per hour
-                when created. Quota-exceeded responses return HTTP 429 with{" "}
-                <code className="mono">Retry-After</code>.
+                Anonymous: 60 requests/minute per client. Keys: 600 requests/hour default
+                (configure 60–10000). Quota errors return HTTP 429 with{" "}
+                <code className="mono text-[11px] text-[var(--ink)]">Retry-After</code>.
               </p>
-            </article>
+            </div>
+
+            <aside className="panel h-fit min-w-0 p-5">
+              <p className="text-[11px] font-semibold text-signal">Versioned API</p>
+              <h2 className="display mt-2 text-2xl">
+                Stable <code className="mono text-lg">/api/v1</code>
+              </h2>
+              <p className="mt-3 text-xs leading-relaxed text-muted">
+                Responses include{" "}
+                <code className="mono text-[11px] text-[var(--ink)]">apiVersion: 1</code>,{" "}
+                <code className="mono text-[11px] text-[var(--ink)]">X-API-Version: 1</code>,
+                and{" "}
+                <code className="mono text-[11px] text-[var(--ink)]">X-RateLimit-*</code>{" "}
+                headers.
+              </p>
+              <a
+                href="/api/v1/openapi.json"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-signal"
+              >
+                OpenAPI 3.1 spec
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+              <p className="mt-3 text-xs leading-relaxed text-muted">
+                Prefer{" "}
+                <code className="mono text-[11px] text-[var(--ink)]">/api/v1</code> for new
+                integrations. Unversioned routes remain available for existing clients.
+              </p>
+              <a
+                href="https://github.com/subhajitlucky/contest_radar"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-muted transition-colors hover:text-[var(--ink)]"
+              >
+                Source and issues
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </aside>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section
-        id="endpoints"
-        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
-      >
-        <div className="mb-4">
-          <p className="eyebrow">Endpoints</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">API endpoints</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Stable versioned routes for new integrations, plus unversioned legacy routes
-            for existing clients.
+        <section
+          id="endpoints"
+          className="scroll-mt-36 border-b border-line py-10 sm:scroll-mt-32 sm:py-14"
+        >
+          <h2 className="display text-3xl sm:text-4xl">Endpoints</h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+            Stable v1 routes for new integrations; legacy routes stay available for
+            existing clients.
           </p>
-        </div>
 
-        <article className="panel min-w-0 p-5">
-          <h3 className="text-sm font-semibold tracking-tight">v1 endpoints</h3>
-          <ul className="mt-3 divide-y divide-line border-y border-line">
-            {V1_ENDPOINTS.map((endpoint) => (
-              <li key={endpoint.path} className="py-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="chip chip-active">{endpoint.method}</span>
-                  <code className="mono break-all text-[12px] font-medium">
-                    {endpoint.path}
-                  </code>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  {endpoint.description}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </article>
+          <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel/40">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+              <h3 className="text-xs font-semibold text-[var(--ink)]">v1 endpoints</h3>
+              <span className="text-[11px] text-muted">Stable</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {V1_ENDPOINTS.map((endpoint) => (
+                <li key={endpoint.path} className="px-4 py-3.5 sm:px-5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="mono text-[10px] font-semibold text-signal">
+                      {endpoint.method}
+                    </span>
+                    <code className="mono break-all text-[12px] font-medium text-[var(--ink)]">
+                      {endpoint.path}
+                    </code>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                    {endpoint.description}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <div className="mb-4 mt-10">
-          <p className="eyebrow">Unversioned endpoints</p>
-          <h3 className="mt-2 text-xl font-semibold tracking-tight">Legacy routes</h3>
-        </div>
-
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <aside className="panel h-fit min-w-0 p-5">
-            <p className="eyebrow">Base URL</p>
-            <div className="mt-2 flex min-w-0 items-start gap-2">
-              <code className="min-w-0 flex-1 break-all rounded-md border border-line bg-panel-2 px-3 py-2 font-mono text-[11px] leading-relaxed">
-                {BASE_URL}
-              </code>
+          <div className="mt-9 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className="display text-2xl sm:text-3xl">Legacy routes</h3>
+              <p className="mt-1.5 text-xs text-muted">
+                Unversioned endpoints, still supported.
+              </p>
+            </div>
+            <div className="flex min-w-0 max-w-full items-center gap-2 rounded-full border border-line bg-panel/50 py-1 pl-3.5 pr-1">
+              <code className="mono min-w-0 truncate text-[11px] text-muted">{BASE_URL}</code>
               <CopyButton
                 value={BASE_URL}
                 label="Copy"
                 copiedLabel="Copied"
                 what="base URL"
-                className="btn btn-outline btn-sm shrink-0"
               />
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-muted">
-              Responses are cached. Use a clear User-Agent and link back to ContestRadar
-              when you display the data.
-            </p>
-            <a
-              href="https://github.com/subhajitlucky/contest_radar"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-signal"
-            >
-              Source and issues
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </aside>
+          </div>
 
-          <div className="min-w-0 space-y-3">
+          <div className="mt-4 border-t border-line">
             {ENDPOINTS.map((endpoint) => (
-              <article key={endpoint.path} className="panel min-w-0 p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="chip chip-active">{endpoint.method}</span>
-                  <code className="mono break-all text-[12px] font-medium">
-                    {endpoint.path}
-                  </code>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  {endpoint.description}
-                </p>
-                <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-panel-2 p-3 font-mono text-[11px] leading-relaxed text-ink/90">
+              <details key={endpoint.path} className="group border-b border-line py-4">
+                <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-3 gap-y-1.5">
+                  <span className="mono mt-0.5 text-[10px] font-semibold text-signal">
+                    {endpoint.method}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <code className="mono break-all text-[12px] font-medium text-[var(--ink)]">
+                      {endpoint.path}
+                    </code>
+                    <span className="mt-1 block text-xs leading-relaxed text-muted">
+                      {endpoint.description}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-muted group-open:hidden">
+                    Sample
+                  </span>
+                  <span className="hidden text-[11px] font-semibold text-muted group-open:inline">
+                    Hide
+                  </span>
+                </summary>
+                <pre className="mt-3 overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0f] p-4 font-mono text-[11px] leading-relaxed text-[#f5f2ea]">
                   <code>{endpoint.sample}</code>
                 </pre>
-              </article>
+              </details>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="mt-8 flex flex-wrap gap-2 border-t border-line pt-6">
-          <Link href="/contests" className="btn btn-signal">
-            Browse contests
-          </Link>
-          <Link href="/alerts" className="btn btn-outline">
-            Set up alerts
-          </Link>
-        </div>
-      </section>
+        <section
+          id="api-keys"
+          className="scroll-mt-36 border-b border-line py-10 sm:scroll-mt-32 sm:py-14"
+        >
+          <div className="min-w-0">
+            <ApiKeyManager />
+          </div>
+        </section>
 
-      <section
-        id="api-keys"
-        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
-      >
-        <div className="mb-4">
-          <p className="eyebrow">Authentication</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">API keys</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Optional credentials for higher, configurable hourly quotas. Sign in with a
-            passwordless email link to create, inspect, or revoke keys tied to your
-            account.
-          </p>
-        </div>
-        <div className="min-w-0">
-          <ApiKeyManager />
-        </div>
-      </section>
-
-      <section
-        id="webhooks"
-        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
-      >
-        <div className="mb-4">
-          <p className="eyebrow">Automation</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Webhooks</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Get push notifications when scheduled refreshes add, update, or remove
-            contests. Deliveries are JSON <code className="mono">POST</code> requests to
-            your HTTPS endpoint for{" "}
-            <code className="mono">contest.added</code>,{" "}
-            <code className="mono">contest.updated</code>, and{" "}
-            <code className="mono">contest.removed</code>. Sign in to register up to five
-            endpoints, rotate signing secrets, pause delivery, or remove them.
-          </p>
-        </div>
-        <div className="min-w-0 space-y-4">
-          <WebhookManager />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <article className="panel min-w-0 p-5">
-              <h3 className="text-sm font-semibold tracking-tight">Delivery format</h3>
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                Each request sends{" "}
-                <code className="mono">
-                  {`{ id, event, createdAt, data: { platform, contestId, change: { previous, current } } }`}
-                </code>{" "}
-                and times out after 8 seconds. Delivery status and the latest error are
-                recorded per webhook.
-              </p>
-              <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-muted">
-                <li>
-                  <code className="mono text-ink">User-Agent</code>:
-                  ContestRadar-Webhooks/1.0
-                </li>
-                <li>
-                  <code className="mono text-ink">X-ContestRadar-Event</code>: event name
-                </li>
-                <li>
-                  <code className="mono text-ink">X-ContestRadar-Delivery</code>: delivery
-                  id
-                </li>
-                <li>
-                  <code className="mono text-ink">X-ContestRadar-Signature</code>:
-                  sha256=&lt;HMAC-SHA256 hex of raw body&gt;
-                </li>
-              </ul>
-            </article>
-            <article className="panel min-w-0 p-5">
-              <h3 className="text-sm font-semibold tracking-tight">
-                Verify the signature
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                Compute the HMAC-SHA256 of the exact raw request body with your signing
-                secret and compare it to the header prefix <code className="mono">sha256=</code>.
-              </p>
-              <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-panel-2 p-3 font-mono text-[11px] leading-relaxed text-ink/90">
-                <code>{`import { createHmac, timingSafeEqual } from "node:crypto";
+        <section
+          id="webhooks"
+          className="scroll-mt-36 border-b border-line py-10 sm:scroll-mt-32 sm:py-14"
+        >
+          <div className="min-w-0 space-y-8">
+            <WebhookManager />
+            <div className="grid gap-8 border-t border-line pt-8 lg:grid-cols-2 lg:gap-10">
+              <article className="min-w-0">
+                <h3 className="text-xs font-semibold text-[var(--ink)]">Delivery format</h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  Each request sends{" "}
+                  <code className="mono break-all text-[11px] text-[var(--ink)]">
+                    {`{ id, event, createdAt, data: { platform, contestId, change: { previous, current } } }`}
+                  </code>{" "}
+                  and times out after 8 seconds. Delivery status and the latest error are
+                  recorded per webhook.
+                </p>
+                <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-muted">
+                  <li>
+                    <code className="mono text-[11px] text-[var(--ink)]">User-Agent</code>:
+                    ContestRadar-Webhooks/1.0
+                  </li>
+                  <li>
+                    <code className="mono text-[11px] text-[var(--ink)]">
+                      X-ContestRadar-Event
+                    </code>
+                    : event name
+                  </li>
+                  <li>
+                    <code className="mono text-[11px] text-[var(--ink)]">
+                      X-ContestRadar-Delivery
+                    </code>
+                    : delivery id
+                  </li>
+                  <li>
+                    <code className="mono text-[11px] text-[var(--ink)]">
+                      X-ContestRadar-Signature
+                    </code>
+                    : sha256=&lt;HMAC-SHA256 hex of raw body&gt;
+                  </li>
+                </ul>
+              </article>
+              <article className="min-w-0">
+                <h3 className="text-xs font-semibold text-[var(--ink)]">
+                  Verify the signature
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  Compute the HMAC-SHA256 of the exact raw request body with your signing
+                  secret and compare it to the header prefix{" "}
+                  <code className="mono text-[11px] text-[var(--ink)]">sha256=</code>.
+                </p>
+                <pre className="mt-3 overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0f] p-4 font-mono text-[11px] leading-relaxed text-[#f5f2ea]">
+                  <code>{`import { createHmac, timingSafeEqual } from "node:crypto";
 
 const expected = "sha256=" + createHmac("sha256", secret)
   .update(rawBody)
@@ -475,80 +476,90 @@ const expected = "sha256=" + createHmac("sha256", secret)
 const received = req.headers["x-contestradar-signature"];
 const ok = received.length === expected.length &&
   timingSafeEqual(Buffer.from(received), Buffer.from(expected));`}</code>
-              </pre>
-            </article>
+                </pre>
+              </article>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section
-        id="openapi"
-        className="scroll-mt-36 px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
-      >
-        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-          <article className="panel min-w-0 p-5 sm:p-6">
-            <p className="eyebrow">OpenAPI</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight">
-              OpenAPI 3.1 spec
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              Machine-readable schema for every v1 endpoint, parameter, and response
-              envelope. Import it into your API client or generate a typed consumer.
-            </p>
+        <section id="openapi" className="scroll-mt-36 pt-10 sm:scroll-mt-32 sm:pt-14">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-10">
+            <div className="min-w-0">
+              <h2 className="display text-3xl sm:text-4xl">OpenAPI 3.1</h2>
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
+                Machine-readable schema for every v1 endpoint, parameter, and response
+                envelope.
+              </p>
 
-            <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-line bg-panel-2 p-2 pl-3">
-              <code className="mono min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-[11px] text-ink">
-                {OPENAPI_URL}
-              </code>
-              <CopyButton
-                value={OPENAPI_URL}
-                label="Copy URL"
-                copiedLabel="Copied URL"
-                what="OpenAPI URL"
-                className="btn btn-outline btn-sm shrink-0"
-              />
+              <div className="mt-5 flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel/50 p-2 pl-4">
+                <code className="mono min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-[11px] text-[var(--ink)]">
+                  {OPENAPI_URL}
+                </code>
+                <CopyButton
+                  value={OPENAPI_URL}
+                  label="Copy URL"
+                  copiedLabel="Copied URL"
+                  what="OpenAPI URL"
+                  className="btn btn-outline btn-sm shrink-0"
+                />
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2.5">
+                <a
+                  href="/api/v1/openapi.json"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-signal btn-sm"
+                >
+                  Open OpenAPI spec
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href="/api/v1/openapi.json"
+                  download="contestradar-openapi.json"
+                  className="btn btn-outline btn-sm"
+                >
+                  Download JSON
+                </a>
+              </div>
+              <p className="mt-4 text-[11px] leading-relaxed text-muted">
+                Responses are cached. Use a clear User-Agent and link back to ContestRadar
+                when you display the data.
+              </p>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <a
-                href="/api/v1/openapi.json"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-signal btn-sm"
-              >
-                Open OpenAPI spec
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-              <a href="/api/v1/openapi.json" download="contestradar-openapi.json" className="btn btn-outline btn-sm">
-                Download JSON
-              </a>
+            <div className="min-w-0 border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+              <h2 className="display text-2xl sm:text-3xl">Versioning</h2>
+              <ul className="mt-4 space-y-3 text-xs leading-relaxed text-muted">
+                <li>
+                  <span className="font-semibold text-[var(--ink)]">Stable v1:</span>{" "}
+                  <code className="mono text-[11px] text-[var(--ink)]">/api/v1</code> only
+                  receives additive, backwards-compatible changes.
+                </li>
+                <li>
+                  <span className="font-semibold text-[var(--ink)]">Breaking changes:</span>{" "}
+                  shipped under a new major path (such as{" "}
+                  <code className="mono text-[11px] text-[var(--ink)]">/api/v2</code>) with
+                  at least six months of overlap and advance notice here.
+                </li>
+                <li>
+                  <span className="font-semibold text-[var(--ink)]">Legacy routes:</span>{" "}
+                  unversioned endpoints stay supported; new integrations should use{" "}
+                  <code className="mono text-[11px] text-[var(--ink)]">/api/v1</code>.
+                </li>
+              </ul>
+              <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-line pt-5">
+                <Link href="/contests" className="btn btn-outline btn-sm">
+                  Browse contests
+                </Link>
+                <Link href="/alerts" className="btn btn-ghost btn-sm">
+                  Set up alerts
+                </Link>
+              </div>
             </div>
-          </article>
-
-          <article className="panel min-w-0 p-5 sm:p-6">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Versioning and deprecation policy
-            </h2>
-            <ul className="mt-3 space-y-3 text-xs leading-relaxed text-muted">
-              <li>
-                <span className="font-medium text-ink">Stable v1:</span>{" "}
-                <code className="mono">/api/v1</code> only receives additive,
-                backwards-compatible changes.
-              </li>
-              <li>
-                <span className="font-medium text-ink">Breaking changes:</span> shipped
-                under a new major path (such as <code className="mono">/api/v2</code>)
-                with at least six months of overlap and advance notice in these docs.
-              </li>
-              <li>
-                <span className="font-medium text-ink">Legacy routes:</span> unversioned
-                endpoints stay supported for existing clients, but new integrations
-                should use <code className="mono">/api/v1</code>.
-              </li>
-            </ul>
-          </article>
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

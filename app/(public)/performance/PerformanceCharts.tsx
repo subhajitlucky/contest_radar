@@ -38,15 +38,18 @@ export function RatingProgressChart({
   if (series.length === 0 || totalPoints === 0) {
     return (
       <section
-        className="panel min-w-0 p-5"
+        className="panel min-w-0 p-5 sm:p-6"
         aria-labelledby="rating-progress-heading"
       >
-        <h2 id="rating-progress-heading" className="text-sm font-semibold">
+        <h2
+          id="rating-progress-heading"
+          className="text-base font-semibold tracking-tight"
+        >
           Rating progress
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted">
-          No rating history yet. Sync a Codeforces, AtCoder, or LeetCode handle
-          with rated contests to plot your rating curve.
+        <p className="mt-1.5 text-xs leading-relaxed text-muted">
+          No rating history yet. Sync a handle with rated contests to plot your
+          rating curve.
         </p>
       </section>
     );
@@ -77,17 +80,19 @@ export function RatingProgressChart({
 
   return (
     <section
-      className="panel min-w-0 p-5"
+      className="panel min-w-0 p-5 sm:p-6"
       aria-labelledby="rating-progress-heading"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="rating-progress-heading" className="text-sm font-semibold">
+          <h2
+            id="rating-progress-heading"
+            className="text-base font-semibold tracking-tight"
+          >
             Rating progress
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Each platform scaled to its own range (0–100%) across the shared
-            contest timeline.
+            Normalized 0–100% across the shared contest timeline.
           </p>
         </div>
         <button
@@ -122,7 +127,12 @@ export function RatingProgressChart({
                   strokeWidth={1}
                   strokeDasharray={tick === 0 ? undefined : "2 4"}
                 />
-                <text x={PAD_LEFT - 6} y={y + 3} textAnchor="end" style={svgStyleText()}>
+                <text
+                  x={PAD_LEFT - 6}
+                  y={y + 3}
+                  textAnchor="end"
+                  style={svgStyleText()}
+                >
                   {tick}%
                 </text>
               </g>
@@ -195,7 +205,10 @@ export function RatingProgressChart({
           </p>
         )}
 
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2" aria-label="Chart legend">
+        <ul
+          className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3"
+          aria-label="Chart legend"
+        >
           {series.map((item) => {
             const meta = PERFORMANCE_PLATFORM_META[item.platform];
             const last = item.points[item.points.length - 1];
@@ -205,7 +218,7 @@ export function RatingProgressChart({
                 className="flex min-w-0 items-center gap-2 text-xs"
               >
                 <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-full"
                   style={{ background: item.color }}
                   aria-hidden="true"
                 />
@@ -213,7 +226,7 @@ export function RatingProgressChart({
                 <span className="mono truncate text-[10px] text-muted">
                   {item.handle}
                 </span>
-                <span className="mono text-[10px] text-muted">
+                <span className="mono tabular-nums text-[10px] text-foreground">
                   {last.rating}
                 </span>
               </li>
@@ -225,27 +238,27 @@ export function RatingProgressChart({
       {showTable && (
         <div
           id="rating-progress-table"
-          className="mt-4 overflow-x-auto rounded-lg border border-line"
+          className="mt-4 overflow-x-auto rounded-xl border border-line"
         >
           <table className="w-full min-w-[420px] text-left text-xs">
             <caption className="sr-only">
               Rating history data for selected platforms
             </caption>
-            <thead className="border-b border-line bg-panel-2/60">
-              <tr className="mono text-[10px] uppercase tracking-wider text-muted">
-                <th scope="col" className="px-3 py-2 font-medium">
+            <thead className="border-b border-line">
+              <tr className="text-[11px] text-muted">
+                <th scope="col" className="px-3 py-2.5 font-medium">
                   Platform
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">
+                <th scope="col" className="px-3 py-2.5 font-medium">
                   Contest
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">
+                <th scope="col" className="px-3 py-2.5 font-medium">
                   Date
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">
                   Rating
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">
                   Delta
                 </th>
               </tr>
@@ -254,15 +267,17 @@ export function RatingProgressChart({
               {series.flatMap((item) =>
                 item.points.map((point, index) => (
                   <tr key={`${item.platform}-row-${point.timestamp}-${index}`}>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    <td className="whitespace-nowrap px-3 py-2.5">
                       {PERFORMANCE_PLATFORM_META[item.platform].label}
                     </td>
-                    <td className="px-3 py-2">{point.contestName}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-muted">
+                    <td className="px-3 py-2.5">{point.contestName}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-muted">
                       {formatProfileDate(point.date)}
                     </td>
-                    <td className="mono px-3 py-2 text-right">{point.rating}</td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="mono px-3 py-2.5 text-right tabular-nums">
+                      {point.rating}
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
                       <DeltaValue delta={point.delta} />
                     </td>
                   </tr>
@@ -303,12 +318,15 @@ export function ContestActivityChart({
 
   return (
     <section
-      className="panel min-w-0 p-5"
+      className="panel min-w-0 p-5 sm:p-6"
       aria-labelledby="contest-activity-heading"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="contest-activity-heading" className="text-sm font-semibold">
+          <h2
+            id="contest-activity-heading"
+            className="text-base font-semibold tracking-tight"
+          >
             Contest activity
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -316,41 +334,42 @@ export function ContestActivityChart({
             {insights.activity.last365Days} in the last 365 days
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
-          <div
-            className="flex items-center gap-1"
-            role="group"
-            aria-label="Activity chart range"
+        <div
+          className="inline-flex shrink-0 items-center rounded-full border border-line p-0.5"
+          role="group"
+          aria-label="Activity chart range"
+        >
+          <button
+            type="button"
+            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+              range === "12m"
+                ? "bg-foreground text-background"
+                : "text-muted hover:text-foreground"
+            }`}
+            aria-pressed={range === "12m"}
+            onClick={() => setRange("12m")}
           >
-            <button
-              type="button"
-              className={`btn btn-sm ${
-                range === "12m" ? "btn-signal" : "btn-outline"
-              }`}
-              aria-pressed={range === "12m"}
-              onClick={() => setRange("12m")}
-            >
-              12 months
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${
-                range === "90d" ? "btn-signal" : "btn-outline"
-              }`}
-              aria-pressed={range === "90d"}
-              onClick={() => setRange("90d")}
-            >
-              90 days
-            </button>
-          </div>
+            12 months
+          </button>
+          <button
+            type="button"
+            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+              range === "90d"
+                ? "bg-foreground text-background"
+                : "text-muted hover:text-foreground"
+            }`}
+            aria-pressed={range === "90d"}
+            onClick={() => setRange("90d")}
+          >
+            90 days
+          </button>
         </div>
       </div>
 
       <div className="mt-4 min-w-0">
         {insights.activity.last365Days === 0 && (
           <p className="mb-2 text-[11px] text-muted">
-            No dated contests in the last year yet. Bars will fill as contest
-            history syncs.
+            No dated contests in the last year yet.
           </p>
         )}
         <svg
@@ -422,7 +441,10 @@ export function ContestActivityChart({
         </svg>
       </div>
 
-      <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <p className="text-[11px] text-muted">
+          {totalInRange} {totalInRange === 1 ? "contest" : "contests"} shown
+        </p>
         <button
           type="button"
           className="btn btn-ghost btn-sm"
@@ -437,18 +459,18 @@ export function ContestActivityChart({
       {showTable && (
         <div
           id="contest-activity-table"
-          className="mt-2 overflow-x-auto rounded-lg border border-line"
+          className="mt-3 overflow-x-auto rounded-xl border border-line"
         >
           <table className="w-full min-w-[240px] text-left text-xs">
             <caption className="sr-only">
               Contest counts for the selected activity range
             </caption>
-            <thead className="border-b border-line bg-panel-2/60">
-              <tr className="mono text-[10px] uppercase tracking-wider text-muted">
-                <th scope="col" className="px-3 py-2 font-medium">
+            <thead className="border-b border-line">
+              <tr className="text-[11px] text-muted">
+                <th scope="col" className="px-3 py-2.5 font-medium">
                   Period
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">
                   Contests
                 </th>
               </tr>
@@ -456,8 +478,10 @@ export function ContestActivityChart({
             <tbody className="divide-y divide-line">
               {buckets.map((bucket) => (
                 <tr key={`row-${range}-${bucket.key}`}>
-                  <td className="px-3 py-2">{bucket.label}</td>
-                  <td className="mono px-3 py-2 text-right">{bucket.count}</td>
+                  <td className="px-3 py-2.5">{bucket.label}</td>
+                  <td className="mono px-3 py-2.5 text-right tabular-nums">
+                    {bucket.count}
+                  </td>
                 </tr>
               ))}
             </tbody>

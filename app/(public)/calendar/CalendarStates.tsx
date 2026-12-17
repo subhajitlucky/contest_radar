@@ -18,10 +18,12 @@ export function LoadingPanel() {
       aria-live="polite"
       aria-busy="true"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight">Agenda preview</h2>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+          <h2 className="display text-xl font-bold leading-none tracking-[-0.045em]">
+            Agenda preview
+          </h2>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
             Loading the latest schedule…
           </p>
         </div>
@@ -34,7 +36,7 @@ export function LoadingPanel() {
             className="flex gap-3 px-4 py-4 sm:px-5"
             aria-hidden="true"
           >
-            <div className="h-5 w-5 shrink-0 animate-pulse rounded border border-line bg-panel-2" />
+            <div className="h-5 w-5 shrink-0 animate-pulse rounded-full border border-line bg-panel-2" />
             <div className="min-w-0 flex-1 space-y-2.5">
               <div className="h-2.5 w-32 max-w-[50%] animate-pulse rounded bg-panel-2" />
               <div className="h-3.5 w-2/3 animate-pulse rounded bg-panel-2" />
@@ -59,10 +61,10 @@ export function ErrorPanel({
       className="panel flex flex-col items-center gap-3 px-6 py-14 text-center"
       role="alert"
     >
-      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-400">
         <AlertTriangle className="h-5 w-5" aria-hidden="true" />
       </span>
-      <h2 className="display text-2xl font-semibold tracking-tight">
+      <h2 className="display text-2xl font-bold tracking-[-0.045em]">
         Couldn&apos;t load the schedule.
       </h2>
       <p className="max-w-md text-sm leading-relaxed text-muted">
@@ -87,7 +89,7 @@ export function NoContestsPanel({ onRetry }: { onRetry: () => void }) {
       <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-panel-2 text-muted">
         <CalendarDays className="h-5 w-5" aria-hidden="true" />
       </span>
-      <h2 className="display text-2xl font-semibold tracking-tight">
+      <h2 className="display text-2xl font-bold tracking-[-0.045em]">
         No upcoming rounds right now.
       </h2>
       <p className="max-w-md text-sm leading-relaxed text-muted">
@@ -168,7 +170,9 @@ export function EmptyView({
       <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-panel-2 text-muted">
         <CalendarX2 className="h-5 w-5" aria-hidden="true" />
       </span>
-      <h2 className="display text-2xl font-semibold tracking-tight">{title}</h2>
+      <h2 className="display text-2xl font-bold tracking-[-0.045em]">
+        {title}
+      </h2>
       <p className="max-w-md text-sm leading-relaxed text-muted">{body}</p>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
         <button

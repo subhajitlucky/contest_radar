@@ -12,7 +12,6 @@ import {
   Copy,
   KeyRound,
   LoaderCircle,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import {
@@ -134,14 +133,15 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
     if (!aiResult) return;
     const ok = await copyTextToClipboard(aiResult);
     setCopied(ok);
-    setAnnouncement(ok ? "AI coaching copied to clipboard." : "Could not copy AI coaching automatically.");
+    setAnnouncement(
+      ok
+        ? "AI coaching copied to clipboard."
+        : "Could not copy AI coaching automatically.",
+    );
   };
 
   return (
-    <section
-      aria-labelledby="ai-coach-heading"
-      className="pm-no-print min-w-0"
-    >
+    <section aria-labelledby="ai-coach-heading" className="pm-no-print min-w-0">
       <div className="panel p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -151,44 +151,34 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
             </p>
             <h3
               id="ai-coach-heading"
-              className="mt-1.5 text-lg font-semibold tracking-tight sm:text-xl"
+              className="display mt-1.5 text-2xl font-bold tracking-[-0.04em]"
             >
               AI Coach
             </h3>
           </div>
-          <span
-            className={`chip shrink-0 ${
-              settings
-                ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
-                : ""
-            }`}
-          >
-            {settings ? "Key saved for this session" : "Local report works without AI"}
-          </span>
+          {settings ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Key saved for this session
+            </span>
+          ) : (
+            <span className="text-xs text-muted">
+              Optional — local report works without AI
+            </span>
+          )}
         </div>
 
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">
-          The deterministic report above always works for free. Optionally connect your own
-          OpenAI-compatible provider for an extra coaching pass grounded in this report. Your
-          API key is stored only in this browser tab&apos;s sessionStorage — never in
-          localStorage or ContestRadar&apos;s database — and is sent only to the provider you
-          choose in the Authorization header. Requests go directly from your browser to that
-          provider, and AI results are not saved server-side.
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">
+          Optional extra pass grounded in this report. Your key stays in this
+          tab&apos;s sessionStorage and goes only to the provider you choose.
         </p>
 
-        <div className="mt-4 flex items-start gap-2 rounded-lg border border-line bg-panel-2/50 px-3 py-2.5 text-xs leading-relaxed text-muted">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
-          <p>
-            Bring-your-own-key: no key is ever sent to ContestRadar. Because the browser calls
-            your provider directly, that provider must allow browser (CORS) requests. Nothing is
-            generated automatically — you choose when to click Generate.
-          </p>
-        </div>
-
         {settings ? (
-          <div className="mt-4 rounded-lg border border-line bg-panel-2/40 p-4">
-            <p className="eyebrow">Saved for this browser session</p>
-            <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="text-xs font-semibold text-foreground">
+              Saved for this browser session
+            </p>
+            <dl className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
               <div className="min-w-0">
                 <dt className="text-muted">Model</dt>
                 <dd className="break-all font-medium">{settings.model}</dd>
@@ -199,7 +189,7 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
               </div>
             </dl>
             <p className="mt-2 text-[11px] leading-relaxed text-muted">
-              API key saved in this tab&apos;s sessionStorage only and hidden from view.
+              API key stored in this tab&apos;s sessionStorage only.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
@@ -210,7 +200,10 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
                 aria-busy={aiLoading}
               >
                 {aiLoading ? (
-                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <LoaderCircle
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
@@ -225,7 +218,7 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
               </button>
               {aiLoading && (
                 <span className="text-[11px] text-muted" role="status">
-                  Contacting your provider directly from this browser…
+                  Contacting your provider…
                 </span>
               )}
             </div>
@@ -234,12 +227,15 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
           <form
             onSubmit={handleSave}
             noValidate
-            className="mt-4 space-y-3"
+            className="mt-4 space-y-3 border-t border-line pt-4"
             aria-label="AI provider settings"
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="min-w-0">
-                <label htmlFor="ai-coach-base-url" className="eyebrow">
+                <label
+                  htmlFor="ai-coach-base-url"
+                  className="text-xs font-medium text-muted"
+                >
                   Base URL
                 </label>
                 <input
@@ -250,7 +246,10 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
                   onChange={(event) => {
                     setBaseUrl(event.target.value);
                     if (fieldErrors.baseUrl) {
-                      setFieldErrors((previous) => ({ ...previous, baseUrl: undefined }));
+                      setFieldErrors((previous) => ({
+                        ...previous,
+                        baseUrl: undefined,
+                      }));
                     }
                   }}
                   className="field mt-1.5 font-mono text-xs"
@@ -266,9 +265,11 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
                       : "ai-coach-base-url-hint"
                   }
                 />
-                <p id="ai-coach-base-url-hint" className="mt-1 text-[11px] leading-relaxed text-muted">
-                  https://… with no trailing slash. http:// is allowed only for localhost or
-                  127.0.0.1.
+                <p
+                  id="ai-coach-base-url-hint"
+                  className="mt-1 text-[11px] leading-relaxed text-muted"
+                >
+                  https://… · http:// only for localhost.
                 </p>
                 {fieldErrors.baseUrl && (
                   <p
@@ -282,7 +283,10 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
               </div>
 
               <div className="min-w-0">
-                <label htmlFor="ai-coach-model" className="eyebrow">
+                <label
+                  htmlFor="ai-coach-model"
+                  className="text-xs font-medium text-muted"
+                >
                   Model
                 </label>
                 <input
@@ -293,7 +297,10 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
                   onChange={(event) => {
                     setModel(event.target.value);
                     if (fieldErrors.model) {
-                      setFieldErrors((previous) => ({ ...previous, model: undefined }));
+                      setFieldErrors((previous) => ({
+                        ...previous,
+                        model: undefined,
+                      }));
                     }
                   }}
                   className="field mt-1.5 font-mono text-xs"
@@ -320,7 +327,10 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
             </div>
 
             <div className="min-w-0">
-              <label htmlFor="ai-coach-api-key" className="eyebrow">
+              <label
+                htmlFor="ai-coach-api-key"
+                className="text-xs font-medium text-muted"
+              >
                 API key
               </label>
               <input
@@ -331,7 +341,10 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
                 onChange={(event) => {
                   setApiKey(event.target.value);
                   if (fieldErrors.apiKey) {
-                    setFieldErrors((previous) => ({ ...previous, apiKey: undefined }));
+                    setFieldErrors((previous) => ({
+                      ...previous,
+                      apiKey: undefined,
+                    }));
                   }
                 }}
                 className="field mt-1.5 font-mono text-xs"
@@ -347,9 +360,11 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
                     : "ai-coach-api-key-hint"
                 }
               />
-              <p id="ai-coach-api-key-hint" className="mt-1 text-[11px] leading-relaxed text-muted">
-                Kept in sessionStorage for this tab only and sent only in the Authorization
-                header to the provider base URL above.
+              <p
+                id="ai-coach-api-key-hint"
+                className="mt-1 text-[11px] leading-relaxed text-muted"
+              >
+                Stored in this tab&apos;s sessionStorage only.
               </p>
               {fieldErrors.apiKey && (
                 <p
@@ -392,14 +407,14 @@ export default function AiCoachCard({ selection }: { selection: PostmortemSelect
         {aiError && (
           <p
             role="alert"
-            className="mt-4 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-hot"
+            className="mt-4 border-l-2 border-hot pl-3 text-xs leading-relaxed text-hot"
           >
             {aiError}
           </p>
         )}
 
         {aiResult && (
-          <div className="mt-4 rounded-lg border border-line bg-panel-2/40 p-4">
+          <div className="mt-4 border-t border-line pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="eyebrow flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 text-signal" aria-hidden="true" />

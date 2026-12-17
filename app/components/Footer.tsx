@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Bell } from "lucide-react";
-import { PLATFORM_META, type PlatformKey } from "@/lib/contestService";
+import { ArrowUpRight } from "lucide-react";
 import TimezoneSelect from "./TimezoneSelect";
 
 const GITHUB_URL = "https://github.com/subhajitlucky/contest_radar";
@@ -13,7 +12,7 @@ type FooterLink = {
   external?: boolean;
 };
 
-const PRODUCT: FooterLink[] = [
+const EXPLORE: FooterLink[] = [
   { href: "/contests", label: "Contests" },
   { href: "/companion", label: "Contest Day Companion" },
   { href: "/copilot", label: "Copilot" },
@@ -22,11 +21,14 @@ const PRODUCT: FooterLink[] = [
   { href: "/performance", label: "Performance Tracker" },
   { href: "/community", label: "Community Contests" },
   { href: "/watch", label: "Watch Rooms" },
+];
+
+const COMPETE: FooterLink[] = [
   { href: "/practice", label: "Practice" },
-  { href: "/alerts", label: "Alerts" },
-  { href: "/leaderboard", label: "Leaderboard" },
   { href: "/virtual", label: "Virtual" },
+  { href: "/leaderboard", label: "Leaderboard" },
   { href: "/teams", label: "Teams" },
+  { href: "/alerts", label: "Alerts" },
 ];
 
 const PROJECT: FooterLink[] = [
@@ -43,91 +45,46 @@ export default function Footer({ mobileNav = true }: { mobileNav?: boolean }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="app-footer mt-12 border-t border-line">
-      <div className={`shell py-12 ${mobileNav ? "pb-24 lg:pb-12" : "pb-12"}`}>
-        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_0.8fr_0.95fr_0.9fr] lg:gap-x-10">
-          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+    <footer className="app-footer mt-20 border-t border-line">
+      <div className={`cr-container py-12 ${mobileNav ? "pb-28 lg:pb-12" : ""}`}>
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
+          <div className="max-w-xs">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5"
+              className="inline-flex items-center gap-2.5 rounded-full focus-ring"
               aria-label="ContestRadar home"
             >
-              <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center border border-ink"
-                aria-hidden="true"
-              >
-                <span className="h-1.5 w-1.5 bg-signal" />
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-ink/15 bg-panel">
+                <span className="absolute inset-[6px] rounded-full border border-ink/20" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_12px_var(--signal)]" />
               </span>
-              <span className="text-base font-semibold tracking-tight">
+              <span className="display text-[19px] font-bold leading-none tracking-[-0.05em]">
                 ContestRadar
               </span>
             </Link>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-              A free, multi-platform contest schedule for competitive programmers. No
-              paywalls, no sponsored rankings, no noise.
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              Five platforms. One live schedule. Free forever — no paywalls, no
+              sponsored rankings, no noise.
             </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Link
-                href="/status"
-                className="chip gap-1.5 transition-colors hover:border-ink/30 hover:text-ink"
-                aria-label="View live system status"
-              >
-                <span className="status-live">Live status</span>
-              </Link>
-              <Link
-                href="/alerts"
-                className="chip gap-1.5 transition-colors hover:border-ink/30 hover:text-ink"
-              >
-                <Bell className="h-3 w-3 text-signal" aria-hidden="true" />
-                Free alerts
-              </Link>
-            </div>
-
-            <p className="mono mt-4 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted">
+            <p className="mt-5 inline-flex items-center gap-2 text-xs font-medium text-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
               Free forever · {year}
             </p>
           </div>
 
-          <FooterColumn title="Product" links={PRODUCT} />
-          <FooterColumn title="Project" links={PROJECT} />
-
-          <nav aria-labelledby="footer-platforms" className="min-w-0">
-            <h2
-              id="footer-platforms"
-              className="mono text-[11px] uppercase tracking-[0.14em] text-muted"
-            >
-              Platforms
-            </h2>
-            <ul className="mt-3 space-y-2.5">
-              {(Object.keys(PLATFORM_META) as PlatformKey[]).map((key) => (
-                <li key={key}>
-                  <Link
-                    href={`/contests?platform=${key}`}
-                    className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-ink"
-                  >
-                    <span
-                      className="platform-dot shrink-0"
-                      data-platform={key}
-                      aria-hidden="true"
-                    />
-                    {PLATFORM_META[key].name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-9 sm:grid-cols-3 lg:max-w-3xl">
+            <FooterColumn title="Explore" links={EXPLORE} />
+            <FooterColumn title="Compete" links={COMPETE} />
+            <FooterColumn title="Project" links={PROJECT} />
+          </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-line pt-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>Data from official and normalized platform APIs.</p>
+        <div className="mt-11 flex flex-col gap-4 border-t border-line pt-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>Data normalized from official platform APIs.</p>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="mono text-[10px] uppercase tracking-[0.14em]">Time zone</span>
+            <span className="text-[11px] font-medium">Time zone</span>
             <TimezoneSelect />
-            <span className="mono text-[10px] uppercase tracking-[0.14em]">
-              Signal over noise
-            </span>
+            <span className="hidden text-[11px] font-medium sm:inline">Signal over noise</span>
           </div>
         </div>
       </div>
@@ -136,17 +93,12 @@ export default function Footer({ mobileNav = true }: { mobileNav?: boolean }) {
 }
 
 function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
-  const headingId = `footer-${title.toLowerCase()}`;
-
   return (
-    <nav aria-labelledby={headingId} className="min-w-0">
-      <h2
-        id={headingId}
-        className="mono text-[11px] uppercase tracking-[0.14em] text-muted"
-      >
+    <nav aria-label={title} className="min-w-0">
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
         {title}
       </h2>
-      <ul className="mt-3 space-y-2.5">
+      <ul className="mt-3.5 space-y-0.5">
         {links.map((link) => (
           <li key={link.href}>
             {link.external ? (
@@ -154,19 +106,16 @@ function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) 
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-ink"
+                className="inline-flex min-h-[30px] items-center gap-1 text-sm text-muted transition-colors hover:text-ink focus-ring"
               >
                 {link.label}
-                <ArrowUpRight
-                  className="h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
-                  aria-hidden="true"
-                />
+                <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
                 <span className="sr-only"> (opens in new tab)</span>
               </a>
             ) : (
               <Link
                 href={link.href}
-                className="text-sm text-muted transition-colors hover:text-ink"
+                className="inline-flex min-h-[30px] items-center text-sm text-muted transition-colors hover:text-ink focus-ring"
               >
                 {link.label}
               </Link>

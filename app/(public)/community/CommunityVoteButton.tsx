@@ -112,7 +112,7 @@ export default function CommunityVoteButton({
             <ArrowUp className="h-4 w-4" aria-hidden="true" />
           )}
           {voted ? "Upvoted" : "Upvote"}
-          <span className="mono text-xs font-semibold">{count}</span>
+          <span className="mono text-xs font-semibold opacity-80">{count}</span>
         </button>
         {error && (
           <p role="alert" className="text-xs leading-relaxed text-hot">
@@ -124,11 +124,11 @@ export default function CommunityVoteButton({
   }
 
   const buttonTone = voted
-    ? "border-signal/60 bg-signal/10 text-signal"
-    : "border-line bg-panel-2 text-muted hover:border-ink/25 hover:text-ink";
+    ? "border-signal/60 bg-signal/15 text-signal shadow-[0_0_28px_-12px_var(--signal)]"
+    : "border-line bg-panel/70 text-muted hover:border-[color-mix(in_srgb,var(--ink)_24%,var(--line))] hover:bg-panel-2 hover:text-[var(--ink)]";
 
   return (
-    <div className="flex shrink-0 flex-col items-center gap-1">
+    <div className="flex shrink-0 flex-col items-center gap-1.5">
       <button
         type="button"
         onClick={() => void toggleVote()}
@@ -137,7 +137,7 @@ export default function CommunityVoteButton({
         aria-busy={pending}
         aria-label={`${voted ? "Remove upvote from" : "Upvote"} ${contestTitle}`}
         title={voted ? "Remove your upvote" : "Upvote this contest"}
-        className={`flex h-14 w-14 min-w-14 flex-col items-center justify-center gap-0.5 rounded-xl border transition-colors disabled:cursor-wait disabled:opacity-70 ${buttonTone}`}
+        className={`flex h-14 w-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-2xl border backdrop-blur transition-colors disabled:cursor-wait disabled:opacity-70 sm:w-14 ${buttonTone}`}
       >
         {pending ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -146,9 +146,7 @@ export default function CommunityVoteButton({
         )}
         <span className="mono text-xs font-semibold leading-none">{count}</span>
       </button>
-      <span className="mono text-[9px] uppercase tracking-[0.1em] text-muted">
-        Votes
-      </span>
+      <span className="text-[10px] font-medium text-muted">Votes</span>
       {error && (
         <span role="alert" className="sr-only">
           {error}

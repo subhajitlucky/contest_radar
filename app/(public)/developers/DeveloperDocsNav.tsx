@@ -6,6 +6,7 @@ const SECTIONS = [
   { id: "quickstart", label: "Quickstart" },
   { id: "endpoints", label: "Endpoints" },
   { id: "api-keys", label: "API keys" },
+  { id: "webhooks", label: "Webhooks" },
   { id: "openapi", label: "OpenAPI" },
 ];
 
@@ -37,9 +38,9 @@ export default function DeveloperDocsNav() {
   return (
     <nav
       aria-label="Developer documentation sections"
-      className="sticky top-[7.3rem] z-30 border-b border-line bg-background/90 backdrop-blur sm:top-16"
+      className="sticky top-[7.3rem] z-30 border-b border-line bg-[var(--cr-header)] backdrop-blur-xl sm:top-16"
     >
-      <div className="px-4 sm:px-6 lg:px-8">
+      <div className="cr-container">
         <ul className="flex items-center gap-1 overflow-x-auto py-2">
           {SECTIONS.map((section) => {
             const isActive = active === section.id;
@@ -49,10 +50,10 @@ export default function DeveloperDocsNav() {
                   href={`#${section.id}`}
                   aria-current={isActive ? "location" : undefined}
                   onClick={() => setActive(section.id)}
-                  className={`inline-flex h-9 items-center rounded-md px-3 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`inline-flex h-9 items-center rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                     isActive
-                      ? "bg-panel-2 text-ink"
-                      : "text-muted hover:bg-panel-2 hover:text-ink"
+                      ? "bg-[var(--ink)] text-[var(--bg)]"
+                      : "text-muted hover:bg-panel-2 hover:text-[var(--ink)]"
                   }`}
                 >
                   {section.label}

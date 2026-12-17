@@ -26,61 +26,67 @@ export default function ContestCard({
   return (
     <article
       data-platform={contest.platformKey}
-      className={`panel panel-hover group relative flex h-full flex-col overflow-hidden p-5 ${className}`}
+      className={`panel panel-hover group relative flex h-full flex-col overflow-hidden p-5 sm:p-6 ${className}`}
     >
       <span className="platform-bar absolute inset-x-0 top-0" aria-hidden="true" />
 
       <div className="flex items-start justify-between gap-3">
-        <span className="flex items-center gap-2">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted">
           <span className="platform-dot" aria-hidden="true" />
-          <span className="mono text-[11px] uppercase leading-[1.35] tracking-[0.12em] text-muted">
-            {contest.platform}
-          </span>
+          {contest.platform}
         </span>
-        <div className="flex items-center gap-2">
+        <span className="flex items-center gap-2 text-xs text-muted">
           {status === "live" && (
-            <span className="status-live mono text-[11px] uppercase leading-none tracking-[0.08em]">
+            <span className="status-live text-[11px] font-semibold uppercase tracking-[0.1em]">
               LIVE
             </span>
           )}
-          <span className="chip">{contest.type}</span>
-        </div>
+          <span className="truncate">{contest.type}</span>
+        </span>
       </div>
 
-      <h3 className="display mt-4 text-[1.35rem] font-bold leading-[1.05] tracking-tight transition-colors group-hover:text-signal">
+      <h3
+        className="display mt-4 text-[1.42rem] font-bold text-foreground transition-colors duration-200 group-hover:text-signal"
+        style={{ lineHeight: 1.08, letterSpacing: "-0.035em" }}
+      >
         {contest.name}
       </h3>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs leading-[1.5] text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-          {formatDate(contest.startTime, timeZone)} · {formatTime(contest.startTime, timeZone)}
-        </span>
-        <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
-        <span>{formatDuration(contest.duration)}</span>
-        {contest.difficulty && contest.difficulty !== "Unknown" && (
-          <>
-            <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
-            <span
-              title="Estimated from the contest name; not official"
-              aria-label={`Estimated level: ${contest.difficulty}. Inferred from the contest name, not official.`}
-            >
-              Est. level: {contest.difficulty}
-            </span>
-          </>
-        )}
+      <div className="mt-3 space-y-1 text-xs leading-relaxed text-muted">
+        <p className="flex items-center gap-1.5">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            {formatDate(contest.startTime, timeZone)} · {formatTime(contest.startTime, timeZone)}
+          </span>
+        </p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-5">
+          <span>{formatDuration(contest.duration)}</span>
+          {contest.difficulty && contest.difficulty !== "Unknown" && (
+            <>
+              <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
+              <span
+                title="Estimated from the contest name; not official"
+                aria-label={`Estimated level: ${contest.difficulty}. Inferred from the contest name, not official.`}
+              >
+                Est. level: {contest.difficulty}
+              </span>
+            </>
+          )}
+        </p>
       </div>
 
       <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-6">
         <div>
-          <p className="eyebrow">{status === "live" ? "Ends in" : "Starts in"}</p>
+          <p className="text-[11px] font-medium text-muted">
+            {status === "live" ? "Ends in" : "Starts in"}
+          </p>
           <Countdown
             startTime={status === "live" ? contest.endTime : contest.startTime}
-            className="mono mt-1 block text-xl font-semibold tabular-nums tracking-tight text-signal"
+            className="mono mt-1 block text-xl font-semibold tabular-nums tracking-[-0.03em] text-signal"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <FavoriteButton contestKey={contestKey(contest)} />
           <a
             href={getGoogleCalendarUrl(contest)}

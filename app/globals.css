@@ -422,3 +422,512 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   ContestRadar — broadcast race-control design layer
+   Obsidian glass, vermilion signal, Space Grotesk display, living radar.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/fonts/space-grotesk.woff2") format("woff2");
+}
+
+:root,
+[data-theme="dark"] {
+  --bg: #060607;
+  --bg-2: #0a0a0c;
+  --panel: #101012;
+  --panel-2: #17171a;
+  --ink: #f5f2ea;
+  --muted: #9d9a92;
+  --line: rgba(245, 242, 234, 0.1);
+  --signal: #ff4d1a;
+  --signal-ink: #140602;
+  --hot: #ff4d1a;
+  --cyan: #9bcbe8;
+  --grid: rgba(255, 255, 255, 0.035);
+  --cr-surface: rgba(17, 17, 19, 0.76);
+  --cr-glow: rgba(255, 77, 26, 0.16);
+  --cr-header: rgba(6, 6, 7, 0.72);
+}
+
+[data-theme="light"] {
+  --bg: #f4f1ea;
+  --bg-2: #ece8df;
+  --panel: #fbf9f4;
+  --panel-2: #f0ece3;
+  --ink: #121211;
+  --muted: #67655e;
+  --line: #dad5cb;
+  --signal: #c93d0e;
+  --signal-ink: #fff8f2;
+  --hot: #c93d0e;
+  --cyan: #0f6f8f;
+  --grid: rgba(18, 18, 17, 0.045);
+  --cr-surface: rgba(251, 249, 244, 0.78);
+  --cr-glow: rgba(201, 61, 14, 0.12);
+  --cr-header: rgba(244, 241, 234, 0.78);
+}
+
+body {
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.008em;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(75rem 40rem at 78% -14%, var(--cr-glow), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+
+.display {
+  font-family: "Space Grotesk", var(--font-instrument-sans), ui-sans-serif, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.058em;
+  line-height: 0.9;
+}
+
+.serif-accent {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: var(--signal);
+}
+
+.mono {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+.eyebrow {
+  font-family: "Instrument Sans", ui-sans-serif, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.panel {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 94%, white 6%), var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 30px 70px -50px rgba(0, 0, 0, 0.8);
+}
+
+.panel-flat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.panel-hover {
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, background-color 200ms ease;
+}
+
+.panel-hover:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ink) 24%, var(--line));
+  background: color-mix(in srgb, var(--panel) 88%, var(--ink) 4%);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.7rem;
+  padding-inline: 1.2rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.83rem;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 220ms ease, opacity 180ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-signal {
+  background: var(--signal);
+  color: var(--signal-ink);
+  box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--signal) 85%, transparent);
+}
+
+.btn-signal:hover {
+  background: color-mix(in srgb, var(--signal) 88%, white);
+}
+
+.btn-outline {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 35%, transparent);
+  color: var(--ink);
+  backdrop-filter: blur(10px);
+}
+
+.btn-outline:hover {
+  border-color: color-mix(in srgb, var(--ink) 30%, var(--line));
+  background: var(--panel-2);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  color: var(--ink);
+  background: var(--panel-2);
+}
+
+.btn-sm {
+  height: 2.25rem;
+  padding-inline: 0.9rem;
+  font-size: 0.74rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.38rem 0.72rem;
+  font-family: "Instrument Sans", ui-sans-serif, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 35%, transparent);
+}
+
+.chip-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  color: var(--ink);
+  padding: 0.72rem 0.95rem;
+  font-size: 0.86rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.field::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.field:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--signal) 70%, var(--line));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 16%, transparent);
+  background: var(--panel);
+}
+
+.cr-container {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.75rem);
+}
+
+.cr-page {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: 2.25rem clamp(1.25rem, 4vw, 2.75rem) 5rem;
+}
+
+.cr-page-hero {
+  display: grid;
+  gap: 2rem;
+  align-items: end;
+  padding-block: 2.25rem 2.5rem;
+  margin-bottom: 2.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (min-width: 1024px) {
+  .cr-page-hero {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 4rem;
+  }
+}
+
+.cr-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--signal);
+}
+
+.cr-kicker::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--signal);
+  box-shadow: 0 0 14px var(--signal);
+}
+
+.cr-title {
+  font-family: "Space Grotesk", ui-sans-serif, sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.8rem, 6.2vw, 5.3rem);
+  line-height: 0.88;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+
+.cr-title-accent {
+  color: var(--signal);
+}
+
+.cr-lede {
+  max-width: 36rem;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.2vw, 1.1rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.cr-section-title {
+  font-family: "Space Grotesk", ui-sans-serif, sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.cr-hairline {
+  height: 1px;
+  width: 100%;
+  background: var(--line);
+}
+
+.cr-surface-glass {
+  background: var(--cr-surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 36px 80px -48px rgba(0, 0, 0, 0.85);
+}
+
+.cr-link-underline {
+  background-image: linear-gradient(var(--signal), var(--signal));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition: background-size 240ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms ease;
+}
+
+.cr-link-underline:hover {
+  background-size: 100% 1.5px;
+}
+
+/* ---------- Motion & radar visual ---------- */
+
+@keyframes cr-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cr-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cr-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cr-sweep {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cr-ping {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes cr-blip {
+  0%, 100% { opacity: 0.45; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cr-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes cr-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.cr-rise { animation: cr-rise 780ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.cr-rise-1 { animation-delay: 80ms; }
+.cr-rise-2 { animation-delay: 170ms; }
+.cr-rise-3 { animation-delay: 270ms; }
+.cr-rise-4 { animation-delay: 380ms; }
+
+.cr-radar {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 600px;
+  margin-inline: auto;
+  user-select: none;
+}
+
+.cr-radar-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.cr-radar-ring--1 { width: 100%; height: 100%; border-style: dashed; opacity: 0.8; }
+.cr-radar-ring--2 { width: 76%; height: 76%; }
+.cr-radar-ring--3 { width: 52%; height: 52%; }
+.cr-radar-ring--4 { width: 28%; height: 28%; border-color: color-mix(in srgb, var(--signal) 34%, var(--line)); }
+
+.cr-radar-axis {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cr-radar-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--signal) 27%, transparent) 46deg, transparent 92deg, transparent 360deg);
+  mask-image: radial-gradient(circle, transparent 0%, black 6%, black 100%);
+  animation: cr-sweep 11s linear infinite;
+  pointer-events: none;
+}
+
+.cr-radar-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 8%;
+  height: 8%;
+  border-radius: 999px;
+  background: var(--signal);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--signal) 12%, transparent), 0 0 60px 8px color-mix(in srgb, var(--signal) 60%, transparent);
+}
+
+.cr-radar-core::after {
+  content: '';
+  position: absolute;
+  inset: -80%;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent);
+  animation: cr-ping 3.2s ease-out infinite;
+}
+
+.cr-radar-blip {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+  color: var(--platform, var(--signal));
+  box-shadow: 0 0 16px 2px currentColor;
+  animation: cr-blip 3.8s ease-in-out infinite;
+}
+
+.cr-radar-blip::after {
+  content: '';
+  position: absolute;
+  inset: -160%;
+  border-radius: inherit;
+  border: 1px solid currentColor;
+  opacity: 0.45;
+  animation: cr-ping 3.8s ease-out infinite;
+}
+
+.cr-radar-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(10px);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.cr-radar-node::before {
+  content: '';
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 999px;
+  background: var(--platform, var(--signal));
+  box-shadow: 0 0 10px var(--platform, var(--signal));
+}
+
+.cr-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cr-marquee 38s linear infinite;
+}
+
+.cr-marquee:hover .cr-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-rise,
+  .cr-radar-sweep,
+  .cr-radar-core::after,
+  .cr-radar-blip,
+  .cr-radar-blip::after,
+  .cr-marquee-track {
+    animation: none !important;
+  }
+}

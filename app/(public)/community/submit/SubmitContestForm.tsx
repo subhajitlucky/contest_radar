@@ -250,22 +250,22 @@ export default function SubmitContestForm() {
 
   if (success) {
     return (
-      <div className="panel p-6 sm:p-8" role="status" aria-live="polite">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-signal/40 bg-signal/10 text-signal">
+      <div className="panel p-6 sm:p-10" role="status" aria-live="polite">
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-signal/40 bg-signal/10 text-signal">
           <Check className="h-5 w-5" aria-hidden="true" />
         </span>
-        <p className="eyebrow mt-4">Pending moderation</p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <p className="cr-kicker mt-5">Pending moderation</p>
+        <h2 className="display mt-3 text-3xl sm:text-4xl">
           Submission received.
         </h2>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
           {success.message}
         </p>
-        <p className="mt-3 rounded-lg border border-line bg-panel-2 px-3 py-2 text-xs leading-relaxed text-muted">
+        <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
           No email is collected or sent. Check the community board after a
           moderator reviews it.
         </p>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap gap-2.5">
           <Link href="/community" className="btn btn-signal">
             View community board
           </Link>
@@ -282,14 +282,14 @@ export default function SubmitContestForm() {
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="panel p-4 sm:p-6"
+      className="panel p-5 sm:p-8"
       aria-busy={submitting}
       noValidate
     >
       {hasErrors && (
         <div
           role="alert"
-          className="mb-5 flex items-start gap-2 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2.5 text-xs leading-relaxed text-ink"
+          className="mb-6 flex items-start gap-2 rounded-xl border border-hot/40 bg-hot/10 px-3.5 py-3 text-xs leading-relaxed text-[var(--ink)]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-hot" aria-hidden="true" />
           <span>
@@ -300,16 +300,16 @@ export default function SubmitContestForm() {
       {!hasErrors && formError && (
         <div
           role="alert"
-          className="mb-5 flex items-start gap-2 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2.5 text-xs leading-relaxed text-ink"
+          className="mb-6 flex items-start gap-2 rounded-xl border border-hot/40 bg-hot/10 px-3.5 py-3 text-xs leading-relaxed text-[var(--ink)]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-hot" aria-hidden="true" />
           <span>{formError}</span>
         </div>
       )}
 
-      <div className="space-y-5">
+      <div className="space-y-6">
         <div>
-          <label htmlFor="community-title" className="eyebrow">
+          <label htmlFor="community-title" className="text-xs font-semibold text-[var(--ink)]">
             Contest title <span className="text-signal">*</span>
           </label>
           <input
@@ -318,7 +318,7 @@ export default function SubmitContestForm() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="e.g. Winter Campus Hackathon 2027"
-            className="field mt-1.5"
+            className="field mt-2"
             maxLength={140}
             aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? "community-title-error" : undefined}
@@ -329,7 +329,7 @@ export default function SubmitContestForm() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0">
-            <label htmlFor="community-organizer" className="eyebrow">
+            <label htmlFor="community-organizer" className="text-xs font-semibold text-[var(--ink)]">
               Organizer <span className="font-normal normal-case tracking-normal text-muted">(optional)</span>
             </label>
             <input
@@ -338,7 +338,7 @@ export default function SubmitContestForm() {
               value={organizer}
               onChange={(event) => setOrganizer(event.target.value)}
               placeholder="Club, college, or community"
-              className="field mt-1.5"
+              className="field mt-2"
               maxLength={100}
               aria-invalid={Boolean(errors.organizer)}
               aria-describedby={errors.organizer ? "community-organizer-error" : undefined}
@@ -347,7 +347,7 @@ export default function SubmitContestForm() {
           </div>
 
           <div className="min-w-0">
-            <label htmlFor="community-url" className="eyebrow">
+            <label htmlFor="community-url" className="text-xs font-semibold text-[var(--ink)]">
               Official link <span className="text-signal">*</span>
             </label>
             <input
@@ -356,7 +356,7 @@ export default function SubmitContestForm() {
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               placeholder="https://…"
-              className="field mt-1.5"
+              className="field mt-2"
               maxLength={500}
               autoComplete="url"
               aria-invalid={Boolean(errors.url)}
@@ -372,7 +372,7 @@ export default function SubmitContestForm() {
 
         <div>
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="community-description" className="eyebrow">
+            <label htmlFor="community-description" className="text-xs font-semibold text-[var(--ink)]">
               Description <span className="text-signal">*</span>
             </label>
             <span className="mono text-[10px] text-muted">
@@ -385,7 +385,7 @@ export default function SubmitContestForm() {
             onChange={(event) => setDescription(event.target.value)}
             rows={5}
             placeholder="What is the contest, who is it for, and what should participants expect?"
-            className="field mt-1.5 resize-y"
+            className="field mt-2 resize-y"
             maxLength={2100}
             aria-invalid={Boolean(errors.description)}
             aria-describedby={
@@ -402,15 +402,15 @@ export default function SubmitContestForm() {
         </div>
 
         <fieldset>
-          <legend className="eyebrow">Mode</legend>
+          <legend className="text-xs font-semibold text-[var(--ink)]">Mode</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {COMMUNITY_MODES.map((item) => (
               <label
                 key={item}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-signal ${
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-signal ${
                   mode === item
-                    ? "border-signal/60 bg-signal/10 text-ink"
-                    : "border-line bg-panel text-muted hover:text-ink"
+                    ? "border-signal/60 bg-signal/10 text-[var(--ink)]"
+                    : "border-line text-muted hover:border-[color-mix(in_srgb,var(--ink)_24%,var(--line))] hover:text-[var(--ink)]"
                 }`}
               >
                 <input
@@ -430,7 +430,7 @@ export default function SubmitContestForm() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0">
-            <label htmlFor="community-start" className="eyebrow">
+            <label htmlFor="community-start" className="text-xs font-semibold text-[var(--ink)]">
               Start <span className="text-signal">*</span>
             </label>
             <input
@@ -438,7 +438,7 @@ export default function SubmitContestForm() {
               type="datetime-local"
               value={startTime}
               onChange={(event) => setStartTime(event.target.value)}
-              className="field mt-1.5"
+              className="field mt-2 min-w-0"
               aria-invalid={Boolean(errors.startTime)}
               aria-describedby={
                 errors.startTime ? "community-start-error" : "community-time-hint"
@@ -449,7 +449,7 @@ export default function SubmitContestForm() {
           </div>
 
           <div className="min-w-0">
-            <label htmlFor="community-end" className="eyebrow">
+            <label htmlFor="community-end" className="text-xs font-semibold text-[var(--ink)]">
               End <span className="text-signal">*</span>
             </label>
             <input
@@ -457,7 +457,7 @@ export default function SubmitContestForm() {
               type="datetime-local"
               value={endTime}
               onChange={(event) => setEndTime(event.target.value)}
-              className="field mt-1.5"
+              className="field mt-2 min-w-0"
               aria-invalid={Boolean(errors.endTime)}
               aria-describedby={
                 errors.endTime ? "community-end-error" : "community-time-hint"
@@ -473,7 +473,7 @@ export default function SubmitContestForm() {
 
         {mode !== "online" && (
           <div>
-            <label htmlFor="community-location" className="eyebrow">
+            <label htmlFor="community-location" className="text-xs font-semibold text-[var(--ink)]">
               Location <span className="text-signal">*</span>
             </label>
             <input
@@ -482,7 +482,7 @@ export default function SubmitContestForm() {
               value={location}
               onChange={(event) => setLocation(event.target.value)}
               placeholder="Venue, city, or campus"
-              className="field mt-1.5"
+              className="field mt-2"
               maxLength={140}
               aria-invalid={Boolean(errors.location)}
               aria-describedby={errors.location ? "community-location-error" : undefined}
@@ -494,14 +494,14 @@ export default function SubmitContestForm() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0">
-            <label htmlFor="community-region" className="eyebrow">
+            <label htmlFor="community-region" className="text-xs font-semibold text-[var(--ink)]">
               Region
             </label>
             <select
               id="community-region"
               value={region}
               onChange={(event) => setRegion(event.target.value as CommunityRegion)}
-              className="field mt-1.5"
+              className="field mt-2"
               aria-invalid={Boolean(errors.region)}
               aria-describedby={errors.region ? "community-region-error" : undefined}
             >
@@ -515,7 +515,7 @@ export default function SubmitContestForm() {
           </div>
 
           <div className="min-w-0">
-            <label htmlFor="community-eligibility" className="eyebrow">
+            <label htmlFor="community-eligibility" className="text-xs font-semibold text-[var(--ink)]">
               Eligibility <span className="font-normal normal-case tracking-normal text-muted">(optional)</span>
             </label>
             <input
@@ -524,7 +524,7 @@ export default function SubmitContestForm() {
               value={eligibility}
               onChange={(event) => setEligibility(event.target.value)}
               placeholder="e.g. College students, open to all"
-              className="field mt-1.5"
+              className="field mt-2"
               maxLength={120}
               aria-invalid={Boolean(errors.eligibility)}
               aria-describedby={errors.eligibility ? "community-eligibility-error" : undefined}
@@ -534,7 +534,7 @@ export default function SubmitContestForm() {
         </div>
 
         <div>
-          <label htmlFor="community-tags" className="eyebrow">
+          <label htmlFor="community-tags" className="text-xs font-semibold text-[var(--ink)]">
             Tags <span className="font-normal normal-case tracking-normal text-muted">(up to {COMMUNITY_TAGS_MAX})</span>
           </label>
           <div className="mt-1.5 flex gap-2">
@@ -589,7 +589,7 @@ export default function SubmitContestForm() {
                     else addTag(suggestion);
                   }}
                   aria-pressed={selected}
-                  className={`chip transition-colors ${selected ? "chip-active" : "hover:text-ink"}`}
+                  className={`chip transition-colors ${selected ? "chip-active" : "hover:text-[var(--ink)]"}`}
                 >
                   {selected ? "✓ " : "+ "}
                   {suggestion}
@@ -604,7 +604,7 @@ export default function SubmitContestForm() {
                   <button
                     type="button"
                     onClick={() => removeTag(tag)}
-                    className="chip border-signal/40 bg-signal/10 text-ink"
+                    className="inline-flex items-center gap-1 rounded-full border border-signal/50 bg-signal/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-signal/20"
                     aria-label={`Remove tag ${tag}`}
                   >
                     #{tag}
@@ -619,7 +619,7 @@ export default function SubmitContestForm() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0">
-            <label htmlFor="community-prize" className="eyebrow">
+            <label htmlFor="community-prize" className="text-xs font-semibold text-[var(--ink)]">
               Prize <span className="font-normal normal-case tracking-normal text-muted">(optional)</span>
             </label>
             <input
@@ -628,7 +628,7 @@ export default function SubmitContestForm() {
               value={prize}
               onChange={(event) => setPrize(event.target.value)}
               placeholder="e.g. $2,000 pool + swag"
-              className="field mt-1.5"
+              className="field mt-2"
               maxLength={120}
               aria-invalid={Boolean(errors.prize)}
               aria-describedby={errors.prize ? "community-prize-error" : undefined}
@@ -637,7 +637,7 @@ export default function SubmitContestForm() {
           </div>
 
           <div className="min-w-0">
-            <label htmlFor="community-submitter" className="eyebrow">
+            <label htmlFor="community-submitter" className="text-xs font-semibold text-[var(--ink)]">
               Your name <span className="font-normal normal-case tracking-normal text-muted">(optional)</span>
             </label>
             <input
@@ -646,7 +646,7 @@ export default function SubmitContestForm() {
               value={submitterName}
               onChange={(event) => setSubmitterName(event.target.value)}
               placeholder="Shown to moderators only"
-              className="field mt-1.5"
+              className="field mt-2"
               maxLength={80}
               autoComplete="name"
               aria-invalid={Boolean(errors.submitterName)}
@@ -682,7 +682,7 @@ export default function SubmitContestForm() {
           Back to board
         </Link>
         <p className="text-xs leading-relaxed text-muted">
-          Free · No account needed · Moderated before publishing
+          No account needed · Moderated before publishing
         </p>
       </div>
     </form>

@@ -9,7 +9,6 @@ import {
 } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
   Download,
@@ -471,44 +470,52 @@ export default function CompanionClient({
 
   return (
     <div
-      className="min-w-0 space-y-5 sm:space-y-6"
+      className="mt-6 min-w-0 space-y-6"
       data-using-snapshot={usingSnapshot ? "true" : "false"}
     >
-      {/* Status + install bar */}
+      {/* Quiet status + install row */}
       <section
         aria-label="Companion status and install"
         data-install-state={installUi.kind}
-        className="panel min-w-0 overflow-hidden"
+        className="min-w-0 border-b border-line pb-4"
       >
-        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-5">
-          <div className="min-w-0">
-            <p className="eyebrow" suppressHydrationWarning>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
+          <div
+            className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted"
+            suppressHydrationWarning
+          >
+            <span className="inline-flex items-center gap-2">
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal"
+                aria-hidden="true"
+              />
               Contest day · {formatTodayLabel(nowMs, timeZone)}
-            </p>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <span>
-                Times in{" "}
-                <span className="font-medium text-ink">{zone}</span>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="mono text-[11px]">{timeZone}</span>
-            </p>
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden h-3 w-px bg-line sm:block"
+            />
+            <span>
+              Times in <span className="font-medium text-ink">{zone}</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="mono text-[10px] uppercase tracking-[0.08em]">
+              {timeZone}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span
               role="status"
               aria-live="polite"
               data-online={online ? "true" : "false"}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 mono text-[10px] font-semibold uppercase tracking-[0.08em] ${
-                online
-                  ? "border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-300"
-                  : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                online ? "text-muted" : "text-signal"
               }`}
             >
               {online ? (
-                <Wifi className="h-3 w-3" aria-hidden="true" />
+                <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <WifiOff className="h-3 w-3" aria-hidden="true" />
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               {online ? "Online" : "Offline"}
             </span>
@@ -523,9 +530,9 @@ export default function CompanionClient({
               </button>
             )}
             {installUi.kind === "installed" && (
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-2.5 mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
                 <CheckCircle2
-                  className="h-3 w-3 text-emerald-600 dark:text-emerald-400"
+                  className="h-3.5 w-3.5 text-signal"
                   aria-hidden="true"
                 />
                 {installUi.label}
@@ -534,7 +541,7 @@ export default function CompanionClient({
           </div>
         </div>
         {installUi.kind !== "installed" && (
-          <p className="flex items-start gap-2 border-t border-line px-4 py-2.5 text-xs leading-relaxed text-muted sm:px-5">
+          <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted">
             <Smartphone
               className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal"
               aria-hidden="true"
@@ -561,24 +568,22 @@ export default function CompanionClient({
           role="status"
           aria-live="polite"
           data-notice-kind={notice.kind}
-          className="panel flex min-w-0 flex-col gap-3 border-amber-500/40 bg-amber-500/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          className="flex min-w-0 flex-col gap-3 border-l-2 border-signal bg-signal/[0.05] py-3 pl-4 pr-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
         >
-          <div className="flex min-w-0 items-start gap-2.5">
+          <p className="flex min-w-0 items-start gap-2.5 text-sm leading-relaxed text-ink">
             {usingSnapshot ? (
               <History
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300"
+                className="mt-0.5 h-4 w-4 shrink-0 text-signal"
                 aria-hidden="true"
               />
             ) : (
               <WifiOff
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300"
+                className="mt-0.5 h-4 w-4 shrink-0 text-signal"
                 aria-hidden="true"
               />
             )}
-            <p className="min-w-0 break-words text-sm leading-relaxed text-ink">
-              {notice.message}
-            </p>
-          </div>
+            <span className="min-w-0 break-words">{notice.message}</span>
+          </p>
           {usingSnapshot && (
             <button
               type="button"
@@ -592,25 +597,23 @@ export default function CompanionClient({
         </div>
       )}
 
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
-        <div className="min-w-0 space-y-5">
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-10">
+        <div className="min-w-0 space-y-8">
           {loadState.status === "error" ? (
             <div
-              className="panel flex flex-col items-center gap-3 px-6 py-14 text-center"
+              className="panel flex min-w-0 flex-col items-start gap-3 p-6 sm:p-8"
               role="alert"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="display text-2xl font-semibold tracking-tight">
+              <p className="cr-kicker">Schedule unavailable</p>
+              <h2 className="display text-[clamp(1.8rem,3.2vw,2.5rem)] font-bold leading-[0.95] tracking-[-0.05em]">
                 Couldn&apos;t load the schedule.
               </h2>
-              <p className="max-w-md break-words text-sm leading-relaxed text-muted">
-                {loadState.message} Check your connection and try again. A saved
-                snapshot loads automatically when one is available on this
-                device.
+              <p className="max-w-xl break-words text-sm leading-relaxed text-muted">
+                {loadState.message} Check your connection and try again — a
+                saved snapshot loads automatically when one is available on
+                this device.
               </p>
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setAttempt((value) => value + 1)}

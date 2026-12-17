@@ -36,7 +36,7 @@ function deltaTextClass(delta: number | null): string {
   return "text-muted";
 }
 
-function SummaryCard({
+function SummaryMetric({
   label,
   value,
   hint,
@@ -46,39 +46,32 @@ function SummaryCard({
   hint: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-panel-2/50 p-4">
-      <dt className="eyebrow">{label}</dt>
-      <dd className="mt-1.5 break-words text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl">
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-muted">{label}</dt>
+      <dd className="display mt-2 break-words text-[clamp(2rem,3.4vw,2.9rem)] font-bold leading-none tabular-nums tracking-[-0.05em]">
         {value}
       </dd>
-      <dd className="mt-1 break-words text-[11px] leading-relaxed text-muted">{hint}</dd>
+      <dd className="mt-2 break-words text-[11px] leading-snug text-muted">{hint}</dd>
     </div>
   );
 }
 
 type NarrativeTone = "positive" | "negative" | "warm" | "signal";
 
-const NARRATIVE_TONES: Record<
-  NarrativeTone,
-  { card: string; icon: string; dot: string }
-> = {
+const NARRATIVE_TONES: Record<NarrativeTone, { icon: string; dot: string }> = {
   positive: {
-    card: "border-emerald-500/30 bg-emerald-500/[0.04]",
     icon: "text-emerald-700 dark:text-emerald-400",
     dot: "bg-emerald-600 dark:bg-emerald-400",
   },
   negative: {
-    card: "border-rose-500/30 bg-rose-500/[0.04]",
     icon: "text-rose-700 dark:text-rose-400",
     dot: "bg-rose-600 dark:bg-rose-400",
   },
   warm: {
-    card: "border-amber-500/30 bg-amber-500/[0.04]",
     icon: "text-amber-700 dark:text-amber-400",
     dot: "bg-amber-600 dark:bg-amber-400",
   },
   signal: {
-    card: "border-signal/30 bg-signal/[0.05]",
     icon: "text-signal",
     dot: "bg-signal",
   },
@@ -96,11 +89,10 @@ function NarrativeCard({
   items: string[];
 }) {
   const styles = NARRATIVE_TONES[tone];
-  const entries = items.length > 0 ? items : ["Nothing crossed the thresholds for this section."];
+  const entries =
+    items.length > 0 ? items : ["Nothing crossed the thresholds for this section."];
   return (
-    <article
-      className={`pm-print-break min-w-0 rounded-xl border p-4 sm:p-5 ${styles.card}`}
-    >
+    <article className="pm-print-break min-w-0 border-t border-line pt-4">
       <div className="flex items-center gap-2">
         <Icon className={`h-4 w-4 shrink-0 ${styles.icon}`} aria-hidden="true" />
         <h4 className="text-sm font-semibold tracking-tight">{title}</h4>
@@ -134,8 +126,17 @@ function TagList({
   emptyText: string;
   variant: "strength" | "focus";
 }) {
+  const maxMetric = Math.max(
+    1,
+    ...items.map((tag) =>
+      variant === "strength"
+        ? Math.max(1, tag.solvedCount)
+        : Math.max(1, tag.unsolvedCount || tag.attemptedCount || 1),
+    ),
+  );
+
   return (
-    <article className="panel pm-print-break min-w-0 p-4 sm:p-5">
+    <article className="panel-flat pm-print-break min-w-0 p-5">
       <div className="flex items-center gap-2">
         {variant === "strength" ? (
           <Trophy className="h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
@@ -147,7 +148,7 @@ function TagList({
       {items.length === 0 ? (
         <p className="mt-2.5 text-sm leading-relaxed text-muted">{emptyText}</p>
       ) : (
-        <ul className="mt-3 space-y-2.5">
+        <ul className="mt-4 divide-y divide-line border-t border-line">
           {items.map((tag) => {
             const summary =
               tag.unsolvedCount > 0
@@ -159,22 +160,38 @@ function TagList({
                       tag.accuracy ?? 0
                     }% accuracy`
                   : "Not practiced yet — add a first rep this week.";
+            const metric =
+              variant === "strength"
+                ? Math.max(1, tag.solvedCount)
+                : Math.max(1, tag.unsolvedCount || tag.attemptedCount || 1);
+            const width = Math.min(
+              100,
+              Math.max(8, Math.round((metric / maxMetric) * 100)),
+            );
+            const status =
+              tag.unsolvedCount > 0
+                ? "Missed"
+                : tag.attemptedCount > 0
+                  ? "Practiced"
+                  : "Least practiced";
             return (
-              <li
-                key={tag.tag}
-                className="min-w-0 rounded-lg border border-line bg-panel-2/40 p-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <li key={tag.tag} className="min-w-0 py-3.5 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="break-words text-sm font-semibold">{tag.tag}</span>
-                  <span className="mono text-[10px] uppercase tracking-wider text-muted">
-                    {tag.unsolvedCount > 0
-                      ? "Missed"
-                      : tag.attemptedCount > 0
-                        ? "Practiced"
-                        : "Least practiced"}
-                  </span>
+                  <span className="text-[11px] text-muted">{status}</span>
                 </div>
-                <p className="mt-1 break-words text-[11px] leading-relaxed text-muted">
+                <div
+                  className="mt-2 h-1 overflow-hidden rounded-full bg-panel-2"
+                  aria-hidden="true"
+                >
+                  <div
+                    className={`h-1 rounded-full ${
+                      variant === "strength" ? "bg-signal" : "bg-signal/55"
+                    }`}
+                    style={{ width: `${width}%` }}
+                  />
+                </div>
+                <p className="mt-2 break-words text-[11px] leading-relaxed text-muted">
                   {summary}
                 </p>
                 <a
@@ -241,56 +258,55 @@ export default function PostmortemReport({
     const ok = await copyTextToClipboard(url);
     setCopyState(ok ? "copied" : "failed");
     setAnnouncement(
-      ok ? "Share link copied to clipboard." : `Could not copy automatically. Share this link: ${url}`,
+      ok
+        ? "Share link copied to clipboard."
+        : `Could not copy automatically. Share this link: ${url}`,
     );
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <section aria-labelledby="report-heading" className="min-w-0">
-        <div className="panel overflow-hidden">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line p-5 sm:p-6">
-            <div className="min-w-0">
-              <p className="eyebrow">Post-mortem report · @{handle}</p>
-              <h2
-                id="report-heading"
-                className="mt-1.5 break-words text-xl font-semibold leading-snug tracking-tight sm:text-2xl"
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs text-muted">Post-mortem report · @{handle}</p>
+            <h2
+              id="report-heading"
+              className="display mt-2 break-words text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold leading-[1] tracking-[-0.05em]"
+            >
+              <a
+                href={codeforcesContestUrl(contest.contestId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-start gap-2 underline-offset-4 transition-colors hover:text-signal hover:underline"
               >
-                <a
-                  href={codeforcesContestUrl(contest.contestId)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-start gap-1.5 underline-offset-4 transition-colors hover:text-signal hover:underline"
-                >
-                  <span className="break-words">{contest.contestName}</span>
-                  <ArrowUpRight
-                    className="mt-1 h-4 w-4 shrink-0 text-muted"
-                    aria-hidden="true"
-                  />
-                </a>
-              </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] uppercase tracking-wider text-muted">
-                <span>{formatContestDate(contest.ratingUpdateTimeSeconds)}</span>
-                <span aria-hidden="true">·</span>
-                <span>Rank #{contest.rank}</span>
-                <span aria-hidden="true">·</span>
-                <span className="normal-case tracking-normal text-foreground">
-                  {contest.oldRating} <span aria-hidden="true">→</span>
-                  <span className="sr-only"> to </span> {contest.newRating}
-                </span>
-                <span
-                  className={`font-semibold normal-case tracking-normal ${deltaTextClass(
-                    contest.delta,
-                  )}`}
-                >
-                  {formatRatingDelta(contest.delta)} points
-                </span>
-              </div>
+                <span className="break-words">{contest.contestName}</span>
+                <ArrowUpRight
+                  className="mt-1 h-5 w-5 shrink-0 text-muted"
+                  aria-hidden="true"
+                />
+              </a>
+            </h2>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              <span>{formatContestDate(contest.ratingUpdateTimeSeconds)}</span>
+              <span aria-hidden="true">·</span>
+              <span>Rank #{contest.rank}</span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums text-foreground">
+                {contest.oldRating} <span aria-hidden="true">→</span>
+                <span className="sr-only"> to </span> {contest.newRating}
+              </span>
+              <span
+                className={`font-semibold tabular-nums ${deltaTextClass(
+                  contest.delta,
+                )}`}
+              >
+                {formatRatingDelta(contest.delta)} points
+              </span>
             </div>
-            <span className="chip shrink-0">Free · Local analysis</span>
           </div>
 
-          <div className="pm-no-print flex flex-wrap items-center gap-2 border-b border-line px-5 py-3 sm:px-6">
+          <div className="pm-no-print flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleDownload}
@@ -331,31 +347,29 @@ export default function PostmortemReport({
               </span>
             )}
           </div>
-
-          <p className="px-5 py-3 text-[11px] leading-relaxed text-muted sm:px-6">
-            Practice attempt load is a heuristic (known accepted solve minutes + 10 minutes
-            per wrong attempt), not an official Codeforces penalty. Data comes from public
-            Codeforces submissions and may include post-contest practice solves.
-          </p>
         </div>
+        <div className="cr-hairline mt-6" />
       </section>
 
       <section aria-labelledby="summary-heading" className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h3 id="summary-heading" className="text-lg font-semibold tracking-tight">
+          <h3
+            id="summary-heading"
+            className="display text-2xl font-bold tracking-[-0.04em]"
+          >
             Summary
           </h3>
-          <p className="text-xs text-muted">One contest, four signals.</p>
+          <p className="text-xs text-muted">Four signals from one round.</p>
         </div>
-        <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <SummaryCard
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-6 lg:grid-cols-4">
+          <SummaryMetric
             label="Solved / attempted"
             value={`${stats.solvedCount} / ${stats.attemptedCount}`}
             hint={`${stats.totalProblems} known problem${
               stats.totalProblems === 1 ? "" : "s"
             } · ${stats.unsolvedAttemptedCount} unsolved attempted`}
           />
-          <SummaryCard
+          <SummaryMetric
             label="Solved rating gap"
             value={
               stats.ratingGap !== null ? formatRatingDelta(stats.ratingGap) : "—"
@@ -364,28 +378,26 @@ export default function PostmortemReport({
               analytics.contest.oldRating ?? "—"
             }`}
           />
-          <SummaryCard
+          <SummaryMetric
             label="Wrong submissions"
             value={String(stats.wrongSubmissions)}
-            hint={`${stats.totalSubmissions} total submission${
-              stats.totalSubmissions === 1 ? "" : "s"
-            } · ${stats.cleanFirstSolveCount} clean first solve${
+            hint={`${stats.totalSubmissions} total · ${stats.cleanFirstSolveCount} clean first solve${
               stats.cleanFirstSolveCount === 1 ? "" : "s"
             }`}
           />
-          <SummaryCard
+          <SummaryMetric
             label="Fastest solve"
             value={formatSolveTime(stats.fastestSolve)}
             hint={`Median ${formatSolveTime(stats.medianSolveTime)}`}
           />
         </dl>
-        <div className="panel mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-3 text-[11px] leading-relaxed text-muted">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 py-3 text-[11px] leading-relaxed text-muted">
           <span>
-            <span className="font-semibold text-foreground">Attempt load (est.):</span> ~
+            <span className="font-semibold text-foreground">Attempt load:</span> ~
             {stats.attemptLoadMinutes} min
           </span>
           <span>
-            <span className="font-semibold text-foreground">Clean first-solve rate:</span>{" "}
+            <span className="font-semibold text-foreground">First-solve rate:</span>{" "}
             {stats.firstSolveRate !== null ? `${stats.firstSolveRate}%` : "—"}
           </span>
           <span>
@@ -396,19 +408,13 @@ export default function PostmortemReport({
       </section>
 
       <section aria-labelledby="narrative-heading" className="min-w-0">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="eyebrow">Coaching narrative</p>
-            <h3
-              id="narrative-heading"
-              className="mt-1 text-lg font-semibold tracking-tight"
-            >
-              What the round says.
-            </h3>
-          </div>
-          <span className="chip">Deterministic · rule-based</span>
-        </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <h3
+          id="narrative-heading"
+          className="display text-2xl font-bold tracking-[-0.04em]"
+        >
+          What the round says.
+        </h3>
+        <div className="mt-5 grid gap-x-8 gap-y-7 md:grid-cols-2">
           <NarrativeCard
             title="What went well"
             icon={CheckCircle2}
@@ -439,41 +445,44 @@ export default function PostmortemReport({
       <section aria-labelledby="solved-heading" className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="eyebrow">Accepted submissions</p>
-            <h3 id="solved-heading" className="mt-1 text-lg font-semibold tracking-tight">
+            <p className="text-xs text-muted">Accepted submissions</p>
+            <h3
+              id="solved-heading"
+              className="display mt-1 text-2xl font-bold tracking-[-0.04em]"
+            >
               Solved problems
             </h3>
           </div>
-          <span className="chip shrink-0">
+          <span className="text-xs tabular-nums text-muted">
             {solvedProblems.length} solved
           </span>
         </div>
 
         {solvedProblems.length === 0 ? (
-          <p className="panel mt-3 p-4 text-sm leading-relaxed text-muted">
+          <p className="mt-4 border-t border-line pt-4 text-sm leading-relaxed text-muted">
             No solved problems recorded for this contest yet.
           </p>
         ) : (
-          <div className="mt-3 w-full max-w-full overflow-x-auto rounded-xl border border-line bg-panel">
+          <div className="panel-flat mt-4 w-full max-w-full overflow-x-auto">
             <table className="w-full min-w-[620px] border-collapse text-left text-xs">
               <caption className="sr-only">
                 Solved problems with rating, tags, attempts, and solve time
               </caption>
               <thead>
-                <tr className="border-b border-line font-mono text-[10px] uppercase tracking-wider text-muted">
-                  <th scope="col" className="px-3 py-2.5 font-medium">
+                <tr className="border-b border-line text-[11px] text-muted">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     Problem
                   </th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     Rating
                   </th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     Tags
                   </th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     Attempts
                   </th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     Solve time
                   </th>
                 </tr>
@@ -482,9 +491,9 @@ export default function PostmortemReport({
                 {solvedProblems.map((problem) => (
                   <tr
                     key={problem.index}
-                    className="border-b border-line/70 align-top last:border-b-0"
+                    className="border-b border-line/60 align-top last:border-b-0"
                   >
-                    <th scope="row" className="max-w-[260px] px-3 py-2.5 font-medium">
+                    <th scope="row" className="max-w-[280px] px-4 py-3 font-medium">
                       <a
                         href={problem.problemUrl}
                         target="_blank"
@@ -492,7 +501,9 @@ export default function PostmortemReport({
                         className="inline-flex max-w-full items-start gap-1 break-words underline-offset-4 transition-colors hover:text-signal hover:underline"
                       >
                         <span className="break-words">
-                          <span className="mono mr-1.5 text-muted">{problem.index}</span>
+                          <span className="mono mr-1.5 text-[11px] text-muted">
+                            {problem.index}
+                          </span>
                           {problem.name}
                         </span>
                         <ArrowUpRight
@@ -501,26 +512,19 @@ export default function PostmortemReport({
                         />
                       </a>
                     </th>
-                    <td className="whitespace-nowrap px-3 py-2.5 font-mono tabular-nums">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono tabular-nums">
                       {problem.rating ?? "—"}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-3">
                       {problem.tags.length > 0 ? (
-                        <div className="flex max-w-[240px] flex-wrap gap-1">
-                          {problem.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="chip px-1.5 py-0.5 normal-case tracking-normal"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
+                        <span className="block max-w-[240px] text-[11px] leading-relaxed text-muted">
+                          {problem.tags.join(" · ")}
+                        </span>
                       ) : (
                         <span className="text-muted">—</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 font-mono tabular-nums">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono tabular-nums">
                       {problem.attempts}
                       {problem.wrongAttempts > 0 ? (
                         <span className="text-muted">
@@ -529,7 +533,7 @@ export default function PostmortemReport({
                         </span>
                       ) : null}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 font-mono tabular-nums">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono tabular-nums">
                       {formatSolveTime(problem.solveTimeSeconds)}
                     </td>
                   </tr>
@@ -547,16 +551,16 @@ export default function PostmortemReport({
       />
 
       <section aria-labelledby="tags-heading" className="min-w-0">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="eyebrow">Tag diagnostics</p>
-            <h3 id="tags-heading" className="mt-1 text-lg font-semibold tracking-tight">
-              Strengths &amp; focus tags
-            </h3>
-          </div>
-          <span className="chip shrink-0">CSCosmos practice links</span>
+        <div>
+          <p className="text-xs text-muted">Tag diagnostics</p>
+          <h3
+            id="tags-heading"
+            className="display mt-1 text-2xl font-bold tracking-[-0.04em]"
+          >
+            Strengths &amp; focus tags
+          </h3>
         </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
           <TagList
             title="Strengths"
             items={tagInsights.strengths}

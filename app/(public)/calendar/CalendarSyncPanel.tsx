@@ -27,14 +27,6 @@ const PROVIDER_LABELS: Record<CalendarProvider, string> = {
   caldav: "CalDAV",
 };
 
-const PROVIDER_CHIP_CLASSES: Record<CalendarProvider, string> = {
-  google:
-    "border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-200",
-  microsoft:
-    "border-cyan-500/40 bg-cyan-500/10 text-cyan-800 dark:text-cyan-200",
-  caldav: "border-line bg-panel-2 text-ink",
-};
-
 interface ProviderConfig {
   google: boolean;
   microsoft: boolean;
@@ -427,33 +419,40 @@ function ConnectionCard({
 
   return (
     <article
-      className="panel-flat min-w-0 p-4"
+      className="panel-flat min-w-0 p-4 sm:p-5"
       data-connection-id={connection.id}
       data-provider={connection.provider}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 mono text-[10px] font-medium uppercase leading-[1.4] tracking-[0.06em] ${PROVIDER_CHIP_CLASSES[connection.provider]}`}
-            >
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium">
+            <span className="text-muted">
               {PROVIDER_LABELS[connection.provider]}
             </span>
+            <span className="text-muted/40" aria-hidden="true">
+              ·
+            </span>
             <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 mono text-[10px] uppercase leading-[1.4] tracking-[0.06em] ${
+              className={`inline-flex items-center gap-1.5 ${
                 connection.active
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-line bg-panel-2 text-muted"
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-muted"
               }`}
             >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  connection.active ? "bg-emerald-500" : "bg-muted/50"
+                }`}
+                aria-hidden="true"
+              />
               {connection.active ? "Active" : "Paused"}
             </span>
           </div>
-          <h3 className="mt-2 break-words text-sm font-semibold tracking-tight">
+          <h3 className="display mt-2 break-words text-lg font-bold leading-none tracking-[-0.045em]">
             {connection.label}
           </h3>
           {accountLine && (
-            <p className="mt-0.5 break-words text-[11px] leading-relaxed text-muted">
+            <p className="mt-1.5 break-words text-xs leading-relaxed text-muted">
               {accountLine}
             </p>
           )}
@@ -474,27 +473,27 @@ function ConnectionCard({
         </button>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-[11px] sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-[11px] sm:grid-cols-3">
         <div className="min-w-0">
-          <dt className="eyebrow">Platforms</dt>
-          <dd className="mt-1 break-words leading-relaxed">
+          <dt className="text-[10px] font-medium text-muted">Platforms</dt>
+          <dd className="mt-1 break-words text-xs leading-relaxed">
             {scopeLabel(connection.syncPlatforms)}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="eyebrow">Window</dt>
-          <dd className="mt-1">Next {connection.syncDays} days</dd>
+          <dt className="text-[10px] font-medium text-muted">Window</dt>
+          <dd className="mt-1 text-xs">Next {connection.syncDays} days</dd>
         </div>
         <div className="min-w-0">
-          <dt className="eyebrow">Tracked</dt>
-          <dd className="mt-1">
+          <dt className="text-[10px] font-medium text-muted">Tracked</dt>
+          <dd className="mt-1 text-xs">
             {connection.syncedCount} event
             {connection.syncedCount === 1 ? "" : "s"}
           </dd>
         </div>
         <div className="col-span-2 min-w-0 sm:col-span-3">
-          <dt className="eyebrow">Last synced</dt>
-          <dd className="mt-1 break-words text-muted">
+          <dt className="text-[10px] font-medium text-muted">Last synced</dt>
+          <dd className="mt-1 break-words text-xs text-muted">
             {connection.lastSyncedAt ? (
               <time dateTime={connection.lastSyncedAt}>
                 {formatSyncedAt(connection.lastSyncedAt)}
@@ -507,12 +506,12 @@ function ConnectionCard({
       </dl>
 
       {connection.lastError && (
-        <p className="mt-3 break-words rounded-md border border-amber-500/30 bg-amber-500/[0.07] px-2.5 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+        <p className="mt-3 break-words rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
           Last error: {connection.lastError}
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <button
           type="button"
           onClick={handleSyncNow}
@@ -546,7 +545,9 @@ function ConnectionCard({
         role="status"
         aria-live="polite"
         className={`mt-2 min-h-4 break-words text-[11px] leading-relaxed ${
-          status?.kind === "error" ? "text-red-700 dark:text-red-300" : "text-muted"
+          status?.kind === "error"
+            ? "text-red-700 dark:text-red-300"
+            : "text-muted"
         }`}
       >
         {status?.text ?? ""}
@@ -554,7 +555,7 @@ function ConnectionCard({
 
       {confirming && (
         <div
-          className="mt-2 rounded-lg border border-red-500/30 bg-red-500/[0.06] p-3"
+          className="mt-2 rounded-xl border border-red-500/30 bg-red-500/[0.05] p-3.5"
           role="group"
           aria-label={`Confirm disconnect ${connection.label}`}
         >
@@ -565,7 +566,7 @@ function ConnectionCard({
             Events ContestRadar created in this calendar will be removed on a
             best-effort basis. Your .ics feed is unaffected.
           </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={handleDisconnect}
@@ -716,30 +717,37 @@ function CalDavForm({
   const disabled = !configured || submitting;
 
   return (
-    <div className="panel-flat mt-3 min-w-0 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="min-w-0 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold tracking-tight">
+          <h3 className="text-sm font-semibold tracking-[-0.01em]">
             CalDAV calendar
           </h3>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
             Apple Calendar, Nextcloud, Fastmail, and other CalDAV servers.
           </p>
         </div>
-        <span className="chip shrink-0">HTTPS only</span>
+        <span className="shrink-0 text-[10px] font-medium text-muted">
+          HTTPS only
+        </span>
       </div>
 
       {!configured && (
-        <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-2.5 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
-          <span className="font-semibold">Not configured on this deployment.</span>{" "}
+        <p className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+          <span className="font-semibold">
+            Not configured on this deployment.
+          </span>{" "}
           Use the free .ics subscribe feed above instead.
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-3 space-y-3" noValidate>
+      <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="min-w-0">
-            <label htmlFor="caldav-label" className="eyebrow">
+            <label
+              htmlFor="caldav-label"
+              className="text-[11px] font-medium text-muted"
+            >
               Label
             </label>
             <input
@@ -756,7 +764,10 @@ function CalDavForm({
             />
           </div>
           <div className="min-w-0">
-            <label htmlFor="caldav-window" className="eyebrow">
+            <label
+              htmlFor="caldav-window"
+              className="text-[11px] font-medium text-muted"
+            >
               Sync window
             </label>
             <select
@@ -775,7 +786,10 @@ function CalDavForm({
             </select>
           </div>
           <div className="min-w-0 sm:col-span-2">
-            <label htmlFor="caldav-url" className="eyebrow">
+            <label
+              htmlFor="caldav-url"
+              className="text-[11px] font-medium text-muted"
+            >
               Calendar URL
             </label>
             <input
@@ -795,7 +809,10 @@ function CalDavForm({
             />
           </div>
           <div className="min-w-0">
-            <label htmlFor="caldav-username" className="eyebrow">
+            <label
+              htmlFor="caldav-username"
+              className="text-[11px] font-medium text-muted"
+            >
               Email or username
             </label>
             <input
@@ -815,7 +832,10 @@ function CalDavForm({
             />
           </div>
           <div className="min-w-0">
-            <label htmlFor="caldav-password" className="eyebrow">
+            <label
+              htmlFor="caldav-password"
+              className="text-[11px] font-medium text-muted"
+            >
               App password
             </label>
             <input
@@ -835,14 +855,16 @@ function CalDavForm({
         </div>
 
         <fieldset className="min-w-0">
-          <legend className="eyebrow">Platforms (optional)</legend>
+          <legend className="text-[11px] font-medium text-muted">
+            Platforms (optional)
+          </legend>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {PLATFORM_KEYS.map((key) => {
               const checked = syncPlatforms.includes(key);
               return (
                 <label
                   key={key}
-                  className={`chip min-h-11 cursor-pointer select-none items-center px-2.5 sm:min-h-9 ${
+                  className={`chip min-h-11 cursor-pointer select-none items-center px-3 text-[12px] sm:min-h-9 ${
                     checked ? "chip-active" : ""
                   } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
                 >
@@ -859,7 +881,7 @@ function CalDavForm({
               );
             })}
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
             Leave all unchecked to sync every platform.
           </p>
         </fieldset>
@@ -867,7 +889,7 @@ function CalDavForm({
         {error && (
           <p
             role="alert"
-            className="break-words rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-2 text-xs leading-relaxed"
+            className="break-words rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs leading-relaxed"
           >
             {error}
           </p>
@@ -875,7 +897,7 @@ function CalDavForm({
         {success && (
           <p
             role="status"
-            className="break-words rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2 text-xs leading-relaxed text-emerald-800 dark:text-emerald-200"
+            className="break-words rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs leading-relaxed text-emerald-800 dark:text-emerald-200"
           >
             {success}
           </p>
@@ -894,9 +916,7 @@ function CalDavForm({
           {submitting ? "Testing connection…" : "Connect CalDAV"}
         </button>
         <p className="text-[11px] leading-relaxed text-muted">
-          Use an app-specific password, not your main account password.
-          Credentials are encrypted at rest. We verify the calendar with a
-          read-only PROPFIND request before saving it.
+          Use an app-specific password. Credentials are encrypted at rest.
         </p>
       </form>
     </div>
@@ -1171,86 +1191,82 @@ export default function CalendarSyncPanel() {
 
   return (
     <section
-      className="panel min-w-0 overflow-hidden"
+      className="min-w-0"
       aria-labelledby="calendar-sync-heading"
       data-calendar-sync
     >
-      <div className="border-b border-line px-4 py-4 sm:px-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="eyebrow flex items-center gap-2">
-              <CalendarClock
-                className="h-3.5 w-3.5 text-signal"
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 max-w-2xl">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold text-signal">
+            <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+            Two-way sync
+          </p>
+          <h2
+            id="calendar-sync-heading"
+            className="display mt-3 text-[clamp(2rem,4.5vw,3rem)] font-bold leading-[0.95] tracking-[-0.055em]"
+          >
+            Two-way calendar sync
+          </h2>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
+            Push rounds into Google Calendar, Outlook, or any CalDAV calendar.
+            Updates and cancellations follow automatically.
+          </p>
+        </div>
+        {loadState.status === "ready" && activeConnections.length > 0 && (
+          <button
+            type="button"
+            onClick={handleSyncAll}
+            disabled={syncingAll}
+            className="btn btn-outline btn-sm min-h-11 shrink-0 disabled:pointer-events-none disabled:opacity-50 sm:min-h-9"
+          >
+            {syncingAll ? (
+              <Loader2
+                className="h-3.5 w-3.5 animate-spin"
                 aria-hidden="true"
               />
-              Two-way sync
-            </p>
-            <h2
-              id="calendar-sync-heading"
-              className="mt-1.5 text-lg font-semibold tracking-tight sm:text-xl"
-            >
-              Two-way calendar sync
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-muted">
-              Push upcoming rounds into Google Calendar, Microsoft Outlook, or
-              any CalDAV calendar. Events update and cancel automatically;
-              credentials are encrypted at rest. Your existing .ics export and
-              subscribe feed still work.
-            </p>
-          </div>
-          {loadState.status === "ready" && activeConnections.length > 0 && (
-            <button
-              type="button"
-              onClick={handleSyncAll}
-              disabled={syncingAll}
-              className="btn btn-outline btn-sm min-h-11 shrink-0 disabled:pointer-events-none disabled:opacity-50 sm:min-h-9"
-            >
-              {syncingAll ? (
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {syncingAll ? "Syncing all…" : "Sync all"}
-            </button>
-          )}
-        </div>
-
-        {banner && (
-          <div
-            role={banner.kind === "error" ? "alert" : "status"}
-            className={`mt-4 flex items-start justify-between gap-3 rounded-lg border px-3 py-2.5 text-xs leading-relaxed ${
-              banner.kind === "success"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
-                : banner.kind === "warning"
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
-                  : "border-red-500/40 bg-red-500/10 text-red-800 dark:text-red-200"
-            }`}
-          >
-            <span className="min-w-0 break-words">{banner.text}</span>
-            <button
-              type="button"
-              onClick={() => setBanner(null)}
-              aria-label="Dismiss notice"
-              className="shrink-0 rounded px-1.5 text-[11px] font-semibold underline underline-offset-2 hover:opacity-80"
-            >
-              Dismiss
-            </button>
-          </div>
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {syncingAll ? "Syncing all…" : "Sync all"}
+          </button>
         )}
       </div>
 
+      {banner && (
+        <div
+          role={banner.kind === "error" ? "alert" : "status"}
+          className={`mt-5 flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-xs leading-relaxed ${
+            banner.kind === "success"
+              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+              : banner.kind === "warning"
+                ? "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                : "border-red-500/35 bg-red-500/10 text-red-800 dark:text-red-200"
+          }`}
+        >
+          <span className="min-w-0 break-words">{banner.text}</span>
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            aria-label="Dismiss notice"
+            className="shrink-0 rounded px-1.5 text-[11px] font-semibold underline underline-offset-2 hover:opacity-80"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {loadState.status === "loading" && (
         <div
-          className="px-4 py-5 sm:px-5"
+          className="mt-6"
           role="status"
           aria-live="polite"
           aria-busy="true"
         >
           <p className="text-xs text-muted">Checking calendar sync…</p>
-          <div className="mt-3 grid gap-3 lg:grid-cols-2" aria-hidden="true">
+          <div
+            className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,410px)_minmax(0,1fr)]"
+            aria-hidden="true"
+          >
             {[0, 1].map((item) => (
               <div
                 key={item}
@@ -1262,16 +1278,15 @@ export default function CalendarSyncPanel() {
       )}
 
       {loadState.status === "signed-out" && (
-        <div className="px-4 py-5 sm:px-5">
-          <div className="panel-flat flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 rounded-2xl border border-line bg-panel/60 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-semibold tracking-tight">
+              <p className="display text-xl font-bold leading-none tracking-[-0.04em]">
                 Sign in to connect a calendar
               </p>
-              <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">
-                Two-way sync keeps connections with your account. Credentials
-                are encrypted at rest, and changes you make here update or
-                cancel synced events automatically.
+              <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
+                Two-way sync keeps connections with your account. Changes here
+                update or cancel synced events automatically.
               </p>
             </div>
             <Link
@@ -1281,7 +1296,7 @@ export default function CalendarSyncPanel() {
               Sign in to connect
             </Link>
           </div>
-          <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-muted">
+          <p className="mt-4 flex items-start gap-2 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
             <ShieldCheck
               className="mt-0.5 h-3.5 w-3.5 shrink-0"
               aria-hidden="true"
@@ -1295,134 +1310,131 @@ export default function CalendarSyncPanel() {
       )}
 
       {loadState.status === "unavailable" && (
-        <div className="px-4 py-5 sm:px-5">
-          <div className="panel-flat p-4">
-            <p className="text-sm font-semibold tracking-tight">
-              Two-way calendar sync is not available on this deployment yet.
-            </p>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">
-              The free .ics download and subscribe feed above work without an
-              account and keep every round on your calendar.
-            </p>
-          </div>
+        <div className="mt-6 rounded-2xl border border-line bg-panel/60 p-5 sm:p-6">
+          <p className="text-sm font-semibold tracking-[-0.01em]">
+            Two-way calendar sync is not available on this deployment yet.
+          </p>
+          <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
+            The free .ics download and subscribe feed above work without an
+            account and keep every round on your calendar.
+          </p>
         </div>
       )}
 
       {loadState.status === "error" && (
-        <div className="px-4 py-5 sm:px-5">
-          <div
-            role="alert"
-            className="panel-flat flex flex-col items-start gap-2 p-4"
+        <div
+          role="alert"
+          className="mt-6 flex flex-col items-start gap-2 rounded-2xl border border-line bg-panel/60 p-5 sm:p-6"
+        >
+          <p className="flex items-center gap-2 text-sm font-semibold tracking-[-0.01em]">
+            <AlertTriangle
+              className="h-4 w-4 text-amber-600 dark:text-amber-400"
+              aria-hidden="true"
+            />
+            Couldn&apos;t load calendar sync.
+          </p>
+          <p className="break-words text-xs leading-relaxed text-muted">
+            {loadState.message} Check your connection and try again. Your .ics
+            feed above is unaffected.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReloadKey((value) => value + 1)}
+            className="btn btn-outline btn-sm mt-1 min-h-11 sm:min-h-9"
           >
-            <p className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-              <AlertTriangle
-                className="h-4 w-4 text-amber-600 dark:text-amber-400"
-                aria-hidden="true"
-              />
-              Couldn&apos;t load calendar sync.
-            </p>
-            <p className="break-words text-xs leading-relaxed text-muted">
-              {loadState.message} Check your connection and try again. Your
-              .ics feed above is unaffected.
-            </p>
-            <button
-              type="button"
-              onClick={() => setReloadKey((value) => value + 1)}
-              className="btn btn-outline btn-sm mt-1 min-h-11 sm:min-h-9"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
-            </button>
-          </div>
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Retry
+          </button>
         </div>
       )}
 
       {loadState.status === "ready" && (
-        <div className="grid min-w-0 gap-5 px-4 py-5 sm:px-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
-          <div className="min-w-0">
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <div className="panel-flat min-w-0 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold tracking-tight">
-                    Google Calendar
-                  </h3>
-                  <span className="chip shrink-0">OAuth</span>
-                </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-                  Read/write event access on your primary Google Calendar.
-                </p>
-                {loadState.configured.google ? (
-                  <a
-                    href="/api/calendar/oauth/google/start"
-                    className="btn btn-outline btn-sm mt-3 min-h-11 w-full sm:min-h-9"
+        <div className="mt-7 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,410px)_minmax(0,1fr)] lg:items-start">
+          <div className="panel-flat min-w-0 overflow-hidden">
+            <div className="border-b border-line p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="text-sm font-semibold tracking-[-0.01em]">
+                  Google Calendar
+                </h3>
+                <span className="text-[10px] font-medium text-muted">
+                  OAuth
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                Read/write access to your primary Google Calendar.
+              </p>
+              {loadState.configured.google ? (
+                <a
+                  href="/api/calendar/oauth/google/start"
+                  className="btn btn-outline btn-sm mt-3 min-h-11 w-full sm:min-h-9"
+                >
+                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Connect Google Calendar
+                </a>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled
+                    aria-describedby="google-unconfigured-hint"
+                    className="btn btn-outline btn-sm mt-3 min-h-11 w-full disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-9"
                   >
-                    <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Connect Google Calendar
-                  </a>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      disabled
-                      aria-describedby="google-unconfigured-hint"
-                      className="btn btn-outline btn-sm mt-3 min-h-11 w-full disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-9"
-                    >
-                      Connect Google Calendar
-                    </button>
-                    <p
-                      id="google-unconfigured-hint"
-                      className="mt-2 text-[11px] leading-relaxed text-muted"
-                    >
-                      <span className="font-semibold text-ink">
-                        Not configured on this deployment.
-                      </span>{" "}
-                      Use the free .ics subscribe feed above instead.
-                    </p>
-                  </>
-                )}
-              </div>
-
-              <div className="panel-flat min-w-0 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold tracking-tight">
-                    Microsoft Outlook
-                  </h3>
-                  <span className="chip shrink-0">OAuth</span>
-                </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-                  Read/write event access to your Microsoft 365 or Outlook.com
-                  calendar.
-                </p>
-                {loadState.configured.microsoft ? (
-                  <a
-                    href="/api/calendar/oauth/microsoft/start"
-                    className="btn btn-outline btn-sm mt-3 min-h-11 w-full sm:min-h-9"
+                  </button>
+                  <p
+                    id="google-unconfigured-hint"
+                    className="mt-2 text-[11px] leading-relaxed text-muted"
                   >
-                    <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Connect Outlook Calendar
-                  </a>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      disabled
-                      aria-describedby="microsoft-unconfigured-hint"
-                      className="btn btn-outline btn-sm mt-3 min-h-11 w-full disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-9"
-                    >
-                      Connect Outlook Calendar
-                    </button>
-                    <p
-                      id="microsoft-unconfigured-hint"
-                      className="mt-2 text-[11px] leading-relaxed text-muted"
-                    >
-                      <span className="font-semibold text-ink">
-                        Not configured on this deployment.
-                      </span>{" "}
-                      Use the free .ics subscribe feed above instead.
-                    </p>
-                  </>
-                )}
+                    <span className="font-semibold text-foreground">
+                      Not configured on this deployment.
+                    </span>{" "}
+                    Use the free .ics subscribe feed above instead.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="border-b border-line p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="text-sm font-semibold tracking-[-0.01em]">
+                  Microsoft Outlook
+                </h3>
+                <span className="text-[10px] font-medium text-muted">
+                  OAuth
+                </span>
               </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                Read/write access to Microsoft 365 or Outlook.com.
+              </p>
+              {loadState.configured.microsoft ? (
+                <a
+                  href="/api/calendar/oauth/microsoft/start"
+                  className="btn btn-outline btn-sm mt-3 min-h-11 w-full sm:min-h-9"
+                >
+                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Connect Outlook Calendar
+                </a>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled
+                    aria-describedby="microsoft-unconfigured-hint"
+                    className="btn btn-outline btn-sm mt-3 min-h-11 w-full disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-9"
+                  >
+                    Connect Outlook Calendar
+                  </button>
+                  <p
+                    id="microsoft-unconfigured-hint"
+                    className="mt-2 text-[11px] leading-relaxed text-muted"
+                  >
+                    <span className="font-semibold text-foreground">
+                      Not configured on this deployment.
+                    </span>{" "}
+                    Use the free .ics subscribe feed above instead.
+                  </p>
+                </>
+              )}
             </div>
 
             <CalDavForm
@@ -1435,25 +1447,24 @@ export default function CalendarSyncPanel() {
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold tracking-tight">
+              <h3 className="text-sm font-semibold tracking-[-0.01em]">
                 Connected calendars
               </h3>
-              <span className="chip">
+              <span className="text-[11px] font-medium text-muted">
                 {loadState.connections.length} connected
               </span>
             </div>
 
             {loadState.connections.length === 0 ? (
-              <div className="panel-flat mt-3 flex flex-col items-center gap-2 px-4 py-10 text-center">
+              <div className="mt-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line px-4 py-10 text-center">
                 <CheckCircle2
                   className="h-5 w-5 text-muted"
                   aria-hidden="true"
                 />
                 <p className="text-sm font-medium">No calendars connected yet</p>
-                <p className="max-w-sm text-xs leading-relaxed text-muted">
+                <p className="max-w-xs text-xs leading-relaxed text-muted">
                   Connect a provider or CalDAV calendar to push rounds
-                  automatically. Until then, your .ics export and subscribe feed
-                  above keep working.
+                  automatically.
                 </p>
               </div>
             ) : (
@@ -1474,22 +1485,21 @@ export default function CalendarSyncPanel() {
               </div>
             )}
 
-            <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-muted">
+            <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-muted">
               <ShieldCheck
                 className="mt-0.5 h-3.5 w-3.5 shrink-0"
                 aria-hidden="true"
               />
               <span>
-                Credentials are encrypted at rest. Synced events update, move,
-                and cancel automatically as rounds change. Disconnecting removes
-                events ContestRadar created.
+                Credentials are encrypted at rest. Disconnecting removes events
+                ContestRadar created.
               </span>
             </p>
           </div>
         </div>
       )}
 
-      <div className="border-t border-line bg-panel-2/40 px-4 py-3 sm:px-5">
+      <div className="mt-6 border-t border-line pt-3">
         <p
           role="status"
           aria-live="polite"

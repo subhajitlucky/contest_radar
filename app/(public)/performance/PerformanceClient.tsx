@@ -9,7 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { Copy, Plus, TrendingUp } from "lucide-react";
+import { ChevronDown, Copy, Plus } from "lucide-react";
 import {
   MAX_PERFORMANCE_HANDLES,
   PERFORMANCE_PLATFORMS,
@@ -401,220 +401,203 @@ export default function PerformanceClient({
   const currentMeta = PERFORMANCE_PLATFORM_META[platform];
 
   return (
-    <div className="min-w-0 pb-16">
+    <div className="min-w-0 pb-16 sm:pb-20">
       <section className="border-b border-line">
-        <div className="px-4 py-10 sm:px-6 lg:px-8">
-          <p className="eyebrow flex items-center gap-2">
-            <TrendingUp className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-            Performance tracker
-          </p>
-          <h1 className="display mt-4 max-w-4xl text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl">
-            Multi-Platform <span className="serif-accent">Performance</span>
-          </h1>
-          <p className="display mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-            One handle. <span className="serif-accent">Every rating.</span>
-          </p>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-            Track ratings, contest rhythm, and practice gaps across Codeforces,
-            AtCoder, LeetCode, CodeChef, and HackerRank in one shareable view.
-            Free, no login required.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="chip">5 platforms</span>
-            <span className="chip">Shareable URL</span>
-            <span className="chip">Free</span>
+        <div className="cr-container grid min-w-0 items-start gap-8 pb-10 pt-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:items-end lg:gap-12 lg:pb-12 lg:pt-14">
+          <div className="min-w-0 cr-rise">
+            <p className="cr-kicker">Performance tracker</p>
+            <h1 className="display mt-5 text-[clamp(2.7rem,5.6vw,4.9rem)] font-bold leading-[0.9] tracking-[-0.06em]">
+              Multi-Platform <span className="text-signal">Performance</span>
+            </h1>
+            <p className="cr-lede mt-5">
+              Every rating, contest, and practice gap across five platforms — one
+              shareable view.
+            </p>
           </div>
-        </div>
-      </section>
 
-      <section className="px-4 pt-6 sm:px-6 lg:px-8">
-        <div className="panel min-w-0 p-4 sm:p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
+          <div className="cr-surface-glass relative min-w-0 p-5 cr-rise cr-rise-1 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="eyebrow">Add a handle</p>
-              <h2 className="mt-1 text-base font-semibold tracking-tight">
-                Compare up to {MAX_PERFORMANCE_HANDLES} platforms
-              </h2>
+              <span className="mono text-[10px] tracking-wider text-muted">
+                {entries.length}/{MAX_PERFORMANCE_HANDLES} selected
+              </span>
             </div>
-            <span className="mono text-[10px] uppercase tracking-wider text-muted">
-              {entries.length}/{MAX_PERFORMANCE_HANDLES} selected
-            </span>
-          </div>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-[170px_minmax(0,1fr)_auto] sm:items-end">
-              <div className="min-w-0">
-                <label
-                  htmlFor="performance-platform"
-                  className="eyebrow mb-1.5 block"
-                >
-                  Platform
-                </label>
-                <div className="relative" data-platform={platform}>
-                  <span
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-                    aria-hidden="true"
+            <form onSubmit={handleSubmit} className="mt-4 space-y-3" noValidate>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,150px)_minmax(0,1fr)]">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="performance-platform"
+                    className="eyebrow mb-1.5 block"
                   >
-                    <span className="platform-dot block" />
-                  </span>
-                  <select
-                    id="performance-platform"
-                    value={platform}
+                    Platform
+                  </label>
+                  <div className="relative" data-platform={platform}>
+                    <span
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    >
+                      <span className="platform-dot block" />
+                    </span>
+                    <select
+                      id="performance-platform"
+                      value={platform}
+                      onChange={(event) => {
+                        setPlatform(event.target.value as PerformancePlatform);
+                        setFormError(null);
+                      }}
+                      className="field h-10 w-full appearance-none pl-8 pr-8"
+                    >
+                      {PERFORMANCE_PLATFORMS.map((key) => (
+                        <option key={key} value={key}>
+                          {PERFORMANCE_PLATFORM_META[key].label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="performance-handle"
+                    className="eyebrow mb-1.5 block"
+                  >
+                    Handle
+                  </label>
+                  <input
+                    id="performance-handle"
+                    value={handleInput}
                     onChange={(event) => {
-                      setPlatform(event.target.value as PerformancePlatform);
-                      setFormError(null);
+                      setHandleInput(event.target.value);
+                      if (formError) setFormError(null);
                     }}
-                    className="field h-10 w-full appearance-none pl-8"
-                  >
-                    {PERFORMANCE_PLATFORMS.map((key) => (
-                      <option key={key} value={key}>
-                        {PERFORMANCE_PLATFORM_META[key].label}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder={currentMeta.placeholder}
+                    className="field h-10"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={64}
+                    aria-describedby="performance-handle-hint"
+                    aria-invalid={formError ? true : undefined}
+                  />
                 </div>
               </div>
 
-              <div className="min-w-0">
-                <label
-                  htmlFor="performance-handle"
-                  className="eyebrow mb-1.5 block"
-                >
-                  Handle
-                </label>
-                <input
-                  id="performance-handle"
-                  value={handleInput}
-                  onChange={(event) => {
-                    setHandleInput(event.target.value);
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder={currentMeta.placeholder}
-                  className="field h-10"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  maxLength={64}
-                  aria-describedby="performance-handle-hint"
-                  aria-invalid={formError ? true : undefined}
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="btn btn-signal h-10 w-full sm:w-auto"
-              >
+              <button type="submit" className="btn btn-signal h-10 w-full">
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add handle
               </button>
-            </div>
 
-            <p
-              id="performance-handle-hint"
-              className="text-[11px] leading-relaxed text-muted"
-            >
-              {currentMeta.label}: {currentMeta.handleHint}
-            </p>
-
-            {formError && (
               <p
-                id="performance-add-error"
-                role="alert"
-                className="rounded-lg border border-hot/40 bg-panel-2 px-3 py-2 text-xs text-hot"
+                id="performance-handle-hint"
+                className="text-[11px] leading-relaxed text-muted"
               >
-                {formError}
+                {currentMeta.label}: {currentMeta.handleHint}
               </p>
-            )}
-          </form>
 
-          {recent.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="eyebrow">Recent</span>
-              {recent.map((item) => {
-                const meta = PERFORMANCE_PLATFORM_META[item.platform];
-                return (
-                  <button
-                    key={`${item.platform}:${item.normalizedHandle}`}
-                    type="button"
-                    data-platform={item.platform}
-                    onClick={() => addSelection(item.platform, item.handle)}
-                    className="chip max-w-full normal-case tracking-normal transition-colors hover:border-signal hover:text-ink"
-                    title={`Add ${meta.label} handle ${item.handle}`}
-                    aria-label={`Add ${meta.label} handle ${item.handle}`}
-                  >
-                    <span className="platform-dot" aria-hidden="true" />
-                    <span className="truncate">{meta.label}</span>
-                    <span className="mono truncate text-[10px] text-muted">
-                      {item.handle}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-            <p className="min-w-0 text-[11px] leading-relaxed text-muted">
-              {signedIn ? (
-                <>
-                  Signed in — manage saved handles on your{" "}
-                  <Link
-                    href="/profile"
-                    className="font-semibold text-signal hover:underline"
-                  >
-                    profile
-                  </Link>
-                  .
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="font-semibold text-signal hover:underline"
-                  >
-                    Sign in
-                  </Link>{" "}
-                  to save handles on your profile.
-                </>
+              {formError && (
+                <p
+                  id="performance-add-error"
+                  role="alert"
+                  className="border-l-2 border-hot pl-2.5 text-xs leading-relaxed text-hot"
+                >
+                  {formError}
+                </p>
               )}
-            </p>
-            {entries.length > 0 && (
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="btn btn-outline btn-sm"
-              >
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                {copied ? "Link copied" : "Copy share link"}
-              </button>
+            </form>
+
+            {recent.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] text-muted">Recent</span>
+                {recent.map((item) => {
+                  const meta = PERFORMANCE_PLATFORM_META[item.platform];
+                  return (
+                    <button
+                      key={`${item.platform}:${item.normalizedHandle}`}
+                      type="button"
+                      data-platform={item.platform}
+                      onClick={() => addSelection(item.platform, item.handle)}
+                      className="chip max-w-full transition-colors hover:border-signal hover:text-foreground"
+                      title={`Add ${meta.label} handle ${item.handle}`}
+                      aria-label={`Add ${meta.label} handle ${item.handle}`}
+                    >
+                      <span className="platform-dot" aria-hidden="true" />
+                      <span className="truncate">{meta.label}</span>
+                      <span className="mono truncate text-[10px] text-muted">
+                        {item.handle}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <p className="min-w-0 text-[11px] leading-relaxed text-muted">
+                {signedIn ? (
+                  <>
+                    Signed in — manage saved handles on your{" "}
+                    <Link
+                      href="/profile"
+                      className="font-medium text-signal hover:underline"
+                    >
+                      profile
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      className="font-medium text-signal hover:underline"
+                    >
+                      Sign in
+                    </Link>{" "}
+                    to save handles on your profile.
+                  </>
+                )}
+              </p>
+              {entries.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="btn btn-outline btn-sm"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  {copied ? "Link copied" : "Copy share link"}
+                </button>
+              )}
+            </div>
+            <p className="sr-only" role="status" aria-live="polite">
+              {copied ? "Share link copied to clipboard." : ""}
+            </p>
           </div>
-          <p className="sr-only" role="status" aria-live="polite">
-            {copied ? "Share link copied to clipboard." : ""}
-          </p>
         </div>
       </section>
 
       {entries.length === 0 ? (
         <section
-          className="px-4 pt-4 sm:px-6 lg:px-8"
+          className="cr-container pt-8 sm:pt-10"
           aria-labelledby="performance-empty-heading"
         >
-          <div className="panel min-w-0 p-6 sm:p-8">
+          <div className="border-t border-line pt-8">
             <p className="eyebrow">Start with one handle</p>
             <h2
               id="performance-empty-heading"
-              className="display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+              className="display mt-2 text-[clamp(2.2rem,4.4vw,3.4rem)] font-bold leading-[0.96] tracking-[-0.055em]"
             >
               One handle. Every rating.
             </h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
-              Add a public handle above to preview a platform card, normalized
-              rating chart, contest activity, and practice gaps. The URL updates
-              automatically so you can share the comparison.
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
+              Add a public handle above to see your platform card, rating curve,
+              contest rhythm, and practice gaps.
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="eyebrow">Examples</span>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-[11px] text-muted">Examples</span>
               {EXAMPLE_HANDLES.map((example) => {
                 const meta = PERFORMANCE_PLATFORM_META[example.platform];
                 return (
@@ -626,7 +609,7 @@ export default function PerformanceClient({
                       setPlatform(example.platform);
                       addSelection(example.platform, example.handle);
                     }}
-                    className="chip normal-case tracking-normal transition-colors hover:border-signal hover:text-ink"
+                    className="chip transition-colors hover:border-signal hover:text-foreground"
                   >
                     <span className="platform-dot" aria-hidden="true" />
                     <span>{meta.label}</span>
@@ -640,26 +623,10 @@ export default function PerformanceClient({
           </div>
         </section>
       ) : (
-        <>
-          {readyProfiles.length > 0 && (
-            <>
-              <div className="px-4 pt-4 sm:px-6 lg:px-8">
-                <StatsGrid insights={insights} />
-              </div>
-              <div className="grid min-w-0 gap-4 px-4 pt-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-                <RatingProgressChart insights={insights} />
-                <ContestActivityChart insights={insights} />
-              </div>
-              <div className="px-4 pt-4 sm:px-6 lg:px-8">
-                <InsightsPanel insights={insights} />
-              </div>
-            </>
-          )}
+        <div className="cr-container space-y-10 pt-8 sm:pt-10">
+          {readyProfiles.length > 0 && <StatsGrid insights={insights} />}
 
-          <section
-            className="px-4 pt-4 sm:px-6 lg:px-8"
-            aria-label="Platform profiles"
-          >
+          <section className="min-w-0" aria-label="Platform profiles">
             <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {entries.map((entry) => (
                 <PlatformCard
@@ -675,7 +642,17 @@ export default function PerformanceClient({
               ))}
             </div>
           </section>
-        </>
+
+          {readyProfiles.length > 0 && (
+            <>
+              <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+                <RatingProgressChart insights={insights} />
+                <ContestActivityChart insights={insights} />
+              </div>
+              <InsightsPanel insights={insights} />
+            </>
+          )}
+        </div>
       )}
     </div>
   );

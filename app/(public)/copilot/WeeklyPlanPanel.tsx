@@ -82,17 +82,19 @@ export default function WeeklyPlanPanel({
     <section aria-labelledby="weekly-plan-heading" className="min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-2xl">
-          <p className="eyebrow">This week · {plan.weekLabel}</p>
+          <p className="cr-kicker">This week · {plan.weekLabel}</p>
           <h2
             id="weekly-plan-heading"
-            className="display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="display mt-2 text-[clamp(1.9rem,3.4vw,2.6rem)] font-bold leading-[0.95] tracking-[-0.05em]"
           >
             Weekly prep plan.
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{plan.insights.summary}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            {plan.insights.summary}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="chip border-signal/40 text-signal">
+          <span className="text-xs font-medium text-signal">
             {plan.tier.label} · {plan.tier.rangeLabel}
           </span>
           <Link href="/virtual" className="btn btn-outline btn-sm">
@@ -102,16 +104,22 @@ export default function WeeklyPlanPanel({
         </div>
       </div>
 
-      <div className="panel mt-5 overflow-hidden">
+      <div className="panel mt-5 min-w-0 overflow-hidden">
         <div className="border-b border-line p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="eyebrow">Focus this week</p>
-              <p className="mt-1 break-words text-sm font-semibold">{plan.focusLabel}</p>
+              <p className="mt-1 break-words text-base font-semibold">
+                {plan.focusLabel}
+              </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {done > 0 && (
-                <button type="button" onClick={reset} className="btn btn-ghost btn-sm">
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="btn btn-ghost btn-sm min-h-10"
+                >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset
                 </button>
@@ -126,7 +134,7 @@ export default function WeeklyPlanPanel({
           </div>
 
           <div
-            className="mt-4 h-2 overflow-hidden rounded-full bg-panel-2"
+            className="mt-4 h-1.5 overflow-hidden rounded-full bg-panel-2"
             role="progressbar"
             aria-label="Weekly prep plan progress"
             aria-valuemin={0}
@@ -143,8 +151,7 @@ export default function WeeklyPlanPanel({
             {done} of {total} tasks complete.
           </p>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            Progress is saved in this browser for @{handle} for the week of {plan.weekStart}.
-            No account needed.
+            Saved in this browser for @{handle} · week of {plan.weekStart}.
           </p>
         </div>
 
@@ -158,11 +165,11 @@ export default function WeeklyPlanPanel({
               <li
                 key={task.id}
                 className={`flex min-w-0 gap-3 px-5 py-4 transition-colors sm:px-6 ${
-                  checked ? "bg-panel-2/50" : ""
+                  checked ? "bg-panel-2/40" : ""
                 }`}
               >
                 <span
-                  className="mono mt-0.5 hidden w-6 shrink-0 text-[11px] font-semibold text-muted sm:block"
+                  className="mono mt-0.5 hidden w-5 shrink-0 text-[11px] text-muted sm:block"
                   aria-hidden="true"
                 >
                   {String(index + 1).padStart(2, "0")}
@@ -176,33 +183,29 @@ export default function WeeklyPlanPanel({
                   aria-describedby={detailId}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <label
                       htmlFor={checkboxId}
                       className={`cursor-pointer break-words text-sm font-semibold leading-snug ${
-                        checked ? "text-muted line-through" : ""
+                        checked ? "text-muted line-through" : "text-ink"
                       }`}
                     >
                       {task.title}
                     </label>
-                    <span className="chip shrink-0 px-1.5 py-1 text-[10px]">
-                      {task.category}
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {task.minutes} min
+                    <span className="text-[11px] text-muted">
+                      {task.category} · {task.minutes} min
                     </span>
                   </div>
 
                   <p
                     id={detailId}
-                    className="mt-1.5 break-words text-xs leading-relaxed text-muted"
+                    className="mt-1 break-words text-xs leading-relaxed text-muted"
                   >
                     {task.detail}
                   </p>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span className="mono text-[10px] uppercase tracking-wider text-muted">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-[11px] leading-relaxed text-muted">
                       {task.reason}
                     </span>
                     {task.link &&
@@ -212,7 +215,10 @@ export default function WeeklyPlanPanel({
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-signal underline-offset-4 hover:underline"
                         >
                           {task.link.label}
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          <ArrowUpRight
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          />
                         </Link>
                       ) : (
                         <a
@@ -222,7 +228,10 @@ export default function WeeklyPlanPanel({
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-signal underline-offset-4 hover:underline"
                         >
                           {task.link.label}
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          <ArrowUpRight
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          />
                         </a>
                       ))}
                   </div>
