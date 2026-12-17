@@ -1,38 +1,68 @@
 # ContestRadar
 
-Free, multi-platform contest tracking for competitive programmers. Codeforces,
-LeetCode, CodeChef, AtCoder, and HackerRank in one live schedule — with calendar
-feeds, a Telegram bot, and no paywalls.
+Free, multi-platform contest tracking for competitive programmers. Codeforces, LeetCode, CodeChef, AtCoder, and HackerRank in one live schedule — with calendar tools, alerts, practice tracking, and no paywalls.
 
 - Live: https://contestradar.vercel.app
 - Architecture: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
-- Roadmap: [FEATURES.md](./FEATURES.md)
+- Historical roadmap: [FEATURES.md](./FEATURES.md) (dated; README is the current source of truth)
+- Remaining work: [REMAINING.md](./REMAINING.md)
 - Support: [SUPPORT.md](./SUPPORT.md)
 
 ## Features
 
-- One normalized schedule across five platforms.
-- Platform filters on `/contests` and a live ticking countdown.
-- Google Calendar links per contest and `.ics` feeds for all or one platform.
-- Telegram bot: `/upcoming`, `/platforms`, `/subscribe`, `/status`, `/unsubscribe`.
-- Contest detail data via `/api/contests/[id]`, stats via `/api/stats`.
+### Schedule and discovery
+- One normalized schedule across five platforms, with per-source failure isolation.
+- Platform filters, search, agenda/grid views, and live ticking countdowns on `/contests`.
+- Shareable contest detail pages at `/contests/[platform]/[id]` with Event JSON-LD.
 - Source health at `/status` with last success, latency, failures, and last refresh.
 - Aggregate `/api/health` check plus a 30-minute GitHub Actions health workflow.
-- Light/dark styling, sitemap, robots, and a responsive layout.
+- Light/dark styling, sitemap, robots, and a responsive layout down to mobile widths.
+
+### Calendar tools
+- **Calendar Studio** at `/calendar`: pick platforms and a 7/30/90-day window, spot overlapping rounds, and export `.ics` feeds.
+- Per-contest Google Calendar links and single-platform `.ics` feeds.
+- Two-way calendar sync (CalDAV/feed connections) with encrypted tokens; configure `CALENDAR_TOKEN_SECRET`.
+- Embeddable compact calendar at `/embed/calendar` with platform and theme query parameters.
+
+### Contest-day and practice tools
+- **Contest Day Companion** at `/companion` for the run-up to and during a round.
+- **Contest Copilot** at `/copilot` — a free helper for contest-day decisions.
+- **Virtual contests** at `/virtual`: timed sessions over past Codeforces rounds, stored locally.
+- **Practice** at `/practice` with rating-aware recommendations into CSCosmos.
+- **Multi-platform performance tracker** at `/performance` and **post-mortem & upsolve coach** at `/postmortem`.
+- Local favorites/saved contests, synced to an account when signed in.
+- Codeforces handle linking, stored rating history, weekly contest streaks, and an opt-in leaderboard at `/leaderboard`.
+
+### Alerts
+- Email alerts with double opt-in and unsubscribe (Resend).
+- Telegram bot commands: `/upcoming`, `/platforms`, `/subscribe`, `/status`, `/unsubscribe`.
+- Discord channel webhooks and browser web push (VAPID + service worker).
+- One idempotent scheduled sender at `/api/alerts/cron`, triggered every five minutes.
+
+### Community, teams, and live rooms
+- **Community & college contests** at `/community`, with submission at `/community/submit` and moderation at `/community/moderation` (protected by `COMMUNITY_MODERATION_TOKEN`).
+- **Teams & clubs** at `/teams` and `/teams/[id]` for signed-in users.
+- **Live watch rooms** at `/watch`, `/watch/[code]`, and join links at `/watch/join/[code]`.
+
+### Developer surface
+- Versioned public API under `/api/v1/*` with OpenAPI at `/api/v1/openapi.json`.
+- API docs at `/developers`; per-user API keys managed through `/api/user/api-keys`.
+- Account webhooks and preferences under `/api/user/webhooks` and `/api/user/alerts`.
+- Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
 
 ## Public site and dashboard
 
-- **Public** — `/` (homepage), `/contests`, `/practice`, `/alerts`,
-  `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
-  `/login`. These use the public header and footer.
-- **Signed in** — `/dashboard` and `/profile` require an account and use the app
-  shell (sidebar, top bar, mobile navigation).
+- **Public** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. These use the public header and footer.
+- **Signed in** — `/dashboard`, `/profile`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation).
 
 ## Stack
 
-- Next.js 16 App Router, React 19, TypeScript, Tailwind CSS.
-- Server components + route handlers; Postgres is required for persisted schedules, accounts, and alerts.
+- Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4.
+- Server components + route handlers.
+- Postgres (Neon/Supabase free tier or any Postgres) for persisted schedules, accounts, alerts, teams, community submissions, and watch rooms.
+- Resend for magic-link and alert email; web-push for browser notifications.
 - Data adapters in `lib/contestService.ts`; schedule storage in `lib/contestStore.ts`.
+- Unit tests with Vitest; browser and API E2E tests with Playwright.
 
 ## Data sources
 
@@ -44,8 +74,7 @@ feeds, a Telegram bot, and no paywalls.
 | AtCoder | kenkoooo resource JSON, HTML fallback | Prefers JSON; scrapes the contests page when no future rows exist |
 | HackerRank | Public upcoming contests endpoint | Rated and hiring contests |
 
-Each adapter runs independently with `Promise.allSettled`; a failed source does not
-take down the schedule. If every source fails, a small fallback schedule is shown.
+Each adapter runs independently with `Promise.allSettled`; a failed source does not take down the schedule. If every source fails, a small fallback schedule is shown.
 
 ## Local development
 
@@ -72,9 +101,7 @@ npm run build
 PLAYWRIGHT_WEB_SERVER_COMMAND="npm run start" npm run test:e2e
 ```
 
-The suite covers public routes, timezone selection, embed overrides, health,
-schedule reads, origin checks, rate limits, and auth gating. CI runs it against
-a Postgres service.
+The suite covers public routes, timezone selection, embed overrides, health, schedule reads, origin checks, rate limits, and auth gating. CI runs it against a Postgres service.
 
 ## Environment
 
@@ -86,98 +113,101 @@ Copy `.env.example` to `.env.local` and fill only what you need.
 | `TELEGRAM_BOT_TOKEN` | Bot token from BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | Secret sent by Telegram with each update |
 | `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Public bot link on `/alerts` |
-| `DATABASE_URL` | Postgres connection string for alert subscriptions |
+| `DATABASE_URL` | Postgres connection string for schedules, accounts, alerts, teams, community, and watch rooms |
 | `DATABASE_SSL` | Set `disable` for a local Postgres without SSL |
-| `RESEND_API_KEY` | Resend API key for email alerts |
+| `DATABASE_SSL_CA` | Optional PEM CA certificate (use `\n` for line breaks) for providers with a custom CA |
+| `RESEND_API_KEY` | Resend API key for magic-link login and email alerts |
 | `ALERT_FROM_EMAIL` | Verified sender, e.g. `ContestRadar <alerts@example.com>` |
-| `CRON_SECRET` | Bearer token for `/api/alerts/cron` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Browser push keys from `npx web-push generate-vapid-keys` |
+| `VAPID_SUBJECT` | Contact URI for web push, e.g. `mailto:alerts@example.com` |
+| `CRON_SECRET` | Bearer token for `/api/alerts/cron`, contest refresh, ratings refresh, and calendar sync cron |
+| `CALENDAR_TOKEN_SECRET` | Long random secret used to protect calendar sync/feed tokens; calendar sync fails closed without it |
+| `COMMUNITY_MODERATION_TOKEN` | Unlocks `/community/moderation` and the moderation API |
 | `NEXT_PUBLIC_GITHUB_SPONSORS` | Support link |
 | `NEXT_PUBLIC_SUPPORT_UPI` | UPI support link |
 
-## Alert storage and delivery
+## Database setup
 
-Alerts need a Postgres database and an email provider. Both have free tiers.
-
-1. Create a Postgres database (Neon or Supabase free tier) and set `DATABASE_URL`.
-2. Run the schema in [`db/alerts.sql`](./db/alerts.sql) against it.
-3. Create a [Resend](https://resend.com) API key, verify a sending domain, and set
-   `RESEND_API_KEY` and `ALERT_FROM_EMAIL`.
-4. Set a long random `CRON_SECRET`.
-5. The scheduled workflow in `.github/workflows/alerts.yml` calls
-   `/api/alerts/cron` every five minutes. Add `CRON_SECRET` as a GitHub Actions
-   secret. GitHub may delay scheduled runs under load.
-6. Email subscriptions use double opt-in: subscribe, click the confirmation link,
-   then reminders start.
-
-If these variables are missing, Telegram and calendar feeds still work; email
-subscription returns an honest `503` instead of failing silently.
-
-## Contest schedule storage
-
-The schedule works live without a database. To persist contests, snapshots, and
-source health, apply the migrations:
+Apply all migrations with the idempotent runner:
 
 ```bash
 DATABASE_URL="postgres://..." npm run db:migrate
 ```
 
-The script applies every `db/*.sql` file once and records it in
-`schema_migrations`. Manual `psql -f db/contests.sql` still works, but the script is
-the supported path.
+It applies every `db/*.sql` file once and records it in `schema_migrations`. Manual `psql -f` still works, but the script is supported. Schema files cover:
+
+- `contests.sql` — normalized contests, snapshots, source health.
+- `alerts.sql`, `zzz-alerts-pending.sql`, `zzzz-alerts-lifecycle.sql`, `zzzzzzzz-alerts-convenience.sql` — email, Telegram, Discord, push subscriptions and delivery logs.
+- `auth.sql` — users, magic-link tokens, sessions, account favorites.
+- `rate_limits.sql` — per-IP counters.
+- `zzzz-api-keys.sql`, `zzzzzz-teams.sql`, `zzzzzzz-webhooks.sql` — developer API keys, teams, and account webhooks.
+- `zzzzzzzzz-calendar-sync.sql` — calendar connections and sync state.
+- `zzzzzzzzzz-platform-handles.sql` — multi-platform handles.
+- `zzzzzzzzzzzz-community-contests.sql` — community contest submissions.
+- `zzzzzzzzzzzzz-watch-rooms.sql` — live watch rooms.
+- `zz-security-lockdown.sql` — database security hardening.
+
+## Contest schedule storage
+
+The schedule works live without a database; persisted schedules, accounts, alerts, teams, community boards, and watch rooms need Postgres.
 
 When `DATABASE_URL` is set:
 
-- `/api/cron/refresh-contests` fetches every adapter, upserts normalized contests,
-  records snapshot changes, and updates source health.
-- Pages read the stored schedule first and fall back to live adapters if the database
-  is empty or unavailable.
-- If the stored schedule is older than 15 minutes, the next request schedules a
-  background refresh; a Postgres advisory lock prevents duplicate refreshes.
-- `/api/source-health` returns per-source last success, last error, latency, and
-  consecutive failures.
-- `.github/workflows/contests.yml` triggers the refresh every 15 minutes.
+- `/api/cron/refresh-contests` fetches every adapter, upserts normalized contests, records snapshot changes, and updates source health.
+- Pages read the stored schedule first and fall back to live adapters if the database is empty or unavailable.
+- If the stored schedule is older than 15 minutes, the next request schedules a background refresh; a Postgres advisory lock prevents duplicate refreshes.
+- `/api/source-health` returns per-source last success, last error, latency, and consecutive failures.
+- `.github/workflows/contests.yml` triggers the refresh every 15 minutes; `.github/workflows/alerts.yml` sends alerts every 5 minutes; `.github/workflows/ratings.yml` refreshes linked handles every 6 hours; `.github/workflows/health.yml` checks health every 30 minutes.
 
-`CRON_SECRET` protects both the alert sender and the contest refresh endpoint.
+`CRON_SECRET` protects the cron endpoints.
+
+## Alerts and delivery
+
+Alerts need a Postgres database plus the provider credentials for the channels you enable.
+
+1. Create a Postgres database (Neon or Supabase free tier) and set `DATABASE_URL`.
+2. Run `npm run db:migrate`.
+3. For email, create a [Resend](https://resend.com) API key, verify a sending domain, and set `RESEND_API_KEY` and `ALERT_FROM_EMAIL`.
+4. Set a long random `CRON_SECRET` and `CALENDAR_TOKEN_SECRET`.
+5. Add `CRON_SECRET` as a GitHub Actions secret so `.github/workflows/alerts.yml` can call `/api/alerts/cron` every five minutes. GitHub may delay scheduled runs under load.
+6. Email subscriptions use double opt-in: subscribe, click the confirmation link, then reminders start.
+
+If these variables are missing, Telegram and calendar feeds still work; email subscription returns an honest `503` instead of failing silently.
 
 ## Rate limits
 
-Run `db/rate_limits.sql` once. The app applies per-IP limits to auth requests,
-alert and push subscriptions, Discord setup, favorites sync, Codeforces linking,
-and leaderboard settings. Old counters are cleaned up by the contest refresh cron.
+`db/rate_limits.sql` creates per-IP counters. The app applies per-IP limits to auth requests, alert and push subscriptions, Discord setup, favorites sync, Codeforces linking, team/community mutations, watch rooms, and leaderboard settings. Old counters are cleaned up by the contest refresh cron.
 
 ## Browser push and Discord
 
-Generate VAPID keys with `npx web-push generate-vapid-keys`, then set
-`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and the same public key as
-`NEXT_PUBLIC_VAPID_PUBLIC_KEY`. The service worker is served from `/sw.js`.
+Generate VAPID keys with `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and the same public key as `NEXT_PUBLIC_VAPID_PUBLIC_KEY`. The service worker is served from `/sw.js`.
 
-Discord uses channel webhooks. Create one in Discord under Server Settings →
-Integrations → Webhooks, then paste it into the Discord tab on `/alerts`. The server
-stores the webhook and posts contest reminders through the existing cron sender.
+Discord uses channel webhooks. Create one in Discord under Server Settings → Integrations → Webhooks, then paste it into the Discord tab on `/alerts`. The server restricts webhook targets to Discord hosts and posts contest reminders through the existing cron sender.
 
-Re-run `db/alerts.sql` after upgrading; it adds push tables and the Discord channel
-constraint.
+## Accounts and sync
 
-## Accounts
-
-Accounts are passwordless email magic links. Run [`db/auth.sql`](./db/auth.sql) to create
-`users`, `login_tokens`, `sessions`, and `user_favorites`. Reuse the existing Postgres
-and Resend configuration.
+Accounts are passwordless email magic links. Reuse the existing Postgres and Resend configuration.
 
 - `/login` requests a one-time link.
 - `/api/auth/verify` creates an HttpOnly session cookie.
 - `/api/user/favorites` syncs the local Saved list when signed in.
 - Sessions expire after 30 days; sign out from `/profile`.
-- Link a Codeforces handle from `/profile` to store rating history, weekly streaks, and
-  optionally join `/leaderboard`.
-- `/api/ratings/refresh` refreshes linked handles; run it from the ratings GitHub Action
-  every six hours.
+- Link a Codeforces handle from `/profile` to store rating history, weekly streaks, and optionally join `/leaderboard`.
+- `/api/ratings/refresh` refreshes linked handles every six hours via GitHub Actions.
+- `/teams`, `/watch`, and account webhooks require a signed-in session.
 
-## Embeds and virtual contests
+## Calendar Studio and sync
 
-- Embed the compact calendar at `/embed/calendar` (query: `platform`, `theme`).
-- Run a timed virtual contest over a past Codeforces round at `/virtual`. Sessions are
-  stored locally; ContestRadar does not judge submissions.
+- Build filtered `.ics` feeds at `/api/calendar.ics` (all platforms) or `/api/calendar.ics?platform=leetcode`.
+- Use `/calendar` to choose a 7, 30, or 90-day window, spot clashes, export, or subscribe to a live feed.
+- Calendar sync routes live under `/api/calendar/*` (connections, CalDAV, sync) and `/api/cron/calendar-sync`. Tokens are protected with `CALENDAR_TOKEN_SECRET`.
+- Embed the compact calendar at `/embed/calendar` (`platform`, `theme` query parameters).
+
+## Community, teams, and watch rooms
+
+- Community contests: browse at `/community`, submit at `/community/submit`, moderate at `/community/moderation` using `COMMUNITY_MODERATION_TOKEN`. Public feeds are available at `/api/community/contests` and `/api/community/calendar.ics`.
+- Teams: signed-in users can create and join teams at `/teams`; team details live at `/teams/[id]`.
+- Watch rooms: signed-in users can open `/watch`, share a room code at `/watch/[code]`, and invite others via `/watch/join/[code]`.
 
 ## Telegram setup
 
@@ -192,16 +222,13 @@ curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
 
 3. Set `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` so `/alerts` shows the invite link.
 
-The webhook is stateless and answers commands on demand. Scheduled reminders need a
-cron trigger and a subscription store; they are the next alerts milestone.
+The webhook is stateless and answers commands on demand. Scheduled reminders are sent by `/api/alerts/cron` using the stored subscriptions.
 
-## Calendar feeds
+## Testing
 
-- All platforms: `/api/calendar.ics`
-- One platform: `/api/calendar.ics?platform=leetcode`
-- Per contest: the `Calendar` action on `/contests`
+- `npm run test` runs Vitest unit tests (adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, community rules, and more).
+- Playwright E2E tests cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, and signed-in flows against a seeded Postgres database.
 
 ## Free pledge
 
-Contest discovery, alerts, and calendar feeds stay free. Donations cover
-infrastructure only — never feature access. Details: [SUPPORT.md](./SUPPORT.md).
+Contest discovery, alerts, calendar feeds, and practice tools stay free. Donations cover infrastructure only — never feature access. Details: [SUPPORT.md](./SUPPORT.md).
