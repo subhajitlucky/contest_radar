@@ -4,11 +4,29 @@ import { type FormEvent, useState } from "react";
 import { PLATFORM_META, type PlatformKey } from "@/lib/contestService";
 
 const PLATFORM_KEYS = Object.keys(PLATFORM_META) as PlatformKey[];
+const LEAD_OPTIONS = [5, 15, 30, 60, 120, 240, 720, 1440, 10080];
+const REMINDER_OPTIONS = [5, 15, 30, 60, 120];
+const MAX_REMINDER_OFFSETS = 3;
+
+function formatLeadLabel(minutes: number): string {
+  if (minutes === 60) return "1 hour";
+  if (minutes === 120) return "2 hours";
+  if (minutes === 240) return "4 hours";
+  if (minutes === 720) return "12 hours";
+  if (minutes === 1440) return "1 day";
+  if (minutes === 10080) return "7 days";
+  return `${minutes} minutes`;
+}
 
 export default function EmailAlertForm() {
   const [email, setEmail] = useState("");
   const [platforms, setPlatforms] = useState<PlatformKey[]>(PLATFORM_KEYS);
   const [leadMinutes, setLeadMinutes] = useState(60);
+  const [platformLeadMinutes, setPlatformLeadMinutes] = useState<
+    Partial<Record<PlatformKey, number>>
+  >({});
+  const [reminderOffsets, setReminderOffsets] = useState<number[]>([]);
+  const [digestEnabled, setDigestEnabled] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -18,16 +36,54 @@ export default function EmailAlertForm() {
     );
   };
 
+  const setPlatformOverride = (key: PlatformKey, rawValue: string) => {
+    setPlatformLeadMinutes((current) => {
+      const next = { ...current };
+      if (rawValue === "") {
+        delete next[key];
+      } else {
+        next[key] = Number(rawValue);
+      }
+      return next;
+    });
+  };
+
+  const toggleReminderOffset = (minutes: number) => {
+    setReminderOffsets((current) => {
+      if (current.includes(minutes)) {
+        return current.filter((item) => item !== minutes);
+      }
+      if (current.length >= MAX_REMINDER_OFFSETS) return current;
+      return [...current, minutes].sort((a, b) => a - b);
+    });
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setStatus("loading");
     setMessage("");
 
+    const activePlatformKeys = platforms.length > 0 ? platforms : PLATFORM_KEYS;
+    const overrides: Partial<Record<PlatformKey, number>> = {};
+    for (const key of activePlatformKeys) {
+      const minutes = platformLeadMinutes[key];
+      if (typeof minutes === "number" && Number.isFinite(minutes)) {
+        overrides[key] = minutes;
+      }
+    }
+
     try {
       const response = await fetch("/api/alerts/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, platforms, leadMinutes }),
+        body: JSON.stringify({
+          email,
+          platforms,
+          leadMinutes,
+          platformLeadMinutes: overrides,
+          reminderOffsetsMinutes: reminderOffsets,
+          digestEnabled,
+        }),
       });
       const payload = await response.json();
 
@@ -64,6 +120,10 @@ export default function EmailAlertForm() {
           placeholder="you@example.com"
           className="field mt-2"
         />
+        <p className="mt-2 text-xs text-muted">
+          Each email address is its own destination. Submitting it again updates that
+          destination&apos;s preferences rather than creating duplicates.
+        </p>
       </div>
 
       <fieldset>
@@ -111,6 +171,96 @@ export default function EmailAlertForm() {
         </select>
       </div>
 
+      <details className="rounded-lg border border-line bg-panel-2/50 px-4 py-3">
+        <summary className="cursor-pointer text-xs font-semibold text-ink">
+          Advanced: per-platform lead times &amp; repeated reminders
+        </summary>
+        <div className="mt-4 space-y-4">
+          <fieldset>
+            <legend className="eyebrow">Per-platform lead times</legend>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Override the main lead time for specific platforms. Leave on default to use
+              the main lead time.
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(platforms.length > 0 ? platforms : PLATFORM_KEYS).map((key) => (
+                <div key={key}>
+                  <label
+                    htmlFor={`alert-platform-lead-${key}`}
+                    className="block text-xs font-medium text-muted"
+                  >
+                    {PLATFORM_META[key].name}
+                  </label>
+                  <select
+                    id={`alert-platform-lead-${key}`}
+                    value={platformLeadMinutes[key] ?? ""}
+                    onChange={(event) => setPlatformOverride(key, event.target.value)}
+                    className="field mt-1"
+                  >
+                    <option value="">Default ({formatLeadLabel(leadMinutes)})</option>
+                    {LEAD_OPTIONS.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {formatLeadLabel(minutes)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="eyebrow">Extra reminders</legend>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Send up to {MAX_REMINDER_OFFSETS} additional reminders before each contest, in
+              addition to your main lead time. If one matches your main lead time, it is sent
+              once.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {REMINDER_OPTIONS.map((minutes) => {
+                const checked = reminderOffsets.includes(minutes);
+                return (
+                  <label
+                    key={minutes}
+                    className={`chip cursor-pointer ${checked ? "chip-active" : ""} ${
+                      !checked && reminderOffsets.length >= MAX_REMINDER_OFFSETS
+                        ? "cursor-not-allowed opacity-50"
+                        : ""
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={!checked && reminderOffsets.length >= MAX_REMINDER_OFFSETS}
+                      onChange={() => toggleReminderOffset(minutes)}
+                      className="sr-only"
+                    />
+                    {formatLeadLabel(minutes)} before
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        </div>
+      </details>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel-2/50 px-4 py-3">
+        <input
+          type="checkbox"
+          checked={digestEnabled}
+          onChange={(event) => setDigestEnabled(event.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-[var(--signal)]"
+        />
+        <span>
+          <span className="block text-[13px] font-medium text-ink">
+            Weekly contest digest
+          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+            Get one email each week with upcoming contests that match your platforms.
+          </span>
+        </span>
+      </label>
+
       <button type="submit" disabled={status === "loading"} className="btn btn-signal w-full">
         {status === "loading" ? "Sending…" : "Send confirmation link"}
       </button>
@@ -135,7 +285,8 @@ export default function EmailAlertForm() {
 
       <p className="text-xs leading-relaxed text-muted">
         Double opt-in: we email you a confirmation link, and reminders start only after you
-        click it. You can pause or remove alerts anytime from your profile.
+        click it. You can pause, snooze, or remove alerts anytime from your profile or with
+        Telegram chat commands.
       </p>
     </form>
   );

@@ -105,5 +105,24 @@ describe("canonical site URL helpers", () => {
 
     expect(fresh.subject).toBe("Confirm your ContestRadar alerts");
     expect(fresh.text).toContain("all platforms");
+    expect(fresh.text).not.toContain("Per-platform lead times");
+    expect(fresh.text).not.toContain("Extra reminders");
+    expect(fresh.text).not.toContain("Weekly email digest");
+  });
+
+  it("describes convenience preferences in confirmation emails only when configured", () => {
+    const message = buildAlertConfirmationEmail({
+      confirmed: true,
+      confirmUrl: `${CANONICAL_SITE_URL}/api/alerts/confirm?token=t`,
+      platforms: ["codeforces"],
+      leadMinutes: 60,
+      platformLeadMinutes: { codeforces: 120 },
+      reminderOffsetsMinutes: [15, 5],
+      digestEnabled: true,
+    });
+
+    expect(message.text).toContain("Per-platform lead times: Codeforces 120 minutes");
+    expect(message.text).toContain("Extra reminders: 15, 5 minutes before start");
+    expect(message.text).toContain("Weekly email digest: enabled");
   });
 });

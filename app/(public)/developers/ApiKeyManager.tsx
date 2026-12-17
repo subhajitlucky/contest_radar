@@ -4,6 +4,14 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, Copy, KeyRound } from "lucide-react";
 
+type ApiKeyUsage = {
+  today?: number;
+  last_7d?: number;
+  last_30d?: number;
+  current_window?: number;
+  current_window_reset_at?: string | null;
+};
+
 type ApiKeyItem = {
   id: string;
   name: string;
@@ -12,6 +20,7 @@ type ApiKeyItem = {
   created_at: string | null;
   last_used_at: string | null;
   revoked_at: string | null;
+  usage?: ApiKeyUsage | null;
 };
 
 type CreatedKey = {
@@ -30,6 +39,11 @@ function formatTimestamp(value: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+function formatCount(value: number | undefined): string {
+  const count = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return count.toLocaleString();
 }
 
 export default function ApiKeyManager() {
@@ -193,7 +207,7 @@ export default function ApiKeyManager() {
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
             Optional keys raise your v1 quota to a configurable hourly limit (default 600
             requests/hour, 60&ndash;10000). Keys are shown once at creation and stored only
-            as a hash.
+            as a hash. Usage is counted per key by UTC day.
           </p>
         </div>
       </div>
@@ -390,7 +404,7 @@ export default function ApiKeyManager() {
                       key={apiKey.id}
                       className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-start sm:justify-between"
                     >
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium text-ink">
                             {apiKey.name}
@@ -410,6 +424,36 @@ export default function ApiKeyManager() {
                             ? ` · Revoked ${formatTimestamp(apiKey.revoked_at)}`
                             : ""}
                         </p>
+                        <dl
+                          className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-md border border-line bg-panel-2 px-3 py-2 text-[11px]"
+                          aria-label={`Usage for ${apiKey.name}`}
+                        >
+                          <div className="flex items-baseline gap-1.5">
+                            <dt className="eyebrow">Today</dt>
+                            <dd className="mono font-medium text-ink">
+                              {formatCount(apiKey.usage?.today)}
+                            </dd>
+                          </div>
+                          <div className="flex items-baseline gap-1.5">
+                            <dt className="eyebrow">7d</dt>
+                            <dd className="mono font-medium text-ink">
+                              {formatCount(apiKey.usage?.last_7d)}
+                            </dd>
+                          </div>
+                          <div className="flex items-baseline gap-1.5">
+                            <dt className="eyebrow">30d</dt>
+                            <dd className="mono font-medium text-ink">
+                              {formatCount(apiKey.usage?.last_30d)}
+                            </dd>
+                          </div>
+                          <div className="flex items-baseline gap-1.5">
+                            <dt className="eyebrow">Hour window</dt>
+                            <dd className="mono font-medium text-ink">
+                              {formatCount(apiKey.usage?.current_window)} /{" "}
+                              {apiKey.rate_limit_per_hour.toLocaleString()}
+                            </dd>
+                          </div>
+                        </dl>
                       </div>
                       {!revoked && (
                         <button

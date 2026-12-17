@@ -3,11 +3,12 @@ import { Code2, ExternalLink } from "lucide-react";
 import ApiKeyManager from "./ApiKeyManager";
 import CopyButton from "./CopyButton";
 import DeveloperDocsNav from "./DeveloperDocsNav";
+import WebhookManager from "./WebhookManager";
 
 export const metadata = {
   title: "Developers - ContestRadar",
   description:
-    "Versioned read-only APIs for the ContestRadar multi-platform contest schedule, stats, calendar feeds, and optional API keys.",
+    "Versioned read-only APIs for the ContestRadar multi-platform contest schedule, stats, calendar feeds, optional API keys, usage tracking, and signed contest webhooks.",
 };
 
 const BASE_URL = "https://contestradar.vercel.app";
@@ -406,6 +407,77 @@ export default function DevelopersPage() {
         </div>
         <div className="min-w-0">
           <ApiKeyManager />
+        </div>
+      </section>
+
+      <section
+        id="webhooks"
+        className="scroll-mt-36 border-b border-line px-4 py-8 sm:scroll-mt-32 sm:px-6 lg:px-8"
+      >
+        <div className="mb-4">
+          <p className="eyebrow">Automation</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Webhooks</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            Get push notifications when scheduled refreshes add, update, or remove
+            contests. Deliveries are JSON <code className="mono">POST</code> requests to
+            your HTTPS endpoint for{" "}
+            <code className="mono">contest.added</code>,{" "}
+            <code className="mono">contest.updated</code>, and{" "}
+            <code className="mono">contest.removed</code>. Sign in to register up to five
+            endpoints, rotate signing secrets, pause delivery, or remove them.
+          </p>
+        </div>
+        <div className="min-w-0 space-y-4">
+          <WebhookManager />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <article className="panel min-w-0 p-5">
+              <h3 className="text-sm font-semibold tracking-tight">Delivery format</h3>
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                Each request sends{" "}
+                <code className="mono">
+                  {`{ id, event, createdAt, data: { platform, contestId, change: { previous, current } } }`}
+                </code>{" "}
+                and times out after 8 seconds. Delivery status and the latest error are
+                recorded per webhook.
+              </p>
+              <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-muted">
+                <li>
+                  <code className="mono text-ink">User-Agent</code>:
+                  ContestRadar-Webhooks/1.0
+                </li>
+                <li>
+                  <code className="mono text-ink">X-ContestRadar-Event</code>: event name
+                </li>
+                <li>
+                  <code className="mono text-ink">X-ContestRadar-Delivery</code>: delivery
+                  id
+                </li>
+                <li>
+                  <code className="mono text-ink">X-ContestRadar-Signature</code>:
+                  sha256=&lt;HMAC-SHA256 hex of raw body&gt;
+                </li>
+              </ul>
+            </article>
+            <article className="panel min-w-0 p-5">
+              <h3 className="text-sm font-semibold tracking-tight">
+                Verify the signature
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                Compute the HMAC-SHA256 of the exact raw request body with your signing
+                secret and compare it to the header prefix <code className="mono">sha256=</code>.
+              </p>
+              <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-panel-2 p-3 font-mono text-[11px] leading-relaxed text-ink/90">
+                <code>{`import { createHmac, timingSafeEqual } from "node:crypto";
+
+const expected = "sha256=" + createHmac("sha256", secret)
+  .update(rawBody)
+  .digest("hex");
+const received = req.headers["x-contestradar-signature"];
+const ok = received.length === expected.length &&
+  timingSafeEqual(Buffer.from(received), Buffer.from(expected));`}</code>
+              </pre>
+            </article>
+          </div>
         </div>
       </section>
 

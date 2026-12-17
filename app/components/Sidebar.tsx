@@ -10,10 +10,12 @@ import {
   Code2,
   Command,
   Info,
+  Sparkles,
   LayoutDashboard,
   LifeBuoy,
   TimerReset,
   Trophy,
+  Users,
   UserRound,
 } from "lucide-react";
 import { PLATFORM_META, type Contest, type PlatformKey } from "@/lib/contestService";
@@ -27,7 +29,10 @@ const NAV_GROUPS = [
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/contests", label: "Schedule", icon: CalendarDays },
+      { href: "/companion", label: "Companion", icon: Command },
       { href: "/alerts", label: "Alerts", icon: Bell },
+      { href: "/copilot", label: "Copilot", icon: Sparkles },
+      { href: "/calendar", label: "Calendar Studio", icon: CalendarDays },
     ],
   },
   {
@@ -35,6 +40,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/practice", label: "Practice", icon: BookOpen },
       { href: "/virtual", label: "Virtual contest", icon: TimerReset },
+      { href: "/teams", label: "Teams", icon: Users },
       { href: "/profile", label: "Profile", icon: UserRound },
       { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
     ],

@@ -67,6 +67,27 @@ type ApiKeyRow = {
   rate_limit_per_hour: number;
 };
 
+export type ApiKeyUsage = {
+  today: number;
+  last_7d: number;
+  last_30d: number;
+  current_window: number;
+  current_window_reset_at: string | null;
+};
+
+type ApiKeyUsageAggregateRow = {
+  api_key_id: string;
+  today: number;
+  last_7d: number;
+  last_30d: number;
+};
+
+type ApiKeyWindowRow = {
+  key: string;
+  current_window: number;
+  reset_at: Date | string | null;
+};
+
 const API_KEY_FORMAT = /^cr_live_[A-Za-z0-9_-]{8,120}$/;
 
 export function apiKeyPrefix(rawKey: string): string {
@@ -227,6 +248,89 @@ function invalidKeyFailure(): ApiAuthFailure {
   });
 }
 
+export function emptyApiKeyUsage(): ApiKeyUsage {
+  return {
+    today: 0,
+    last_7d: 0,
+    last_30d: 0,
+    current_window: 0,
+    current_window_reset_at: null,
+  };
+}
+
+export async function recordApiKeyUsage(apiKeyId: string): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+
+  try {
+    await getPool().query(
+      `INSERT INTO api_usage_daily (api_key_id, day, requests)
+       VALUES ($1, (NOW() AT TIME ZONE 'UTC')::date, 1)
+       ON CONFLICT (api_key_id, day) DO UPDATE SET requests = api_usage_daily.requests + 1`,
+      [apiKeyId],
+    );
+  } catch (error) {
+    console.error(
+      "[apiKeys] usage tracking failed:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
+export async function readApiKeyUsage(
+  apiKeyIds: string[],
+): Promise<Map<string, ApiKeyUsage>> {
+  const ids = Array.from(new Set(apiKeyIds.map((id) => String(id))));
+  const usage = new Map<string, ApiKeyUsage>();
+  for (const id of ids) usage.set(id, emptyApiKeyUsage());
+  if (ids.length === 0) return usage;
+
+  const pool = getPool();
+  const [usageResult, windowResult] = await Promise.all([
+    pool.query<ApiKeyUsageAggregateRow>(
+      `SELECT api_key_id::text AS api_key_id,
+              COALESCE(SUM(requests) FILTER (WHERE day = (NOW() AT TIME ZONE 'UTC')::date), 0)::int AS today,
+              COALESCE(SUM(requests) FILTER (WHERE day >= (NOW() AT TIME ZONE 'UTC')::date - 6), 0)::int AS last_7d,
+              COALESCE(SUM(requests) FILTER (WHERE day >= (NOW() AT TIME ZONE 'UTC')::date - 29), 0)::int AS last_30d
+         FROM api_usage_daily
+        WHERE api_key_id = ANY($1::bigint[])
+          AND day >= (NOW() AT TIME ZONE 'UTC')::date - 29
+        GROUP BY api_key_id`,
+      [ids],
+    ),
+    pool.query<ApiKeyWindowRow>(
+      `SELECT key,
+              CASE WHEN reset_at > NOW() THEN count ELSE 0 END::int AS current_window,
+              CASE WHEN reset_at > NOW() THEN reset_at ELSE NULL END AS reset_at
+         FROM rate_limits
+        WHERE key = ANY($1::text[])`,
+      [ids.flatMap((id) => [`api-key:${id}`, `api-key:${id}:hour`])],
+    ),
+  ]);
+
+  for (const row of usageResult.rows) {
+    const entry = usage.get(String(row.api_key_id));
+    if (!entry) continue;
+    entry.today = Number(row.today) || 0;
+    entry.last_7d = Number(row.last_7d) || 0;
+    entry.last_30d = Number(row.last_30d) || 0;
+  }
+
+  for (const row of windowResult.rows) {
+    const key = String(row.key);
+    if (!key.startsWith("api-key:")) continue;
+    const entry = usage.get(
+      key.slice("api-key:".length).replace(/:hour$/, ""),
+    );
+    if (!entry) continue;
+    entry.current_window = Number(row.current_window) || 0;
+    const resetAt = row.reset_at ? new Date(row.reset_at) : null;
+    entry.current_window_reset_at =
+      resetAt && !Number.isNaN(resetAt.getTime()) ? resetAt.toISOString() : null;
+  }
+
+  return usage;
+}
+
 export async function authorizeApi(
   request: NextRequest,
   scope: string,
@@ -273,6 +377,8 @@ export async function authorizeApi(
       if (!quota.ok) {
         return rateLimitFailure(quota);
       }
+
+      await recordApiKeyUsage(String(row.id));
 
       return {
         ok: true,

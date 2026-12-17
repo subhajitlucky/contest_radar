@@ -9,11 +9,24 @@ import TimezoneSelect from "../TimezoneSelect";
 
 const LINKS = [
   { href: "/contests", label: "Contests" },
+  { href: "/companion", label: "Companion" },
+  { href: "/copilot", label: "Copilot" },
+  { href: "/calendar", label: "Calendar" },
   { href: "/practice", label: "Practice" },
+  { href: "/teams", label: "Teams" },
   { href: "/alerts", label: "Alerts" },
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/about", label: "About" },
   { href: "/developers", label: "Developers" },
+];
+
+const DESKTOP_LINKS = [
+  { href: "/contests", label: "Contests" },
+  { href: "/companion", label: "Companion" },
+  { href: "/copilot", label: "Copilot" },
+  { href: "/calendar", label: "Calendar" },
+  { href: "/alerts", label: "Alerts" },
+  { href: "/leaderboard", label: "Leaderboard" },
 ];
 
 function MenuToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -73,8 +86,8 @@ export default function PublicHeader({
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Public">
-          {LINKS.map((link) => (
+        <nav className="hidden items-center gap-5 lg:flex xl:gap-6" aria-label="Public">
+          {DESKTOP_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}

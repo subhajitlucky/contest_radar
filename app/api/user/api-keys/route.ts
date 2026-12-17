@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   API_KEY_MAX_ACTIVE_PER_USER,
+  emptyApiKeyUsage,
   generateApiKey,
+  readApiKeyUsage,
   validateApiKeyName,
   validateRateLimitPerHour,
+  type ApiKeyUsage,
 } from "@/lib/apiKeys";
 import { getSessionUser } from "@/lib/auth";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
@@ -59,18 +62,34 @@ export async function GET() {
       [user.id],
     );
 
+    let usageByKeyId = new Map<string, ApiKeyUsage>();
+    if (result.rows.length > 0) {
+      try {
+        usageByKeyId = await readApiKeyUsage(result.rows.map((row) => String(row.id)));
+      } catch (error) {
+        console.error(
+          "[user/api-keys] usage load failed:",
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
+
     return NextResponse.json(
       {
         ok: true,
-        keys: result.rows.map((row) => ({
-          id: String(row.id),
-          name: row.name,
-          key_prefix: row.key_prefix,
-          rate_limit_per_hour: row.rate_limit_per_hour,
-          created_at: row.created_at,
-          last_used_at: row.last_used_at,
-          revoked_at: row.revoked_at,
-        })),
+        keys: result.rows.map((row) => {
+          const id = String(row.id);
+          return {
+            id,
+            name: row.name,
+            key_prefix: row.key_prefix,
+            rate_limit_per_hour: row.rate_limit_per_hour,
+            created_at: row.created_at,
+            last_used_at: row.last_used_at,
+            revoked_at: row.revoked_at,
+            usage: usageByKeyId.get(id) ?? emptyApiKeyUsage(),
+          };
+        }),
       },
       { headers: { "Cache-Control": "no-store" } },
     );

@@ -13,6 +13,10 @@ export interface AlertSubscription {
   lead_minutes: number;
   confirmed: boolean;
   unsubscribe_token: string;
+  platform_lead_minutes?: unknown;
+  reminder_offsets_minutes?: number[] | null;
+  digest_enabled?: boolean;
+  snoozed_until?: Date | string | null;
 }
 
 export function isValidEmail(value: string): boolean {
@@ -153,9 +157,47 @@ export function buildAlertConfirmationEmail(options: {
   confirmUrl: string;
   platforms: PlatformKey[];
   leadMinutes: number;
+  platformLeadMinutes?: Partial<Record<PlatformKey, number>>;
+  reminderOffsetsMinutes?: number[];
+  digestEnabled?: boolean;
 }): { subject: string; text: string } {
   const platformSummary =
     options.platforms.length > 0 ? options.platforms.join(", ") : "all platforms";
+  const preferenceLines: string[] = [];
+
+  const platformOverrides = options.platformLeadMinutes
+    ? Object.entries(options.platformLeadMinutes).filter(
+        (entry): entry is [PlatformKey, number] =>
+          Object.hasOwn(PLATFORM_META, entry[0]) &&
+          typeof entry[1] === "number" &&
+          Number.isFinite(entry[1])
+      )
+    : [];
+  if (platformOverrides.length > 0) {
+    preferenceLines.push(
+      `Per-platform lead times: ${platformOverrides
+        .map(
+          ([key, minutes]) =>
+            `${PLATFORM_META[key].name} ${minutes} minutes`
+        )
+        .join(", ")}`
+    );
+  }
+
+  const reminderOffsets = Array.isArray(options.reminderOffsetsMinutes)
+    ? options.reminderOffsetsMinutes.filter(
+        (minutes) => typeof minutes === "number" && Number.isFinite(minutes)
+      )
+    : [];
+  if (reminderOffsets.length > 0) {
+    preferenceLines.push(
+      `Extra reminders: ${reminderOffsets.join(", ")} minutes before start`
+    );
+  }
+
+  if (options.digestEnabled === true) {
+    preferenceLines.push("Weekly email digest: enabled");
+  }
 
   if (options.confirmed) {
     return {
@@ -166,6 +208,7 @@ export function buildAlertConfirmationEmail(options: {
         "",
         `New platforms: ${platformSummary}`,
         `New lead time: ${options.leadMinutes} minutes`,
+        ...preferenceLines,
         "",
         "If you did not request this, ignore this email. Your current alerts are unchanged.",
       ].join("\n"),
@@ -180,6 +223,7 @@ export function buildAlertConfirmationEmail(options: {
       "",
       `Platforms: ${platformSummary}`,
       `Lead time: ${options.leadMinutes} minutes`,
+      ...preferenceLines,
       "",
       "If you did not request this, ignore this email.",
     ].join("\n"),
@@ -258,6 +302,29 @@ export async function sendDiscordMessage(
     throw new Error(`Discord error ${response.status}: ${message}`);
   }
 }
+
+export {
+  buildWeeklyDigestEmail,
+  digestWeekStart,
+  dueReminderSlots,
+  effectiveLeadMinutes,
+  isSnoozed,
+  normalizeDigestEnabled,
+  normalizePlatformLeadMinutes,
+  normalizeReminderOffsetsMinutes,
+  normalizeSnoozePreset,
+  parseBaseLeadMinutes,
+  reminderSlotsFor,
+  selectDigestContests,
+} from "./alertPreferences";
+export type {
+  DueReminderSlotOptions,
+  DigestSelectionOptions,
+  PlatformLeadMinutes,
+  ReminderSlot,
+  SnoozePreset,
+  SnoozePresetResult,
+} from "./alertPreferences";
 
 export async function sendTelegramMessage(
   chatId: string | number,

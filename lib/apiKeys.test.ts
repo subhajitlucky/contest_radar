@@ -9,11 +9,14 @@ import {
   apiV1Headers,
   authenticateApiRequest,
   authorizeApi,
+  emptyApiKeyUsage,
   extractApiKeyCredential,
   generateApiKey,
   hashApiKey,
   isValidApiKeyFormat,
   rateLimitHeaders,
+  readApiKeyUsage,
+  recordApiKeyUsage,
   validateApiKeyName,
   validateRateLimitPerHour,
 } from "./apiKeys";
@@ -194,6 +197,36 @@ describe("rate limit headers", () => {
       "public, s-maxage=60, stale-while-revalidate=120",
     );
     expect(anonymousHeaders.Vary).toBe("Authorization, x-api-key");
+  });
+});
+
+describe("API key usage helpers", () => {
+  const originalDatabaseUrl = process.env.DATABASE_URL;
+
+  afterEach(() => {
+    if (originalDatabaseUrl === undefined) {
+      delete process.env.DATABASE_URL;
+    } else {
+      process.env.DATABASE_URL = originalDatabaseUrl;
+    }
+  });
+
+  it("returns zeroed usage counters", () => {
+    expect(emptyApiKeyUsage()).toEqual({
+      today: 0,
+      last_7d: 0,
+      last_30d: 0,
+      current_window: 0,
+      current_window_reset_at: null,
+    });
+  });
+
+  it("resolves safely without a configured database", async () => {
+    delete process.env.DATABASE_URL;
+
+    await expect(recordApiKeyUsage("1")).resolves.toBeUndefined();
+    const usage = await readApiKeyUsage([]);
+    expect(usage.size).toBe(0);
   });
 });
 

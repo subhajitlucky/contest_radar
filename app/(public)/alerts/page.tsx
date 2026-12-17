@@ -103,6 +103,11 @@ export default async function AlertsPage({
               this deployment.
             </p>
             <p className="text-xs leading-relaxed text-muted">
+              Add as many destinations as you like across email, Telegram, Discord, and browser
+              push. Email supports per-platform lead times, extra reminders, and a weekly
+              digest; Telegram chat commands include /snooze, /digest, and /lead.
+            </p>
+            <p className="text-xs leading-relaxed text-muted">
               Already subscribed?{" "}
               <Link href="/profile" className="font-medium text-signal hover:underline">
                 Manage or pause alerts from your profile

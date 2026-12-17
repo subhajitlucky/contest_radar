@@ -15,10 +15,14 @@ type FooterLink = {
 
 const PRODUCT: FooterLink[] = [
   { href: "/contests", label: "Contests" },
+  { href: "/companion", label: "Contest Day Companion" },
+  { href: "/copilot", label: "Copilot" },
+  { href: "/calendar", label: "Calendar Studio" },
   { href: "/practice", label: "Practice" },
   { href: "/alerts", label: "Alerts" },
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/virtual", label: "Virtual" },
+  { href: "/teams", label: "Teams" },
 ];
 
 const PROJECT: FooterLink[] = [

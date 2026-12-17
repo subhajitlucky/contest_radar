@@ -5,8 +5,11 @@ import { getSessionUser } from "@/lib/auth";
 import {
   buildAlertConfirmationEmail,
   isValidEmail,
+  normalizeDigestEnabled,
   normalizeLeadMinutes,
+  normalizePlatformLeadMinutes,
   normalizePlatforms,
+  normalizeReminderOffsetsMinutes,
   sendAlertEmail,
   siteUrl,
 } from "@/lib/alerts";
@@ -50,6 +53,9 @@ export async function POST(request: NextRequest) {
     email?: unknown;
     platforms?: unknown;
     leadMinutes?: unknown;
+    platformLeadMinutes?: unknown;
+    reminderOffsetsMinutes?: unknown;
+    digestEnabled?: unknown;
   };
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
 
@@ -64,6 +70,11 @@ export async function POST(request: NextRequest) {
 
   const platforms = normalizePlatforms(payload.platforms);
   const leadMinutes = normalizeLeadMinutes(payload.leadMinutes);
+  const platformLeadMinutes = normalizePlatformLeadMinutes(payload.platformLeadMinutes);
+  const reminderOffsetsMinutes = normalizeReminderOffsetsMinutes(
+    payload.reminderOffsetsMinutes
+  );
+  const digestEnabled = normalizeDigestEnabled(payload.digestEnabled);
   const confirmToken = randomUUID();
   const unsubscribeToken = randomUUID();
   const pool = getPool();
@@ -75,8 +86,10 @@ export async function POST(request: NextRequest) {
   // touched on conflict.
   const upsert = await pool.query<{ confirmed: boolean }>(
     `INSERT INTO alert_subscriptions
-       (channel, destination, platforms, lead_minutes, confirmed, confirm_token, unsubscribe_token, user_id)
-     VALUES ('email', $1, $2, $3, FALSE, $4, $5, $6)
+       (channel, destination, platforms, lead_minutes, platform_lead_minutes,
+        reminder_offsets_minutes, digest_enabled, confirmed, confirm_token,
+        unsubscribe_token, user_id)
+     VALUES ('email', $1, $2, $3, $4, $5, $6, FALSE, $7, $8, $9)
      ON CONFLICT (channel, destination) DO UPDATE SET
        platforms = CASE
          WHEN alert_subscriptions.confirmed THEN alert_subscriptions.platforms
@@ -85,6 +98,18 @@ export async function POST(request: NextRequest) {
        lead_minutes = CASE
          WHEN alert_subscriptions.confirmed THEN alert_subscriptions.lead_minutes
          ELSE EXCLUDED.lead_minutes
+       END,
+       platform_lead_minutes = CASE
+         WHEN alert_subscriptions.confirmed THEN alert_subscriptions.platform_lead_minutes
+         ELSE EXCLUDED.platform_lead_minutes
+       END,
+       reminder_offsets_minutes = CASE
+         WHEN alert_subscriptions.confirmed THEN alert_subscriptions.reminder_offsets_minutes
+         ELSE EXCLUDED.reminder_offsets_minutes
+       END,
+       digest_enabled = CASE
+         WHEN alert_subscriptions.confirmed THEN alert_subscriptions.digest_enabled
+         ELSE EXCLUDED.digest_enabled
        END,
        confirm_token = CASE
          WHEN alert_subscriptions.confirmed THEN alert_subscriptions.confirm_token
@@ -102,6 +127,18 @@ export async function POST(request: NextRequest) {
          WHEN alert_subscriptions.confirmed THEN EXCLUDED.lead_minutes
          ELSE NULL
        END,
+       pending_platform_lead_minutes = CASE
+         WHEN alert_subscriptions.confirmed THEN EXCLUDED.platform_lead_minutes
+         ELSE NULL
+       END,
+       pending_reminder_offsets_minutes = CASE
+         WHEN alert_subscriptions.confirmed THEN EXCLUDED.reminder_offsets_minutes
+         ELSE NULL
+       END,
+       pending_digest_enabled = CASE
+         WHEN alert_subscriptions.confirmed THEN EXCLUDED.digest_enabled
+         ELSE NULL
+       END,
        pending_confirm_token = CASE
          WHEN alert_subscriptions.confirmed THEN EXCLUDED.confirm_token
          ELSE NULL
@@ -111,7 +148,17 @@ export async function POST(request: NextRequest) {
          ELSE NULL
        END
      RETURNING confirmed`,
-    [email, platforms, leadMinutes, confirmToken, unsubscribeToken, user?.id ?? null]
+    [
+      email,
+      platforms,
+      leadMinutes,
+      platformLeadMinutes,
+      reminderOffsetsMinutes,
+      digestEnabled,
+      confirmToken,
+      unsubscribeToken,
+      user?.id ?? null,
+    ]
   );
 
   const wasConfirmed = Boolean(upsert.rows[0]?.confirmed);
@@ -122,6 +169,9 @@ export async function POST(request: NextRequest) {
     confirmUrl,
     platforms,
     leadMinutes,
+    platformLeadMinutes,
+    reminderOffsetsMinutes,
+    digestEnabled,
   });
 
   try {
@@ -142,6 +192,9 @@ export async function POST(request: NextRequest) {
           `UPDATE alert_subscriptions
            SET pending_platforms = NULL,
                pending_lead_minutes = NULL,
+               pending_platform_lead_minutes = NULL,
+               pending_reminder_offsets_minutes = NULL,
+               pending_digest_enabled = NULL,
                pending_confirm_token = NULL,
                pending_created_at = NULL
            WHERE channel = 'email'

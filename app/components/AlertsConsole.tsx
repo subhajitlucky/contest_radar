@@ -93,6 +93,9 @@ const COMMANDS = [
   { command: "/platforms", description: "Counts and next round per platform" },
   { command: "/subscribe", description: "Enable reminders" },
   { command: "/status", description: "Show your settings" },
+  { command: "/lead <minutes>", description: "Set reminder lead time" },
+  { command: "/snooze 1h|1d|1w|off", description: "Pause or resume reminders" },
+  { command: "/digest on|off", description: "Weekly email digest preference" },
   { command: "/unsubscribe", description: "Disable reminders" },
 ];
 
@@ -317,6 +320,13 @@ export default function AlertsConsole({
       </div>
 
       <div className="panel min-h-[420px] p-5 sm:p-7">
+        <p className="mb-5 rounded-md border border-line bg-panel-2/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
+          Mix and match destinations: enable email, Telegram, Discord, and browser push
+          together. Each destination keeps its own platforms, lead times, extra reminders, and
+          digest preferences; saving the same email or webhook updates that destination instead
+          of duplicating it.
+        </p>
+
         {channel === "telegram" && (
           <section
             id="channel-telegram"
@@ -340,7 +350,8 @@ export default function AlertsConsole({
             ) : (
               <>
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-                  Query contests, subscribe to reminders, and manage everything from chat.
+                  Query contests, subscribe to reminders, snooze alerts, and manage everything
+                  from chat.
                 </p>
 
                 <div className="mt-5 divide-y divide-line border-y border-line">
@@ -432,7 +443,9 @@ export default function AlertsConsole({
             ) : (
               <>
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-                  Pick platforms and lead time. Confirm once, then reminders arrive by email.
+                  Pick platforms and lead time, then optionally add per-platform overrides,
+                  extra reminders, or a weekly digest. Confirm once, then reminders arrive by
+                  email.
                 </p>
                 <EmailAlertForm />
               </>

@@ -75,6 +75,18 @@ export async function POST(request: NextRequest) {
          WHEN pending_confirm_token = $1 THEN COALESCE(pending_lead_minutes, lead_minutes)
          ELSE lead_minutes
        END,
+       platform_lead_minutes = CASE
+         WHEN pending_confirm_token = $1 THEN COALESCE(pending_platform_lead_minutes, platform_lead_minutes)
+         ELSE platform_lead_minutes
+       END,
+       reminder_offsets_minutes = CASE
+         WHEN pending_confirm_token = $1 THEN COALESCE(pending_reminder_offsets_minutes, reminder_offsets_minutes)
+         ELSE reminder_offsets_minutes
+       END,
+       digest_enabled = CASE
+         WHEN pending_confirm_token = $1 THEN COALESCE(pending_digest_enabled, digest_enabled)
+         ELSE digest_enabled
+       END,
        confirm_token = CASE
          WHEN confirm_token = $1 THEN NULL
          ELSE confirm_token
@@ -86,6 +98,18 @@ export async function POST(request: NextRequest) {
        pending_lead_minutes = CASE
          WHEN pending_confirm_token = $1 THEN NULL
          ELSE pending_lead_minutes
+       END,
+       pending_platform_lead_minutes = CASE
+         WHEN pending_confirm_token = $1 THEN NULL
+         ELSE pending_platform_lead_minutes
+       END,
+       pending_reminder_offsets_minutes = CASE
+         WHEN pending_confirm_token = $1 THEN NULL
+         ELSE pending_reminder_offsets_minutes
+       END,
+       pending_digest_enabled = CASE
+         WHEN pending_confirm_token = $1 THEN NULL
+         ELSE pending_digest_enabled
        END,
        pending_confirm_token = CASE
          WHEN pending_confirm_token = $1 THEN NULL

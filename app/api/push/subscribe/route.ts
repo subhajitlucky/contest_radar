@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { normalizeLeadMinutes, normalizePlatforms } from "@/lib/alerts";
+import {
+  normalizeDigestEnabled,
+  normalizeLeadMinutes,
+  normalizePlatformLeadMinutes,
+  normalizePlatforms,
+  normalizeReminderOffsetsMinutes,
+} from "@/lib/alerts";
 import {
   isSafePushEndpointAsync,
   isValidPushAuthKey,
@@ -52,6 +58,9 @@ export async function POST(request: NextRequest) {
     subscription?: PushSubscriptionPayload;
     platforms?: unknown;
     leadMinutes?: unknown;
+    platformLeadMinutes?: unknown;
+    reminderOffsetsMinutes?: unknown;
+    digestEnabled?: unknown;
   };
   const subscription = payload.subscription;
   const endpoint = typeof subscription?.endpoint === "string" ? subscription.endpoint : "";
@@ -71,19 +80,38 @@ export async function POST(request: NextRequest) {
 
   const platforms = normalizePlatforms(payload.platforms);
   const leadMinutes = normalizeLeadMinutes(payload.leadMinutes);
+  const platformLeadMinutes = normalizePlatformLeadMinutes(payload.platformLeadMinutes);
+  const reminderOffsetsMinutes = normalizeReminderOffsetsMinutes(
+    payload.reminderOffsetsMinutes
+  );
+  const digestEnabled = normalizeDigestEnabled(payload.digestEnabled);
   const user = await getSessionUser();
 
   await getPool().query(
     `INSERT INTO push_subscriptions
-       (endpoint, p256dh, auth, platforms, lead_minutes, user_id)
-     VALUES ($1, $2, $3, $4, $5, $6)
+       (endpoint, p256dh, auth, platforms, lead_minutes, platform_lead_minutes,
+        reminder_offsets_minutes, digest_enabled, user_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (endpoint) DO UPDATE SET
        p256dh = EXCLUDED.p256dh,
        auth = EXCLUDED.auth,
        platforms = EXCLUDED.platforms,
        lead_minutes = EXCLUDED.lead_minutes,
+       platform_lead_minutes = EXCLUDED.platform_lead_minutes,
+       reminder_offsets_minutes = EXCLUDED.reminder_offsets_minutes,
+       digest_enabled = EXCLUDED.digest_enabled,
        user_id = COALESCE(EXCLUDED.user_id, push_subscriptions.user_id)`,
-    [endpoint, p256dh, auth, platforms, leadMinutes, user?.id ?? null]
+    [
+      endpoint,
+      p256dh,
+      auth,
+      platforms,
+      leadMinutes,
+      platformLeadMinutes,
+      reminderOffsetsMinutes,
+      digestEnabled,
+      user?.id ?? null,
+    ]
   );
 
   return NextResponse.json({ ok: true, message: "Browser push enabled." });

@@ -5,6 +5,10 @@ import { isDatabaseConfigured } from "@/lib/db";
 import { cleanupExpiredAuthData } from "@/lib/hygiene";
 import { cleanupRateLimits } from "@/lib/rateLimit";
 import { hasValidBearerToken } from "@/lib/secureCompare";
+import {
+  dispatchContestWebhooks,
+  getLatestContestSnapshotId,
+} from "@/lib/webhookDispatch";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -29,7 +33,23 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  let lastSnapshotId: string | null | undefined;
+  try {
+    lastSnapshotId = await getLatestContestSnapshotId();
+  } catch (error) {
+    console.error("[cron/refresh-contests] could not read latest snapshot id:", error);
+    lastSnapshotId = undefined;
+  }
+
   const results = await refreshContests();
+
+  if (lastSnapshotId !== undefined) {
+    try {
+      await dispatchContestWebhooks(lastSnapshotId);
+    } catch (error) {
+      console.error("[cron/refresh-contests] webhook dispatch failed:", error);
+    }
+  }
 
   try {
     await cleanupRateLimits();
