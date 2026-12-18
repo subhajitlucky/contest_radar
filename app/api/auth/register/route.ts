@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
           ok: false,
           error: existing.rows[0].has_password
             ? "An account with this email already exists. Sign in instead."
-            : "This email already uses sign-in links. Request a link, then set a password in Profile.",
+            : "An account with this email already exists. Sign in with Google or an email link, then set a password in Profile.",
         },
         409
       );

@@ -61,6 +61,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/contest_radar
       DATABASE_SSL: disable
       NEXT_TELEMETRY_DISABLED: "1"
+      GOOGLE_CLIENT_ID: "e2e-google-client-id"
+      GOOGLE_CLIENT_SECRET: "e2e-google-client-secret"
       SIGNING_PRIVATE_KEY: "MC4CAQAwBQYDK2VwBCIEIMUc2/1v8dm4eCGbG8Gs4wXMMlL4IEJ0bygmU0n5a8ay"
       COMMUNITY_MODERATION_TOKEN: "e2e-moderation-token"
 

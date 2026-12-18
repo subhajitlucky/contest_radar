@@ -12,6 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
+import { googleAuthConfigured } from "@/lib/googleAuth";
 import LoginForm from "./LoginForm";
 
 export const metadata: Metadata = {
@@ -49,13 +50,22 @@ export default async function LoginPage({
   const error =
     params.error === "expired"
       ? "That sign-in link expired or was already used."
-      : params.error
-        ? "That sign-in link is invalid."
-        : null;
+      : params.error === "google_unavailable"
+        ? "Google sign-in isn't configured yet. Use email and password instead."
+        : params.error === "google_cancelled"
+          ? "Google sign-in was cancelled."
+          : params.error === "google_email_unverified"
+            ? "Google did not return a verified email address."
+            : params.error === "google_failed"
+              ? "Could not complete Google sign-in. Try again."
+              : params.error
+                ? "That sign-in link is invalid."
+                : null;
   const accountsEnabled = Boolean(process.env.DATABASE_URL);
   const magicLinkEnabled =
     accountsEnabled &&
     Boolean(process.env.RESEND_API_KEY && process.env.ALERT_FROM_EMAIL);
+  const googleEnabled = accountsEnabled && googleAuthConfigured();
 
   return (
     <div>
@@ -82,7 +92,7 @@ export default async function LoginPage({
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
             {accountsEnabled
-              ? "Use email and password, or request a one-time email link when email delivery is available. Favorites and settings follow you across devices."
+              ? "Use email and password, Google, or a one-time email link when email delivery is available. Favorites and settings follow you across devices."
               : "Account sign-up is on the way. Favorites and settings will follow you across devices once accounts open."}
           </p>
         </div>
@@ -92,7 +102,11 @@ export default async function LoginPage({
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="panel min-w-0 p-6 sm:p-7">
             {accountsEnabled ? (
-              <LoginForm magicLinkEnabled={magicLinkEnabled} initialError={error} />
+              <LoginForm
+                magicLinkEnabled={magicLinkEnabled}
+                googleEnabled={googleEnabled}
+                initialError={error}
+              />
             ) : (
               <div className="space-y-5">
                 <div>

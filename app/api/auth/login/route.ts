@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const INVALID_CREDENTIALS =
-  "Invalid email or password. If you usually sign in with an email link, use that option below.";
+  "Invalid email or password. If you normally sign in with Google or an email link, use that option instead.";
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: NO_STORE });

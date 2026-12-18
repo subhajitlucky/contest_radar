@@ -133,6 +133,8 @@ Copy `.env.example` to `.env.local` and fill only what you need.
 | `CRON_SECRET` | Bearer token for `/api/alerts/cron`, contest refresh, ratings refresh, and calendar sync cron |
 | `CALENDAR_TOKEN_SECRET` | Long random secret used to protect calendar sync/feed tokens; calendar sync fails closed without it |
 | `COMMUNITY_MODERATION_TOKEN` | Unlocks `/community/moderation`, the moderation API, and AI policy updates |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth 2.0 client for **Continue with Google**; button is hidden until both are configured |
+| `GOOGLE_REDIRECT_URI` | Optional fixed Google OAuth callback URL; defaults to `<request origin>/api/auth/google/callback` |
 | `SIGNING_PRIVATE_KEY` | Ed25519 PKCS8 DER base64 private key for signed snapshots and skill credentials; generate with `node -e "const c=require('node:crypto');const k=c.generateKeyPairSync('ed25519');console.log(Buffer.from(k.privateKey.export({type:'pkcs8',format:'der'})).toString('base64'))"` |
 | `NEXT_PUBLIC_GITHUB_SPONSORS` | GitHub Sponsors support link (defaults to `https://github.com/sponsors/subhajitlucky`) |
 
@@ -159,6 +161,7 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzzzzz-agent-era.sql` — agent tokens + action audit log, upsolve queue, AI policy registry, handle verification metadata, and team availability.
 - `zzzzzzzzzzzzzzzzz-ai-policy-seed.sql` — `limited-ai` policy support and seeded official platform AI policies.
 - `zzzzzzzzzzzzzzzzzz-password-auth.sql` — scrypt password hash columns for normal email + password sign-in.
+- `zzzzzzzzzzzzzzzzzzzz-google-auth.sql` — `google_sub` column and unique index for Google OAuth account linking.
 - `zz-security-lockdown.sql` — database security hardening.
 
 ## Contest schedule storage
@@ -204,9 +207,11 @@ Discord uses channel webhooks. Create one in Discord under Server Settings → I
 
 ## Accounts and sync
 
-Accounts support normal email + password sign-up and sign-in, plus optional one-time email magic links when Resend is configured. Reuse the existing Postgres and Resend configuration.
+Accounts support normal email + password sign-up/sign-in, optional Google OAuth, and optional one-time email magic links when Resend is configured. Reuse the existing Postgres and Resend configuration.
 
 - `/login` has **Sign in** and **Create account** tabs. `POST /api/auth/register` creates an account with a scrypt-hashed password and signs in; `POST /api/auth/login` checks the password. Passwords are never stored in plain text.
+- **Google sign-in** uses OAuth 2.0 Authorization Code + PKCE + state cookie at `GET /api/auth/google` and `GET /api/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to show the **Continue with Google** button; add the authorized redirect URI `https://contestradar.vercel.app/api/auth/google/callback` (and `http://localhost:3000/api/auth/google/callback` for local development) in Google Cloud Console. Verified Google emails link to existing accounts by email; the callback stores `google_sub` and requires `email_verified`.
+- `GOOGLE_REDIRECT_URI` optionally overrides the derived callback URL (useful if the public origin differs from the request host).
 - Magic links remain secondary: `/api/auth/request` sends a one-time link and `/api/auth/verify` signs the user in and creates the HttpOnly session cookie. `/login?error=…` explains expired or invalid links.
 - Signed-in users without a password (for example magic-link accounts) can set one from Profile → Password sign-in via `POST /api/user/password`; changing a password verifies the current one and revokes other sessions.
 - `/api/user/favorites` syncs the local Saved list when signed in.
