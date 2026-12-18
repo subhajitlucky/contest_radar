@@ -63,8 +63,9 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 
 ## Public site and dashboard
 
-- **Public** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. These use the public header and footer.
-- **Signed in** — `/dashboard`, `/profile`, `/upsolve`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation).
+- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. Signed-out visitors get the public header and footer.
+- **Signed in** — `/dashboard`, `/profile`, `/upsolve`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation). The same app shell wraps all signed-in public feature routes as well, so navigating from the sidebar keeps the sidebar/top bar instead of dropping back to the public header.
+- **Embeds** — `/embed/calendar` stays shell-free for iframe use.
 
 ## Stack
 

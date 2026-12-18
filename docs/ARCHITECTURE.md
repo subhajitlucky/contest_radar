@@ -49,12 +49,14 @@ currently logs the failure and returns an empty list for that source.
 
 The site uses two route groups with different shells:
 
-- **Public** (`app/(public)`) — public header and footer, no sidebar. Routes:
-  `/`, `/contests`, `/contests/[platform]/[id]`, `/practice`, `/alerts`,
+- **Public** (`app/(public)`) — signed-out visitors get the public header and footer.
+  Routes: `/`, `/contests`, `/contests/[platform]/[id]`, `/practice`, `/alerts`,
   `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
-  and `/login`.
+  `/timefold`, and `/login`. When a session cookie is present, the public layout
+  mounts the app shell instead, so signed-in navigation never drops the sidebar.
 - **App** (`app/(app)`) — sidebar, top bar, mobile navigation, and an auth gate.
-  Routes: `/dashboard` (the command center) and `/profile`.
+  Routes: `/dashboard` (the command center), `/profile`, `/upsolve`, `/teams`,
+  and `/watch`.
 
 `/` is the public homepage: live next contest, platform coverage, product overview,
 and FAQ. `/dashboard` is the signed-in command center with the next contest, next 24h,

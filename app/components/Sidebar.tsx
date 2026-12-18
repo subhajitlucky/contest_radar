@@ -17,6 +17,7 @@ import {
   LogOut,
   TimerReset,
   Trophy,
+  Waypoints,
   Users,
   UserRound,
 } from "lucide-react";
@@ -35,6 +36,7 @@ const NAV_GROUPS = [
       { href: "/alerts", label: "Alerts", icon: Bell },
       { href: "/copilot", label: "Copilot", icon: Sparkles },
       { href: "/calendar", label: "Calendar Studio", icon: CalendarDays },
+      { href: "/timefold", label: "Timefold", icon: Waypoints },
       { href: "/community", label: "Community", icon: Users },
       { href: "/performance", label: "Performance", icon: Trophy },
     ],

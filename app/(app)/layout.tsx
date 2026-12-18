@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import AppShell from "@/app/components/AppShell";
 import { getSessionUser } from "@/lib/auth";
-import { getUpcomingContests } from "@/lib/contestSchedule";
+import { loadSidebarContest } from "@/lib/appShell";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +15,7 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  const contests = await getUpcomingContests();
-  const nextContest =
-    contests.find((contest) => !/weekday|beta|trial|practice/i.test(contest.name)) ??
-    contests[0] ??
-    null;
+  const nextContest = await loadSidebarContest();
 
   return (
     <AppShell nextContest={nextContest} userEmail={user.email}>

@@ -13,20 +13,55 @@ test.describe("Public and app shell separation", () => {
     await account?.cleanup();
   });
 
-  test("signed-in public routes keep the public header and footer", async ({ page }) => {
-    for (const route of ["/", "/contests", "/alerts", "/developers", "/support", "/about"]) {
+  test("signed-in public routes stay inside the dashboard shell", async ({ page }) => {
+    for (const route of [
+      "/",
+      "/contests",
+      "/alerts",
+      "/developers",
+      "/support",
+      "/about",
+      "/timefold",
+      "/calendar",
+    ]) {
       const response = await page.goto(route);
-      expect(response?.status()).toBe(200);
-      await expect(page.locator(".public-main")).toBeVisible();
-      await expect(page.locator("aside.app-sidebar")).toHaveCount(0);
-      await expect(page.locator("header.app-topbar")).toHaveCount(0);
+      expect(response?.status(), route).toBe(200);
+      await expect(page.locator(".public-main"), route).toHaveCount(0);
+      await expect(page.locator("aside.app-sidebar"), route).toBeVisible();
+      await expect(page.locator("header.app-topbar"), route).toBeVisible();
       await expect(
-        page.getByRole("link", { name: "Dashboard" }).filter({ visible: true }).first(),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Account menu" }).filter({ visible: true }).first(),
+        page.locator("aside.app-sidebar").getByRole("link", { name: "Overview" }),
+        route,
       ).toBeVisible();
     }
+  });
+
+  test("sidebar navigation keeps the dashboard shell across public feature routes", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    const sidebar = page.locator("aside.app-sidebar");
+    await expect(sidebar).toBeVisible();
+
+    await sidebar.getByRole("link", { name: "Schedule" }).click();
+    await page.waitForURL(/\/contests$/);
+    await expect(page.locator("aside.app-sidebar")).toBeVisible();
+    await expect(page.locator("header.app-topbar")).toBeVisible();
+    await expect(page.locator(".public-main")).toHaveCount(0);
+    await expect(
+      page.locator("aside.app-sidebar").getByRole("link", { name: "Schedule" }),
+    ).toHaveAttribute("aria-current", "page");
+
+    await page.locator("aside.app-sidebar").getByRole("link", { name: "Timefold" }).click();
+    await page.waitForURL(/\/timefold$/);
+    await expect(page.locator("aside.app-sidebar")).toBeVisible();
+    await expect(page.locator("header.app-topbar")).toBeVisible();
+    await expect(page.locator(".public-main")).toHaveCount(0);
+
+    await page.locator("aside.app-sidebar").getByRole("link", { name: "Alerts" }).click();
+    await page.waitForURL(/\/alerts$/);
+    await expect(page.locator("aside.app-sidebar")).toBeVisible();
+    await expect(page.locator("header.app-topbar")).toBeVisible();
   });
 
   test("signed-in app routes use the dashboard shell", async ({ page }) => {
@@ -58,8 +93,13 @@ test.describe("Public and app shell separation", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("account menu signs out from a signed-in public page", async ({ page }) => {
+  test("account menu signs out from a signed-in public route on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/support");
+    await expect(page.locator("aside.app-sidebar")).toBeHidden();
+    await expect(page.locator("header.app-topbar")).toBeVisible();
+    await expect(page.locator(".public-main")).toHaveCount(0);
+
     await page
       .getByRole("button", { name: "Account menu" })
       .filter({ visible: true })
@@ -74,7 +114,11 @@ test.describe("Public and app shell separation", () => {
 
     await menu.getByRole("menuitem", { name: "Sign out" }).click();
     await page.waitForURL("/");
-    await expect(page.getByRole("button", { name: "Account menu" })).toHaveCount(0);
+    await expect(page.locator("header.app-topbar")).toHaveCount(0);
+    await expect(page.locator(".public-main")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /^(Sign in|Get alerts)$/ }).filter({ visible: true }).first(),
+    ).toBeVisible();
   });
 
   test("mobile dashboard account menu signs out without overflow", async ({ page }) => {
@@ -104,20 +148,24 @@ test.describe("Public and app shell separation", () => {
     await expect(page.getByRole("button", { name: "Account menu" })).toHaveCount(0);
   });
 
-  test("signed-in public header fits at 360px and exposes the account menu", async ({
+  test("signed-in public route keeps the app shell and account menu at 360px", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 844 });
     await page.goto("/support");
+
+    await expect(page.locator("aside.app-sidebar")).toBeHidden();
+    await expect(page.locator("header.app-topbar")).toBeVisible();
+    await expect(page.locator(".public-main")).toHaveCount(0);
+    await expect(
+      page.getByRole("navigation", { name: "Mobile primary" }),
+    ).toBeVisible();
 
     const accountButton = page
       .getByRole("button", { name: "Account menu" })
       .filter({ visible: true })
       .first();
     await expect(accountButton).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Dashboard" }).filter({ visible: true }).first(),
-    ).toBeVisible();
 
     const overflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,

@@ -10,23 +10,43 @@ import TimezoneSelect from "./TimezoneSelect";
 const TITLES: Record<string, string> = {
   "/dashboard": "Overview",
   "/contests": "Schedule",
+  "/companion": "Companion",
   "/alerts": "Alerts",
+  "/copilot": "Copilot",
+  "/calendar": "Calendar Studio",
+  "/timefold": "Timefold",
+  "/community": "Community",
+  "/performance": "Performance",
   "/practice": "Practice",
+  "/upsolve": "Upsolve queue",
   "/virtual": "Virtual contest",
+  "/postmortem": "Post-Mortem",
+  "/watch": "Watch Rooms",
+  "/teams": "Teams",
   "/profile": "Profile",
   "/leaderboard": "Leaderboard",
+  "/credentials": "Credentials",
+  "/developers": "Developers",
   "/about": "About",
   "/support": "Support",
-  "/developers": "Developers",
+  "/privacy": "Privacy",
 };
+
+function titleForPath(pathname: string): string {
+  if (TITLES[pathname]) return TITLES[pathname];
+  const match = Object.keys(TITLES)
+    .sort((a, b) => b.length - a.length)
+    .find((path) => pathname.startsWith(`${path}/`));
+  return match ? TITLES[match] : "ContestRadar";
+}
 
 export default function TopBar({ userEmail }: { userEmail: string }) {
   const pathname = usePathname();
-  const title = TITLES[pathname] ?? "ContestRadar";
+  const title = titleForPath(pathname);
 
   return (
     <header className="app-topbar sticky top-0 z-30 border-b border-line bg-background">
-      <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/" className="flex items-center gap-2 lg:hidden">
             <span className="flex h-6 w-6 items-center justify-center border border-ink">
