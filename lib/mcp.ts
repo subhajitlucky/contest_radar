@@ -14,6 +14,8 @@ import {
   type AgentContext,
 } from "./agentTokens";
 import { PERSONAL_TOOL_NAMES, runPersonalTool } from "./agentTools";
+import { buildTimefoldPlan, normalizeTimefoldOptions } from "./timefold";
+import { isValidTimeZone } from "./timezone";
 
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const MCP_SERVER_INFO = {
@@ -124,6 +126,86 @@ export const MCP_TOOLS: ToolDefinition[] = [
           maximum: MAX_DAYS,
           default: DEFAULT_DAYS,
           description: "Look-ahead window in days (1-30, default 7).",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "timefold_plan",
+    description:
+      "Build a clash-free personal contest plan (Timefold) for the next 1–30 days. Respects platform filters, a weekly round cap, a daily minute budget, max rounds per day, a local sleep window, a rest day, and an upsolve buffer. Returns selected rounds per week plus skipped and guarded rounds with reasons.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platforms: {
+          type: "array",
+          items: { type: "string", enum: PLATFORM_KEYS },
+          description: "Optional platform filter. Omit for all platforms.",
+        },
+        days: {
+          type: "integer",
+          minimum: 1,
+          maximum: MAX_DAYS,
+          default: 14,
+          description: "Look-ahead window in days (1-30, default 14).",
+        },
+        timeZone: {
+          type: "string",
+          description: "IANA time zone for sleep guard, rest day, and weekly labels (default Asia/Kolkata).",
+        },
+        weeklyCap: {
+          type: "integer",
+          minimum: 1,
+          maximum: 14,
+          default: 4,
+          description: "Maximum selected rounds per local Monday-Sunday week.",
+        },
+        dailyMinutes: {
+          type: "integer",
+          minimum: 30,
+          maximum: 720,
+          default: 180,
+          description: "Maximum planned minutes (round + upsolve buffer) per local day.",
+        },
+        maxPerDay: {
+          type: "integer",
+          minimum: 1,
+          maximum: 4,
+          default: 1,
+          description: "Maximum selected rounds per local day.",
+        },
+        upsolveMinutes: {
+          type: "integer",
+          minimum: 0,
+          maximum: 120,
+          default: 30,
+          description: "Minutes reserved after each selected round for upsolving.",
+        },
+        sleepGuard: {
+          type: "boolean",
+          default: true,
+          description: "Exclude rounds overlapping the local sleep window.",
+        },
+        sleepStart: {
+          type: "integer",
+          minimum: 0,
+          maximum: 23,
+          default: 23,
+          description: "Local hour when the sleep window starts.",
+        },
+        sleepEnd: {
+          type: "integer",
+          minimum: 0,
+          maximum: 23,
+          default: 7,
+          description: "Local hour when the sleep window ends.",
+        },
+        restDay: {
+          type: ["integer", "null"],
+          minimum: 1,
+          maximum: 7,
+          description: "ISO weekday (1=Mon ... 7=Sun) with no rounds starting, or null for none.",
         },
       },
       additionalProperties: false,
@@ -337,7 +419,8 @@ async function runTool(
 
   const platformsResult = parsePlatformFilter(args);
   if (!platformsResult.ok) return toolResult(platformsResult.error, true);
-  const days = parseInteger(args.days, DEFAULT_DAYS, 1, MAX_DAYS);
+  const daysDefault = name === "timefold_plan" ? 14 : DEFAULT_DAYS;
+  const days = parseInteger(args.days, daysDefault, 1, MAX_DAYS);
   if (days === null) {
     return toolResult(`days must be an integer between 1 and ${MAX_DAYS}.`, true);
   }
@@ -347,6 +430,108 @@ async function runTool(
   }
 
   const allContests = await deps.getContests();
+
+  if (name === "timefold_plan") {
+    if (args.timeZone !== undefined) {
+      if (typeof args.timeZone !== "string" || !isValidTimeZone(args.timeZone)) {
+        return toolResult("timeZone must be a valid IANA time zone.", true);
+      }
+    }
+    const intField = (
+      key: string,
+      min: number,
+      max: number
+    ): { ok: true; value: number | undefined } | { ok: false; error: string } => {
+      const value = args[key];
+      if (value === undefined || value === null) return { ok: true, value: undefined };
+      if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+        return { ok: false, error: `${key} must be an integer between ${min} and ${max}.` };
+      }
+      return { ok: true, value };
+    };
+    const weeklyCap = intField("weeklyCap", 1, 14);
+    if (!weeklyCap.ok) return toolResult(weeklyCap.error, true);
+    const dailyMinutes = intField("dailyMinutes", 30, 720);
+    if (!dailyMinutes.ok) return toolResult(dailyMinutes.error, true);
+    const maxPerDay = intField("maxPerDay", 1, 4);
+    if (!maxPerDay.ok) return toolResult(maxPerDay.error, true);
+    const upsolveMinutes = intField("upsolveMinutes", 0, 120);
+    if (!upsolveMinutes.ok) return toolResult(upsolveMinutes.error, true);
+    const sleepStart = intField("sleepStart", 0, 23);
+    if (!sleepStart.ok) return toolResult(sleepStart.error, true);
+    const sleepEnd = intField("sleepEnd", 0, 23);
+    if (!sleepEnd.ok) return toolResult(sleepEnd.error, true);
+    if (
+      args.restDay !== undefined &&
+      args.restDay !== null &&
+      (typeof args.restDay !== "number" ||
+        !Number.isInteger(args.restDay) ||
+        args.restDay < 1 ||
+        args.restDay > 7)
+    ) {
+      return toolResult("restDay must be an integer between 1 and 7 or null.", true);
+    }
+    if (args.sleepGuard !== undefined && typeof args.sleepGuard !== "boolean") {
+      return toolResult("sleepGuard must be a boolean.", true);
+    }
+
+    const options = normalizeTimefoldOptions({
+      timeZone: typeof args.timeZone === "string" ? args.timeZone : undefined,
+      days,
+      platforms: platformsResult.platforms ?? undefined,
+      weeklyCap: weeklyCap.value,
+      dailyMinutes: dailyMinutes.value,
+      maxPerDay: maxPerDay.value,
+      upsolveMinutes: upsolveMinutes.value,
+      sleepGuard: {
+        enabled: typeof args.sleepGuard === "boolean" ? args.sleepGuard : undefined,
+        startHour: sleepStart.value,
+        endHour: sleepEnd.value,
+      },
+      restDay:
+        args.restDay === undefined || args.restDay === null
+          ? null
+          : (args.restDay as number),
+    });
+    const plan = buildTimefoldPlan(allContests, options, deps.now());
+    return toolResult({
+      generatedAt: plan.generatedAt,
+      windowStart: plan.windowStart,
+      windowEnd: plan.windowEnd,
+      options: plan.options,
+      summary: {
+        ...plan.totals,
+        plannedLabel: formatMinutesCompact(plan.totals.plannedMinutes),
+      },
+      weeks: plan.weeks.map((week) => ({
+        weekLabel: week.weekLabel,
+        count: week.count,
+        plannedMinutes: week.plannedMinutes,
+        eligibleCount: week.eligibleCount,
+        guardedCount: week.guardedCount,
+        planned: week.planned.map((item) => ({
+          ...serializeContest(item.contest),
+          localDate: item.localDateLabel,
+          localStart: item.startLocalTime,
+          localEnd: item.endLocalTime,
+          score: item.score,
+          reasons: item.reasons,
+          durationMinutes: item.durationMinutes,
+          budgetMinutes: item.budgetMinutes,
+        })),
+      })),
+      skipped: plan.skipped.map((item) => ({
+        ...serializeContest(item.contest),
+        reason: item.reason,
+        blockedBy: item.blockedBy,
+      })),
+      guarded: plan.guarded.map((item) => ({
+        ...serializeContest(item.contest),
+        reason: item.reason,
+      })),
+    });
+  }
+
   const contests = filterCalendarContests(allContests, {
     platforms: platformsResult.platforms,
     days,

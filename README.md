@@ -20,6 +20,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 
 ### Calendar tools
 - **Calendar Studio** at `/calendar`: pick platforms and a 7/30/90-day window, spot overlapping rounds, and export `.ics` feeds.
+- **Timefold planner** at `/timefold`: deterministic personal contest planner with platform filters, weekly round cap, daily minute budget, max rounds/day, local sleep guard, protected rest day, upsolve buffer, transparent skip reasons, `.ics`/JSON export, and API at `/api/timefold` + `/api/timefold.ics`.
 - Per-contest Google Calendar links and single-platform `.ics` feeds.
 - Two-way calendar sync (CalDAV/feed connections) with encrypted tokens; configure `CALENDAR_TOKEN_SECRET`.
 - Embeddable compact calendar at `/embed/calendar` with platform and theme query parameters.
@@ -56,13 +57,13 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - API docs at `/developers`; per-user API keys managed through `/api/user/api-keys`.
 - Account webhooks and preferences under `/api/user/webhooks` and `/api/user/alerts`.
 - Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/contests/changes`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
-- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `platform_status`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`. Every call is written to an audit log (`agent_action_log`).
+- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `timefold_plan`, `platform_status`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`. Every call is written to an audit log (`agent_action_log`).
 - **Open data & trust:** Ed25519-signed snapshots at `/api/contests/snapshot` with public key at `/api/contests/snapshot/key`, JSON Feed at `/api/contests/feed`, RSS at `/feed.xml`, embeddable next-contest SVG badge at `/api/embed/next`, signed portable skill credentials verified at `POST /api/credentials/verify`, and signed-in user data export at `/api/user/export`.
 - **AI policy API:** `GET /api/contests/ai-policies` is public; `POST` requires `Authorization: Bearer <COMMUNITY_MODERATION_TOKEN>`.
 
 ## Public site and dashboard
 
-- **Public** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. These use the public header and footer.
+- **Public** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. These use the public header and footer.
 - **Signed in** — `/dashboard`, `/profile`, `/upsolve`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation).
 
 ## Stack

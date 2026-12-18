@@ -117,6 +117,54 @@ describe("MCP endpoint handler", () => {
     expect(parsed.clashFreeCount).toBe(2);
   });
 
+  it("builds a clash-free Timefold plan with guardrails", async () => {
+    const response = await handler()({
+      jsonrpc: "2.0",
+      id: 51,
+      method: "tools/call",
+      params: {
+        name: "timefold_plan",
+        arguments: {
+          timeZone: "UTC",
+          days: 14,
+          platforms: ["codeforces", "leetcode", "atcoder"],
+          weeklyCap: 2,
+          dailyMinutes: 180,
+          maxPerDay: 1,
+          upsolveMinutes: 30,
+          sleepGuard: false,
+        },
+      },
+    });
+    const content = (response.body as { result: { content: Array<{ text: string }>; isError?: boolean } }).result;
+    expect(content.isError).toBeFalsy();
+    const parsed = JSON.parse(content.content[0].text);
+    expect(parsed.options.timeZone).toBe("UTC");
+    expect(parsed.options.platforms).toEqual(["codeforces", "leetcode", "atcoder"]);
+    expect(parsed.summary.selectedCount).toBeGreaterThanOrEqual(1);
+    expect(parsed.summary.clashesDodged).toBeGreaterThanOrEqual(1);
+    expect(parsed.summary.plannedLabel).toMatch(/\d/);
+    expect(Array.isArray(parsed.weeks)).toBe(true);
+    const planned = parsed.weeks.flatMap((week: { planned: unknown[] }) => week.planned);
+    expect(planned).toHaveLength(parsed.summary.selectedCount);
+    expect(parsed.skipped.some((item: { reason: string }) => item.reason === "overlap")).toBe(true);
+  });
+
+  it("rejects an invalid Timefold timezone", async () => {
+    const response = await handler()({
+      jsonrpc: "2.0",
+      id: 52,
+      method: "tools/call",
+      params: {
+        name: "timefold_plan",
+        arguments: { timeZone: "Not/AZone" },
+      },
+    });
+    const result = (response.body as { result: { isError: boolean; content: Array<{ text: string }> } }).result;
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("timeZone");
+  });
+
   it("returns tool-level validation errors for bad arguments", async () => {
     const badPlatform = await handler()({
       jsonrpc: "2.0",

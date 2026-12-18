@@ -18,6 +18,7 @@ const EXPLORE: FooterLink[] = [
   { href: "/copilot", label: "Copilot" },
   { href: "/postmortem", label: "Post-Mortem Coach" },
   { href: "/calendar", label: "Calendar Studio" },
+  { href: "/timefold", label: "Timefold Planner" },
   { href: "/performance", label: "Performance Tracker" },
   { href: "/community", label: "Community Contests" },
   { href: "/watch", label: "Watch Rooms" },

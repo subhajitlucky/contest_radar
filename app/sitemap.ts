@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/copilot", changeFrequency: "weekly", priority: 0.8 },
     { path: "/postmortem", changeFrequency: "weekly", priority: 0.8 },
     { path: "/calendar", changeFrequency: "weekly", priority: 0.7 },
+    { path: "/timefold", changeFrequency: "weekly", priority: 0.8 },
     { path: "/performance", changeFrequency: "weekly", priority: 0.8 },
     { path: "/community", changeFrequency: "daily", priority: 0.8 },
     { path: "/support", changeFrequency: "monthly", priority: 0.4 },

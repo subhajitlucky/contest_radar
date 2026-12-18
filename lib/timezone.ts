@@ -1,4 +1,6 @@
 export const DEFAULT_TIME_ZONE = "Asia/Kolkata";
+export const TIMEZONE_COOKIE = "cr_tz";
+export const TIMEZONE_EVENT = "cr-timezone-change";
 
 export const TIME_ZONE_OPTIONS = [
   { value: "Asia/Kolkata", label: "India (IST)" },

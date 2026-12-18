@@ -16,10 +16,11 @@ const TOOLS = [
     index: "01",
     stage: "Before the bell",
     title: "Alerts & Calendar",
-    copy: "Email, Telegram, Discord, or push reminders — plus live .ics feeds and two-way calendar sync.",
+    copy: "Email, Telegram, Discord, or push reminders, live .ics feeds, two-way calendar sync, and Timefold plans for the week you can actually fit.",
     links: [
       { href: "/alerts", label: "Set reminders" },
       { href: "/calendar", label: "Calendar Studio" },
+      { href: "/timefold", label: "Timefold Planner" },
     ],
   },
   {

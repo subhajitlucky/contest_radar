@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTimeZone } from "@/lib/timezoneServer";
 import CalendarStudio from "./CalendarStudio";
 import CalendarSyncPanel from "./CalendarSyncPanel";
@@ -26,9 +27,17 @@ export default async function CalendarPage() {
               <span className="block sm:inline">Your schedule,</span>{" "}
               <span className="block text-signal sm:inline">on your terms.</span>
             </h1>
-            <p className="cr-lede cr-rise cr-rise-2 max-w-sm text-[0.98rem] leading-relaxed lg:pb-2 lg:text-right">
-              Pick platforms, catch clashes, and export a clean .ics. Free, no login.
-            </p>
+            <div className="lg:pb-2 lg:text-right">
+              <p className="cr-lede cr-rise cr-rise-2 max-w-sm text-[0.98rem] leading-relaxed lg:ml-auto">
+                Pick platforms, catch clashes, and export a clean .ics. Free, no login.
+              </p>
+              <Link
+                href="/timefold"
+                className="cr-link-underline mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink"
+              >
+                Need a clash-free weekly plan? Open Timefold →
+              </Link>
+            </div>
           </div>
         </div>
       </section>

@@ -48,6 +48,35 @@ const V1_ENDPOINTS = [
 const ENDPOINTS = [
   {
     method: "GET",
+    path: "/api/timefold",
+    description:
+      "Build a deterministic clash-free weekly contest plan. Query params: days (1–30), platforms (comma-separated), weeklyCap, dailyMinutes, maxPerDay, upsolveMinutes, sleepGuard (1/0), sleepStart, sleepEnd, restDay (1–7 Mon–Sun), timeZone (IANA).",
+    sample: `{
+  "ok": true,
+  "plan": {
+    "options": { "days": 14, "weeklyCap": 4, "dailyMinutes": 180 },
+    "selected": [
+      { "contest": { "name": "Codeforces Round 1024" }, "score": 112, "startLocalTime": "8:05 PM" }
+    ],
+    "totals": { "selectedCount": 4, "plannedMinutes": 840, "clashesDodged": 3, "guardedCount": 2 }
+  }
+}`,
+  },
+  {
+    method: "GET",
+    path: "/api/timefold.ics",
+    description:
+      "Download the selected Timefold plan as an .ics calendar using the same query parameters as /api/timefold.",
+    sample: `BEGIN:VCALENDAR
+VERSION:2.0
+X-WR-CALNAME:ContestRadar Timefold (14 days)
+BEGIN:VEVENT
+SUMMARY:Codeforces Round 1024 (Codeforces)
+END:VEVENT
+END:VCALENDAR`,
+  },
+  {
+    method: "GET",
     path: "/api/contests",
     description:
       "All upcoming contests across five platforms. Optional query: ?platform=codeforces.",
@@ -216,7 +245,7 @@ END:VCALENDAR`,
     method: "POST",
     path: "/api/mcp",
     description:
-      "Model Context Protocol (MCP) JSON-RPC 2.0 endpoint. Read tools (upcoming_contests, find_clashes, platform_status) work anonymously; personal tools (my_profile, weekly_brief, upsolve_list, upsolve_add, upsolve_complete, subscribe_email_alert, set_alert_preferences, snooze_alerts) require Authorization: Bearer cr_agent_… from Profile → Agent access.",
+      "Model Context Protocol (MCP) JSON-RPC 2.0 endpoint. Read tools (upcoming_contests, find_clashes, timefold_plan, platform_status) work anonymously; personal tools (my_profile, weekly_brief, upsolve_list, upsolve_add, upsolve_complete, subscribe_email_alert, set_alert_preferences, snooze_alerts) require Authorization: Bearer cr_agent_… from Profile → Agent access.",
     sample: `curl -X POST "${BASE_URL}/api/mcp" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer cr_agent_your_token" \

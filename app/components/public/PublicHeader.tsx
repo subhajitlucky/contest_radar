@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/copilot", label: "Copilot" },
   { href: "/postmortem", label: "Post-Mortem" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/timefold", label: "Timefold" },
   { href: "/performance", label: "Performance" },
   { href: "/community", label: "Community" },
   { href: "/watch", label: "Watch Rooms" },
@@ -34,6 +35,7 @@ const DESKTOP_LINKS = [
 ];
 
 const MORE_LINKS = [
+  { href: "/timefold", label: "Timefold Planner" },
   { href: "/postmortem", label: "Post-Mortem Coach" },
   { href: "/performance", label: "Performance Tracker" },
   { href: "/watch", label: "Watch Rooms" },
