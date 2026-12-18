@@ -4,6 +4,7 @@ import { Activity, ArrowUpRight, CheckCircle2, Clock3, XCircle } from "lucide-re
 import { PLATFORM_META, type PlatformKey } from "@/lib/contestService";
 import { readSourceHealth, type SourceHealth } from "@/lib/contestStore";
 import { readRecentContestChanges, type ClassifiedContestChange } from "@/lib/contestChangeAlerts";
+import { readAlertsCronHealth } from "@/lib/cronHealth";
 import { formatIST } from "@/lib/alerts";
 import { isDatabaseConfigured } from "@/lib/db";
 
@@ -22,6 +23,13 @@ const STATE_LABEL: Record<SourceState, string> = {
   degraded: "Degraded",
   down: "Down",
   waiting: "Waiting",
+};
+
+const ALERTS_CRON_LABEL: Record<SourceState, string> = {
+  operational: "Running",
+  degraded: "Delayed",
+  down: "Failing",
+  waiting: "Not recorded",
 };
 
 const STATE_CLASS: Record<SourceState, string> = {
@@ -70,9 +78,19 @@ function changeLabel(change: ClassifiedContestChange): string {
 }
 
 export default async function StatusPage() {
-  const sources = isDatabaseConfigured() ? await readSourceHealth() : [];
-  const recentChanges = isDatabaseConfigured() ? await readRecentContestChanges(8) : [];
+  const [sources, recentChanges, alertsCron] = await Promise.all([
+    isDatabaseConfigured() ? readSourceHealth() : Promise.resolve([]),
+    isDatabaseConfigured() ? readRecentContestChanges(8) : Promise.resolve([]),
+    readAlertsCronHealth(),
+  ]);
   const states = sources.map(sourceState);
+  const alertsCronState: SourceState = alertsCron.lastError
+    ? "down"
+    : alertsCron.stale
+      ? "degraded"
+      : alertsCron.lastSuccessAt
+        ? "operational"
+        : "waiting";
   const down = states.filter((state) => state === "down").length;
   const degraded = states.filter((state) => state === "degraded").length;
   const waiting = states.filter((state) => state === "waiting").length;
@@ -121,6 +139,12 @@ export default async function StatusPage() {
             <span className="mono text-[10px] uppercase tracking-[0.14em] text-muted">
               Last refresh {relative(lastRefresh)}
             </span>
+            {alertsCronState !== "operational" && alertsCronState !== "waiting" && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                <Clock3 className="h-3 w-3" aria-hidden="true" />
+                Alert sender {alertsCronState === "down" ? "failing" : "delayed"}
+              </span>
+            )}
           </div>
         </div>
       </section>
@@ -183,6 +207,85 @@ export default async function StatusPage() {
             })}
           </div>
         )}
+      </section>
+
+      <section
+        className="border-t border-line px-5 py-8 sm:px-8"
+        aria-labelledby="alert-sender-heading"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">Delivery pipeline</p>
+            <h2
+              id="alert-sender-heading"
+              className="display mt-2 text-2xl font-semibold tracking-tight"
+            >
+              Alert sender heartbeat
+            </h2>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
+              Contest reminders and schedule-change notices should run every five minutes.
+              We flag the sender as delayed after 30 minutes without a successful run.
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] ${STATE_CLASS[alertsCronState]}`}
+          >
+            {alertsCronState === "operational" ? (
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+            ) : alertsCronState === "down" ? (
+              <XCircle className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <Clock3 className="h-3 w-3" aria-hidden="true" />
+            )}
+            {ALERTS_CRON_LABEL[alertsCronState]}
+          </span>
+        </div>
+
+        {alertsCron.lastError ? (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-ink"
+          >
+            Latest alert run failed: {alertsCron.lastError}
+          </p>
+        ) : alertsCron.stale ? (
+          <p
+            role="status"
+            className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+          >
+            The alert sender has not succeeded for over 30 minutes. Reminders may be
+            delayed until the scheduler runs again.
+          </p>
+        ) : null}
+
+        <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="panel p-5">
+            <dt className="eyebrow">Last attempt</dt>
+            <dd className="mt-1.5 text-lg font-semibold">
+              {alertsCron.lastRunAt ? relative(alertsCron.lastRunAt) : "Never"}
+            </dd>
+            <dd className="mono mt-1 text-[10px] text-muted">
+              {alertsCron.lastRunAt ? formatIST(alertsCron.lastRunAt) : "No run recorded"}
+            </dd>
+          </div>
+          <div className="panel p-5">
+            <dt className="eyebrow">Last success</dt>
+            <dd className="mt-1.5 text-lg font-semibold">
+              {alertsCron.lastSuccessAt ? relative(alertsCron.lastSuccessAt) : "Never"}
+            </dd>
+            <dd className="mono mt-1 text-[10px] text-muted">
+              {alertsCron.lastSuccessAt
+                ? formatIST(alertsCron.lastSuccessAt)
+                : "No successful run recorded"}
+            </dd>
+          </div>
+          <div className="panel p-5">
+            <dt className="eyebrow">Last error</dt>
+            <dd className="mt-1.5 break-words text-xs leading-relaxed text-muted">
+              {alertsCron.lastError ?? "None"}
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section className="border-t border-line px-5 py-8 sm:px-8">

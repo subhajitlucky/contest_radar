@@ -169,9 +169,11 @@ When `DATABASE_URL` is set:
 - Pages read the stored schedule first and fall back to live adapters if the database is empty or unavailable.
 - If the stored schedule is older than 15 minutes, the next request schedules a background refresh; a Postgres advisory lock prevents duplicate refreshes.
 - `/api/source-health` returns per-source last success, last error, latency, and consecutive failures.
-- `.github/workflows/contests.yml` triggers the refresh every 15 minutes; `.github/workflows/alerts.yml` sends alerts every 5 minutes; `.github/workflows/ratings.yml` refreshes linked handles every 6 hours; `.github/workflows/health.yml` checks health every 30 minutes.
+- The Cloudflare Worker in `scheduler/cloudflare-worker/` is the reliable scheduler: alerts every 5 minutes, contest refresh every 15 minutes, ratings every 6 hours, and the weekly digest Monday 04:00 UTC.
+- `.github/workflows/contests.yml`, `alerts.yml`, `ratings.yml`, `digest.yml`, and `health.yml` remain as best-effort fallbacks. GitHub Actions `schedule` can be delayed for hours on low-activity days, so do not rely on it for time-sensitive reminders.
+- `/status` and `/api/health` show the alert sender heartbeat and flag it as delayed after 30 minutes without a successful run.
 
-`CRON_SECRET` protects the cron endpoints.
+`CRON_SECRET` protects the cron endpoints. Deploy the scheduler once with the steps in [`scheduler/cloudflare-worker/README.md`](./scheduler/cloudflare-worker/README.md).
 
 ## Alerts and delivery
 
@@ -181,7 +183,7 @@ Alerts need a Postgres database plus the provider credentials for the channels y
 2. Run `npm run db:migrate`.
 3. For email, create a [Resend](https://resend.com) API key, verify a sending domain, and set `RESEND_API_KEY` and `ALERT_FROM_EMAIL`.
 4. Set a long random `CRON_SECRET` and `CALENDAR_TOKEN_SECRET`.
-5. Add `CRON_SECRET` as a GitHub Actions secret so `.github/workflows/alerts.yml` can call `/api/alerts/cron` every five minutes. GitHub may delay scheduled runs under load.
+5. Deploy the Cloudflare Worker scheduler (`scheduler/cloudflare-worker/README.md`) with `CRON_SECRET`; it calls the alert sender every 5 minutes. GitHub Actions schedules stay as a fallback but can be delayed for hours.
 6. Email subscriptions use double opt-in: subscribe, click the confirmation link, then reminders start.
 
 If these variables are missing, Telegram and calendar feeds still work; email subscription returns an honest `503` instead of failing silently.

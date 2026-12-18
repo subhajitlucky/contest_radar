@@ -1,0 +1,9 @@
+name = "contestradar-scheduler"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+SITE_URL = "https://contestradar.vercel.app"

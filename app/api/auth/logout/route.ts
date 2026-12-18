@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { appUrl } from "@/lib/alerts";
 import { destroySession } from "@/lib/auth";
-import { isSameOriginRequest } from "@/lib/requestOrigin";
+import { isSameOriginRequest, requestOrigin } from "@/lib/requestOrigin";
 
 export const dynamic = "force-dynamic";
 
@@ -11,5 +10,5 @@ export async function POST(request: NextRequest) {
   }
 
   await destroySession();
-  return NextResponse.redirect(appUrl("/"), 303);
+  return NextResponse.redirect(new URL("/", requestOrigin(request)), 303);
 }

@@ -515,7 +515,8 @@ describe("calendar OAuth state tokens", () => {
       { secret: SECRET },
     );
     const parts = token.split(".");
-    const tamperedSignature = `${parts[0]}.${parts[1]}.${parts[2].slice(0, -1)}A`;
+    const replacement = parts[2].endsWith("A") ? "B" : "A";
+    const tamperedSignature = `${parts[0]}.${parts[1]}.${parts[2].slice(0, -1)}${replacement}`;
     expect(
       verifyOAuthStateToken(tamperedSignature, {
         secret: SECRET,
