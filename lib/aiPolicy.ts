@@ -3,6 +3,7 @@ import { getPool, isDatabaseConfigured } from "./db";
 export const AI_POLICIES = [
   "unknown",
   "human-only",
+  "limited-ai",
   "ai-allowed",
   "ai-assisted-disclosure",
 ] as const;
@@ -11,12 +12,19 @@ export type AiPolicy = (typeof AI_POLICIES)[number];
 
 export const AI_POLICY_META: Record<AiPolicy, { label: string; description: string }> = {
   unknown: {
-    label: "Not recorded",
-    description: "This contest's AI-use policy has not been recorded yet. Check the official platform rules.",
+    label: "Check contest rules",
+    description:
+      "ContestRadar has not recorded a specific AI policy for this contest. Check the official platform rules before competing.",
   },
   "human-only": {
     label: "Human-only",
-    description: "AI assistance is not allowed during this contest. Use ContestRadar only for preparation and scheduling.",
+    description:
+      "AI assistance is not allowed during this contest. Use ContestRadar only for preparation and scheduling.",
+  },
+  "limited-ai": {
+    label: "Limited AI",
+    description:
+      "AI is restricted to narrow uses (such as translation, syntax completion, or pre-written boilerplate) and must not solve the problem. Read the official rules for the exact limits.",
   },
   "ai-allowed": {
     label: "AI-allowed",

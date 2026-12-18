@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-const publicRoutes = ["/", "/contests", "/status", "/developers", "/alerts", "/login"];
+const publicRoutes = [
+  "/",
+  "/contests",
+  "/status",
+  "/developers",
+  "/alerts",
+  "/credentials",
+  "/login",
+];
 
 test.describe("public site", () => {
   for (const route of publicRoutes) {

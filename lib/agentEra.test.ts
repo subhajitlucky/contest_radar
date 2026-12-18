@@ -279,7 +279,9 @@ describe("team availability", () => {
 describe("AI policy registry", () => {
   it("validates and resolves contest-specific and platform-default policies", () => {
     expect(AI_POLICIES).toContain("human-only");
+    expect(AI_POLICIES).toContain("limited-ai");
     expect(normalizeAiPolicy("human-only")).toBe("human-only");
+    expect(normalizeAiPolicy("limited-ai")).toBe("limited-ai");
     expect(normalizeAiPolicy("cheat")).toBeNull();
     const validation = validateAiPolicyUpsert({
       platform: "Codeforces",

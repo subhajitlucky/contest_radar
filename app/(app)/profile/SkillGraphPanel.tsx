@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { BadgeCheck, Copy, Download, ShieldCheck } from "lucide-react";
 
 type SkillEntry = {
@@ -115,12 +116,19 @@ export default function SkillGraphPanel() {
           <ShieldCheck className="h-4 w-4 text-signal" aria-hidden="true" />
           <h2 className="text-sm font-semibold">Unified skill graph &amp; verification</h2>
         </div>
-        {graph && graph.linkedCount > 0 && (
-          <a href="/api/user/credential" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Signed credential JSON
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {(graph?.linkedCount ?? 0) > 0 && (
+            <Link href="/credentials" className="btn btn-ghost btn-sm">
+              Verify
+            </Link>
+          )}
+          {graph && graph.linkedCount > 0 && (
+            <a href="/api/user/credential" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Signed credential JSON
+            </a>
+          )}
+        </div>
       </div>
 
       <div className="space-y-4 p-5">

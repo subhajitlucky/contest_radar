@@ -9,7 +9,8 @@ protected cron endpoints on a reliable five-minute schedule:
 - `/api/ratings/refresh` every 6 hours
 - `/api/alerts/digest` Mondays at 04:00 UTC
 
-Every endpoint is idempotent, so GitHub Actions schedules can stay enabled as a fallback.
+Every endpoint is idempotent, so Vercel Cron (weekly digest + daily refresh/ratings fallback in
+`vercel.json`) and GitHub Actions schedules can stay enabled as fallbacks.
 
 ## Deploy (one-time)
 

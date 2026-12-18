@@ -35,7 +35,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - **Upsolve autopilot** at `/upsolve`: sync unsolved Codeforces submissions (`user.status`), add problems manually, and track todo/doing/done with tag-based focus suggestions.
 - **Unified skill graph** in Profile: per-platform tiers from linked handles, Codeforces ownership verification (name code challenge), and an Ed25519-signed portable skill credential.
 - **Weekly agent brief** on the dashboard: rating-aware contest picks, clash radar, clash-free options, upsolve focus tag, and next-step advice; available to signed-in users and MCP agents at `/api/agent/brief`.
-- **AI policy registry**: per-contest and platform-default AI-use policies on contest detail pages and via `/api/contests/ai-policies`.
+- **AI policy registry**: per-contest and platform-default AI-use policies on contest detail pages and via `/api/contests/ai-policies`. Seeded platform defaults cover Codeforces, LeetCode, CodeChef, and AtCoder with official source links and a `limited-ai` classification; HackerRank stays unknown because contest organizers set their own rules.
 
 ### Alerts
 - Email alerts with double opt-in and unsubscribe (Resend).
@@ -62,7 +62,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 
 ## Public site and dashboard
 
-- **Public** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. These use the public header and footer.
+- **Public** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. These use the public header and footer.
 - **Signed in** — `/dashboard`, `/profile`, `/upsolve`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation).
 
 ## Stack
@@ -170,7 +170,9 @@ When `DATABASE_URL` is set:
 - If the stored schedule is older than 15 minutes, the next request schedules a background refresh; a Postgres advisory lock prevents duplicate refreshes.
 - `/api/source-health` returns per-source last success, last error, latency, and consecutive failures.
 - The Cloudflare Worker in `scheduler/cloudflare-worker/` is the reliable scheduler: alerts every 5 minutes, contest refresh every 15 minutes, ratings every 6 hours, and the weekly digest Monday 04:00 UTC.
+- Vercel Cron (`vercel.json`, Hobby-compatible once-daily schedules) also runs the weekly digest Monday 04:00 UTC, a daily contest refresh fallback, and a daily ratings fallback. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set.
 - `.github/workflows/contests.yml`, `alerts.yml`, `ratings.yml`, `digest.yml`, and `health.yml` remain as best-effort fallbacks. GitHub Actions `schedule` can be delayed for hours on low-activity days, so do not rely on it for time-sensitive reminders.
+- Hobby Vercel Cron cannot run more frequently than once per day; the five-minute alert sender still needs the Cloudflare Worker (or another external scheduler).
 - `/status` and `/api/health` show the alert sender heartbeat and flag it as delayed after 30 minutes without a successful run.
 
 `CRON_SECRET` protects the cron endpoints. Deploy the scheduler once with the steps in [`scheduler/cloudflare-worker/README.md`](./scheduler/cloudflare-worker/README.md).
@@ -216,7 +218,7 @@ Accounts are passwordless email magic links. Reuse the existing Postgres and Res
 - **MCP personal tools:** send `Authorization: Bearer cr_agent_…` to `POST /api/mcp` and call `tools/call`. Personal actions are always performed for the token owner, logged to `agent_action_log`, and never run against other accounts.
 - **Upsolve autopilot:** `/upsolve` manages the `upsolve_items` queue; `POST /api/upsolve/sync` reads Codeforces `user.status` and imports unsolved problems without reopening completed items.
 - **Skill graph & verification:** Profile shows a unified skill graph across linked handles. Codeforces ownership verification uses a temporary `CR-XXXXXX` code in the user's Codeforces first/last name (`POST /api/user/handles/codeforces/verify` with `action: "start"` then `"check"`). Signed credentials are issued by `GET /api/user/credential`.
-- **Signed snapshots:** `SIGNING_PRIVATE_KEY` signs the canonical JSON snapshot and skill credentials. The public key and key id are exposed at `/api/contests/snapshot/key`; the verify endpoint is `POST /api/credentials/verify`.
+- **Signed snapshots:** `SIGNING_PRIVATE_KEY` signs the canonical JSON snapshot and skill credentials. The public key and key id are exposed at `/api/contests/snapshot/key`; the verify endpoint is `POST /api/credentials/verify` and the public verifier UI lives at `/credentials`.
 - **Team availability:** `GET/POST /api/teams/[id]/availability` stores free days in `team_availability`, computes common dates, and suggests upcoming contests on those days inside `/teams/[id]`.
 - **User export:** `GET /api/user/export` downloads account, handles, alerts, favorites, upsolve items, teams, and agent token metadata as JSON.
 

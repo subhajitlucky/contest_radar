@@ -302,7 +302,16 @@ test.describe("Open data, AI policies, and signed snapshots", () => {
 
     const policies = await request.get("/api/contests/ai-policies");
     expect(policies.status()).toBe(200);
-    expect((await policies.json()).success).toBe(true);
+    const policiesBody = await policies.json();
+    expect(policiesBody.success).toBe(true);
+    expect(
+      policiesBody.data.some(
+        (row: { platform: string; contestId: string; policy: string }) =>
+          row.platform === "codeforces" &&
+          row.contestId === "*" &&
+          row.policy === "limited-ai",
+      ),
+    ).toBe(true);
 
     const status = await request.get("/status");
     expect(status.status()).toBe(200);
@@ -359,6 +368,7 @@ test.describe("Open data, AI policies, and signed snapshots", () => {
 
   test("signed snapshots verify through the credentials verify endpoint", async ({
     request,
+    page,
   }) => {
     test.skip(!process.env.SIGNING_PRIVATE_KEY, "SIGNING_PRIVATE_KEY is not configured");
 
@@ -404,5 +414,27 @@ test.describe("Open data, AI policies, and signed snapshots", () => {
     });
     expect(tamperedResponse.status()).toBe(200);
     expect((await tamperedResponse.json()).valid).toBe(false);
+
+    await page.goto("/credentials");
+    await expect(
+      page.getByRole("heading", { name: /Verify a skill credential/i }),
+    ).toBeVisible();
+    const bundle = JSON.stringify({
+      credential: snapshot.payload,
+      signature: snapshot.signature,
+      publicKey: snapshot.publicKey,
+    });
+    await page.getByLabel("Signed credential JSON").fill(bundle);
+    await page.getByRole("button", { name: "Verify credential" }).click();
+    await expect(page.getByText("Signature valid")).toBeVisible();
+
+    const tamperedBundle = JSON.stringify({
+      credential: tampered,
+      signature: snapshot.signature,
+      publicKey: snapshot.publicKey,
+    });
+    await page.getByLabel("Signed credential JSON").fill(tamperedBundle);
+    await page.getByRole("button", { name: "Verify credential" }).click();
+    await expect(page.getByText("Signature invalid")).toBeVisible();
   });
 });

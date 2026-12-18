@@ -227,6 +227,11 @@ export default async function ContestDetailPage({
           <div className="mt-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
             <p className="text-[11px] font-semibold text-ink">AI policy · {aiPolicyMeta.label}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">{aiPolicyMeta.description}</p>
+            {aiPolicy.notes && (
+              <p className="mt-1.5 border-t border-line pt-1.5 text-[11px] leading-relaxed text-muted">
+                {aiPolicy.notes}
+              </p>
+            )}
             {aiPolicy.sourceUrl && (
               <a
                 href={aiPolicy.sourceUrl}

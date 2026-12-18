@@ -302,7 +302,7 @@ END:VCALENDAR`,
     method: "GET",
     path: "/api/contests/ai-policies",
     description:
-      "AI policy registry: contest-specific or platform-default (contestId '*') policies: unknown, human-only, ai-allowed, ai-assisted-disclosure.",
+      "AI policy registry: contest-specific or platform-default (contestId '*') policies: unknown, human-only, limited-ai, ai-allowed, ai-assisted-disclosure.",
     sample: `{
   "success": true,
   "data": [
@@ -602,7 +602,12 @@ curl -s ${BASE_URL}/api/contests/snapshot/key`}</code>
                 keys, omit undefined values, then Ed25519-sign the UTF-8 bytes. Skills
                 credentials under <code className="mono text-[var(--ink)]">/api/user/credential</code>{" "}
                 use the same key and can be checked at{" "}
-                <code className="mono text-[var(--ink)]">POST /api/credentials/verify</code>.
+                <code className="mono text-[var(--ink)]">POST /api/credentials/verify</code>{" "}
+                or in the{" "}
+                <Link href="/credentials" className="font-semibold text-signal">
+                  credential verifier
+                </Link>
+                .
               </p>
             </div>
             <div className="min-w-0">
