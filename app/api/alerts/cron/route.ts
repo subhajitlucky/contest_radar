@@ -27,8 +27,10 @@ import {
   isValidPushP256dhKey,
 } from "@/lib/pushEndpoint";
 import { hasValidBearerToken } from "@/lib/secureCompare";
+import { dispatchContestChangeNotifications } from "@/lib/contestChangeAlerts";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const CRON_HEARTBEAT_KEY = "alerts-cron";
 
@@ -399,6 +401,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    let changes: Awaited<ReturnType<typeof dispatchContestChangeNotifications>> | null = null;
+    try {
+      changes = await dispatchContestChangeNotifications();
+    } catch (changeError) {
+      console.error(
+        "[alerts/cron] contest change notification run failed:",
+        changeError instanceof Error ? changeError.message : changeError
+      );
+    }
+
     await recordCronSuccess(pool);
 
     return NextResponse.json({
@@ -408,6 +420,7 @@ export async function GET(request: NextRequest) {
       failed,
       pushSent,
       pushFailed,
+      changes,
     });
   } catch (error) {
     await recordCronFailure(pool, error);

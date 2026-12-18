@@ -7,7 +7,7 @@ import AlertsConsole, {
 export const metadata = {
   title: "Alerts - ContestRadar",
   description:
-    "Free contest alerts via Telegram, Discord, email, browser push, and calendar feeds for Codeforces, LeetCode, CodeChef, AtCoder, and HackerRank.",
+    "Free contest alerts via Telegram, Discord, email, browser push, and calendar feeds for Codeforces, LeetCode, CodeChef, AtCoder, and HackerRank — including time changes and cancellations.",
 };
 
 const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
@@ -70,7 +70,7 @@ export default async function AlertsPage({
             Get the signal <span className="text-signal">first</span>.
           </h1>
           <p className="cr-lede cr-rise cr-rise-2 mt-4 text-[0.98rem] leading-relaxed">
-            Telegram, Discord, email, browser push, or a live calendar feed — free, no paywall.
+            Telegram, Discord, email, browser push, or a live calendar feed — free, no paywall. Platform alerts also include time-change and cancellation notices.
           </p>
         </div>
       </section>

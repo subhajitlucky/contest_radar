@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Activity, ArrowUpRight, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { PLATFORM_META, type PlatformKey } from "@/lib/contestService";
 import { readSourceHealth, type SourceHealth } from "@/lib/contestStore";
+import { readRecentContestChanges, type ClassifiedContestChange } from "@/lib/contestChangeAlerts";
+import { formatIST } from "@/lib/alerts";
 import { isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -56,8 +58,20 @@ function relative(iso: string | null): string {
   return `${Math.floor(diff / 86_400_000)}d ago`;
 }
 
+function changeLabel(change: ClassifiedContestChange): string {
+  if (change.kind === "cancelled") return "Removed from schedule";
+  if (change.kind === "moved") {
+    if (change.previousStart && change.nextStart) {
+      return `Moved from ${formatIST(change.previousStart)} to ${formatIST(change.nextStart)}`;
+    }
+    return "Start time changed";
+  }
+  return "Details updated";
+}
+
 export default async function StatusPage() {
   const sources = isDatabaseConfigured() ? await readSourceHealth() : [];
+  const recentChanges = isDatabaseConfigured() ? await readRecentContestChanges(8) : [];
   const states = sources.map(sourceState);
   const down = states.filter((state) => state === "down").length;
   const degraded = states.filter((state) => state === "degraded").length;
@@ -168,6 +182,62 @@ export default async function StatusPage() {
               );
             })}
           </div>
+        )}
+      </section>
+
+      <section className="border-t border-line px-5 py-8 sm:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">Change radar</p>
+            <h2 className="display mt-2 text-2xl font-semibold tracking-tight">
+              Recent schedule changes
+            </h2>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
+              Time shifts and removed rounds from the last 14 days. Active alerts receive
+              these updates automatically.
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- raw JSON download, not a page navigation */}
+          <a href="/api/contests/changes" className="btn btn-ghost btn-sm">
+            JSON
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+
+        {recentChanges.length === 0 ? (
+          <p className="mt-5 border-t border-line pt-4 text-xs text-muted">
+            No schedule changes recorded in the last 14 days.
+          </p>
+        ) : (
+          <ul className="mt-5 divide-y divide-line border-t border-line">
+            {recentChanges.map((change) => (
+              <li key={change.snapshotId} className="flex flex-col gap-1.5 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.12em] ${
+                        change.kind === "cancelled"
+                          ? "bg-red-500/15 text-red-700 dark:text-red-300"
+                          : change.kind === "moved"
+                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                            : "bg-signal/15 text-signal"
+                      }`}
+                    >
+                      {change.kind === "cancelled" ? "Removed" : change.kind === "moved" ? "Moved" : "Updated"}
+                    </span>
+                    <span className="text-sm font-semibold text-foreground">{change.title}</span>
+                    <span className="mono text-[10px] uppercase tracking-wider text-muted">
+                      {change.platformName}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{changeLabel(change)}</p>
+                </div>
+                <span className="mono shrink-0 text-[10px] uppercase tracking-wider text-muted">
+                  {change.snapshotAt ? relative(change.snapshotAt) : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

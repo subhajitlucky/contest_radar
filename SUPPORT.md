@@ -14,11 +14,11 @@ ContestRadar is free forever. Donations cover infrastructure — never feature a
 | Item | Current | Notes |
 | :--- | :--- | :--- |
 | Hosting | ₹0/month | Vercel free tier while traffic is low |
-| Domain | ~₹85/month | ₹1,000/year; the first real bill |
-| Email alerts | ₹0/month | Free tier for the first few thousand sends |
-| Database | ₹0/month | Free tier; only needed once accounts ship |
-| Push + bots | ₹0/month | Web push, Telegram, and Discord are free |
-| **Total** | **₹0–85/month** | |
+| Domain | ₹0/month now | Not purchased yet; ~₹1,000/year when custom email alerts launch |
+| Email alerts | ₹0/month | Resend free tier: 100/day, 3,000/month |
+| Database | ₹0/month | Neon free tier with all migrations applied |
+| Push + bots | ₹0/month | Web push and Discord webhooks are free |
+| **Total** | **₹0/month today** | |
 
 Update this table whenever a real bill appears.
 
@@ -29,17 +29,12 @@ Update this table whenever a real bill appears.
 3. Database free-tier overages, only if accounts outgrow it.
 4. New platform adapters and alert channels.
 
-## Donation channels
+## Support channel
 
-Configure these in the deployment environment:
+GitHub Sponsors is the single support option on `/support`:
+<https://github.com/sponsors/subhajitlucky>.
 
-| Variable | Purpose |
-| :--- | :--- |
-| `NEXT_PUBLIC_GITHUB_SPONSORS` | GitHub Sponsors profile URL |
-| `NEXT_PUBLIC_SUPPORT_UPI` | UPI ID for direct transfers |
-
-The `/support` page renders GitHub Sponsors by default and shows the UPI option
-only when `NEXT_PUBLIC_SUPPORT_UPI` is set.
+`NEXT_PUBLIC_GITHUB_SPONSORS` can override the link in the deployment environment.
 
 ## Transparency rules
 

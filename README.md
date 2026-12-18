@@ -14,7 +14,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - One normalized schedule across five platforms, with per-source failure isolation.
 - Platform filters, search, agenda/grid views, and live ticking countdowns on `/contests`.
 - Shareable contest detail pages at `/contests/[platform]/[id]` with Event JSON-LD.
-- Source health at `/status` with last success, latency, failures, and last refresh.
+- Source health at `/status` with last success, latency, failures, last refresh, and a recent schedule-change feed.
 - Aggregate `/api/health` check plus a 30-minute GitHub Actions health workflow.
 - Light/dark styling, sitemap, robots, and a responsive layout down to mobile widths.
 
@@ -38,6 +38,8 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - Telegram bot commands: `/upcoming`, `/platforms`, `/subscribe`, `/status`, `/unsubscribe`.
 - Discord channel webhooks and browser web push (VAPID + service worker).
 - One idempotent scheduled sender at `/api/alerts/cron`, triggered every five minutes.
+- **Change & cancellation radar:** confirmed platform alerts also receive automatic notices when a round moves, changes details, or is removed from the schedule, with per-snapshot deduplication.
+- **Weekly digest:** opt-in digest emails include overlapping-round summaries and a clash-free suggestion; triggered every Monday via `/api/alerts/digest` and `.github/workflows/digest.yml`.
 
 ### Community, teams, and live rooms
 - **Community & college contests** at `/community`, with submission at `/community/submit` and moderation at `/community/moderation` (protected by `COMMUNITY_MODERATION_TOKEN`).
@@ -48,7 +50,8 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - Versioned public API under `/api/v1/*` with OpenAPI at `/api/v1/openapi.json`.
 - API docs at `/developers`; per-user API keys managed through `/api/user/api-keys`.
 - Account webhooks and preferences under `/api/user/webhooks` and `/api/user/alerts`.
-- Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
+- Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/contests/changes`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
+- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants with `upcoming_contests`, `find_clashes`, and `platform_status` tools; `GET /api/mcp` describes the endpoint.
 
 ## Public site and dashboard
 
@@ -123,8 +126,7 @@ Copy `.env.example` to `.env.local` and fill only what you need.
 | `CRON_SECRET` | Bearer token for `/api/alerts/cron`, contest refresh, ratings refresh, and calendar sync cron |
 | `CALENDAR_TOKEN_SECRET` | Long random secret used to protect calendar sync/feed tokens; calendar sync fails closed without it |
 | `COMMUNITY_MODERATION_TOKEN` | Unlocks `/community/moderation` and the moderation API |
-| `NEXT_PUBLIC_GITHUB_SPONSORS` | Support link |
-| `NEXT_PUBLIC_SUPPORT_UPI` | UPI support link |
+| `NEXT_PUBLIC_GITHUB_SPONSORS` | GitHub Sponsors support link (defaults to `https://github.com/sponsors/subhajitlucky`) |
 
 ## Database setup
 

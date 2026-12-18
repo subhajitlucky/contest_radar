@@ -368,4 +368,37 @@ describe("weekly digest helpers", () => {
     const empty = buildWeeklyDigestEmail({ contests: [] });
     expect(empty.text).toContain("No upcoming contests");
   });
+
+  it("highlights overlapping rounds and a clash-free suggestion in the digest", () => {
+    const message = buildWeeklyDigestEmail({
+      contests: [
+        contest({
+          id: "a",
+          name: "Round A",
+          startTime: "2026-12-16T14:00:00.000Z",
+          endTime: "2026-12-16T16:00:00.000Z",
+          duration: 120,
+        }),
+        contest({
+          id: "b",
+          name: "Round B",
+          platform: "LeetCode",
+          platformKey: "leetcode",
+          startTime: "2026-12-16T15:00:00.000Z",
+          endTime: "2026-12-16T16:30:00.000Z",
+          duration: 90,
+        }),
+        contest({
+          id: "c",
+          name: "Round C",
+          startTime: "2026-12-17T14:00:00.000Z",
+          endTime: "2026-12-17T16:00:00.000Z",
+          duration: 120,
+        }),
+      ],
+    });
+    expect(message.text).toContain("Overlapping rounds (1):");
+    expect(message.text).toContain("Round A overlaps Round B by 1h");
+    expect(message.text).toContain("Clash-free pick (2 of 3)");
+  });
 });

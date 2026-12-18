@@ -4,6 +4,11 @@ import {
   type Contest,
   type PlatformKey,
 } from "@/lib/contestService";
+import {
+  detectClashes,
+  formatMinutesCompact,
+  pickConflictFreeContests,
+} from "@/lib/calendarPlan";
 
 export type PlatformLeadMinutes = Partial<Record<PlatformKey, number>>;
 
@@ -294,6 +299,26 @@ export function buildWeeklyDigestEmail(options: {
         ""
       );
     });
+
+    const clashes = detectClashes(contests);
+    if (clashes.length > 0) {
+      lines.push(`Overlapping rounds (${clashes.length}):`);
+      for (const clash of clashes.slice(0, 5)) {
+        lines.push(
+          `- ${clash.a.name} overlaps ${clash.b.name} by ${formatMinutesCompact(clash.overlapMinutes)}`
+        );
+      }
+      const clashFree = pickConflictFreeContests(contests);
+      if (clashFree.length < contests.length) {
+        lines.push(
+          "",
+          `Clash-free pick (${clashFree.length} of ${contests.length}): ${clashFree
+            .map((contest) => contest.name)
+            .join(", ")}`
+        );
+      }
+      lines.push("");
+    }
   }
 
   if (options.unsubscribeUrl) {

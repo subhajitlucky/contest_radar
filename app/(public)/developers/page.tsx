@@ -180,9 +180,46 @@ END:VCALENDAR`,
     method: "GET",
     path: "/api/alerts/cron",
     description:
-      "Internal scheduled sender for confirmed alerts. Requires Authorization: Bearer CRON_SECRET.",
+      "Internal scheduled sender for confirmed alerts and schedule-change notices. Requires Authorization: Bearer CRON_SECRET.",
     sample: `HTTP/1.1 401 Unauthorized
 { "ok": false, "error": "Unauthorized" }`,
+  },
+  {
+    method: "GET",
+    path: "/api/alerts/digest",
+    description:
+      "Internal weekly digest sender. Runs every Monday via GitHub Actions with CRON_SECRET.",
+    sample: `HTTP/1.1 401 Unauthorized
+{ "ok": false, "error": "Unauthorized" }`,
+  },
+  {
+    method: "GET",
+    path: "/api/contests/changes",
+    description:
+      "Recent schedule changes (moved or removed rounds) recorded by the refresh cron.",
+    sample: `{
+  "success": true,
+  "data": [
+    {
+      "platform": "codeforces",
+      "contestId": "2277",
+      "kind": "moved",
+      "title": "Codeforces Round 2277 (Div. 2)",
+      "previousStart": "2026-12-20T14:05:00.000Z",
+      "nextStart": "2026-12-20T15:05:00.000Z"
+    }
+  ],
+  "count": 1
+}`,
+  },
+  {
+    method: "POST",
+    path: "/api/mcp",
+    description:
+      "Model Context Protocol (MCP) JSON-RPC 2.0 endpoint with tools: upcoming_contests, find_clashes, and platform_status.",
+    sample: `curl -X POST "${BASE_URL}/api/mcp" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   },
 ];
 

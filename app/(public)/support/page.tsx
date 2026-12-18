@@ -9,24 +9,20 @@ export const metadata = {
 
 const COSTS = [
   { label: "Hosting", amount: "₹0/mo", note: "Vercel free tier while traffic is low" },
-  { label: "Domain", amount: "~₹85/mo", note: "₹1,000/year; the first real bill" },
-  { label: "Email alerts", amount: "₹0/mo", note: "Free tier for the first few thousand sends" },
-  { label: "Database", amount: "₹0/mo", note: "Free tier; only needed once accounts ship" },
-  { label: "Push + bots", amount: "₹0/mo", note: "Web push, Telegram, and Discord are free" },
+  { label: "Domain", amount: "₹0/mo now", note: "Not purchased yet; ~₹1,000/year when custom email alerts launch" },
+  { label: "Email alerts", amount: "₹0/mo", note: "Resend free tier: 100/day, 3,000/month" },
+  { label: "Database", amount: "₹0/mo", note: "Neon free tier with all schema migrations applied" },
+  { label: "Push + bots", amount: "₹0/mo", note: "Web push, and Discord webhooks are free" },
 ];
+
+const SPONSOR_URL =
+  process.env.NEXT_PUBLIC_GITHUB_SPONSORS ?? "https://github.com/sponsors/subhajitlucky";
 
 const SUPPORT_LINKS = [
   {
     label: "GitHub Sponsors",
-    href: process.env.NEXT_PUBLIC_GITHUB_SPONSORS ?? "https://github.com/sponsors/subhajitlucky",
-    note: "One-time or monthly",
-  },
-  {
-    label: "UPI",
-    href: process.env.NEXT_PUBLIC_SUPPORT_UPI
-      ? `upi://pay?pa=${encodeURIComponent(process.env.NEXT_PUBLIC_SUPPORT_UPI)}`
-      : "",
-    note: "Direct transfer",
+    href: SPONSOR_URL,
+    note: "One-time or monthly · 0% GitHub fee for personal sponsors",
   },
 ];
 
@@ -66,11 +62,12 @@ export default function SupportPage() {
               <Server className="h-4 w-4 text-signal" aria-hidden="true" />
               <h2 className="display text-2xl font-bold">Current cost</h2>
             </div>
-            <p className="display mt-4 text-4xl font-bold tracking-tight text-signal">₹0–85</p>
-            <p className="mono mt-1 text-[10px] uppercase tracking-wider text-muted">per month</p>
+            <p className="display mt-4 text-4xl font-bold tracking-tight text-signal">₹0</p>
+            <p className="mono mt-1 text-[10px] uppercase tracking-wider text-muted">per month today</p>
             <p className="mt-4 text-xs leading-relaxed text-muted">
-              Near zero because the site is static-first, uses official APIs, and keeps alerts
-              on free tiers. The domain is the first real bill.
+              The site is static-first, uses official APIs, and keeps alerts on free tiers.
+              The first real bill will be a custom domain (~₹1,000/year) for public email
+              delivery.
             </p>
           </div>
         </div>
@@ -115,10 +112,10 @@ export default function SupportPage() {
         <div className="panel p-6 sm:p-8">
           <h2 className="display text-2xl font-bold">Where the money goes</h2>
           <ol className="mt-4 space-y-2 text-sm text-muted">
-            <li>1. Domain renewal.</li>
-            <li>2. Email delivery for alerts.</li>
-            <li>3. Database free-tier overages, only if accounts outgrow it.</li>
-            <li>4. New platform adapters and alert channels.</li>
+            <li>1. Custom domain renewal so email alerts can reach any subscriber.</li>
+            <li>2. Email delivery for alerts if usage outgrows the free tier.</li>
+            <li>3. Database or hosting upgrades, only if traffic outgrows free tiers.</li>
+            <li>4. New platform adapters, change/cancellation alerts, and alert channels.</li>
           </ol>
         </div>
 
