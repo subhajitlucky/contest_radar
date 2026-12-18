@@ -16,7 +16,7 @@ import LoginForm from "./LoginForm";
 
 export const metadata: Metadata = {
   title: "Sign in - ContestRadar",
-  description: "Passwordless sign-in for ContestRadar accounts.",
+  description: "Sign in or create a ContestRadar account with email and password.",
 };
 
 export const dynamic = "force-dynamic";
@@ -52,27 +52,25 @@ export default async function LoginPage({
       : params.error
         ? "That sign-in link is invalid."
         : null;
-  const authEnabled = Boolean(
-    process.env.DATABASE_URL &&
-      process.env.RESEND_API_KEY &&
-      process.env.ALERT_FROM_EMAIL,
-  );
-  const accountOpen = authEnabled;
+  const accountsEnabled = Boolean(process.env.DATABASE_URL);
+  const magicLinkEnabled =
+    accountsEnabled &&
+    Boolean(process.env.RESEND_API_KEY && process.env.ALERT_FROM_EMAIL);
 
   return (
     <div>
       <section className="border-b border-line">
         <div className="px-4 py-10 sm:px-6 lg:px-8">
           <p className="eyebrow flex items-center gap-2">
-            {accountOpen ? (
+            {accountsEnabled ? (
               <LogIn className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
             ) : (
               <Clock className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
             )}
-            {accountOpen ? "Account" : "Accounts · Coming soon"}
+            {accountsEnabled ? "Account" : "Accounts · Coming soon"}
           </p>
           <h1 className="display mt-4 max-w-3xl text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl">
-            {accountOpen ? (
+            {accountsEnabled ? (
               <>
                 Sign in, <span className="serif-accent">sync</span> everything.
               </>
@@ -83,9 +81,9 @@ export default async function LoginPage({
             )}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-            {accountOpen
-              ? "Passwordless email links. Favorites and settings follow you across devices."
-              : "Passwordless email sign-in is on the way. Favorites and settings will follow you across devices once accounts open."}
+            {accountsEnabled
+              ? "Use email and password, or request a one-time email link when email delivery is available. Favorites and settings follow you across devices."
+              : "Account sign-up is on the way. Favorites and settings will follow you across devices once accounts open."}
           </p>
         </div>
       </section>
@@ -93,18 +91,8 @@ export default async function LoginPage({
       <section className="px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="panel min-w-0 p-6 sm:p-7">
-            {authEnabled ? (
-              <>
-                {error && (
-                  <p
-                    role="alert"
-                    className="mb-4 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-ink"
-                  >
-                    {error}
-                  </p>
-                )}
-                <LoginForm />
-              </>
+            {accountsEnabled ? (
+              <LoginForm magicLinkEnabled={magicLinkEnabled} initialError={error} />
             ) : (
               <div className="space-y-5">
                 <div>
@@ -113,12 +101,11 @@ export default async function LoginPage({
                     Coming soon
                   </p>
                   <h2 className="mt-3 text-2xl font-semibold tracking-tight">
-                    Passwordless sign-in is on the way.
+                    Accounts are on the way.
                   </h2>
                   <p className="mt-2.5 text-sm leading-relaxed text-muted">
-                    When accounts open, sign in with a one-time email link — no password to
-                    create or remember. Magic links stay private, expire in 15 minutes, and
-                    work once.
+                    When accounts open, sign in with email and password or a one-time email
+                    link. Favorites, alerts, and your contest profile will sync across devices.
                   </p>
                 </div>
 
@@ -155,10 +142,10 @@ export default async function LoginPage({
               id="login-unlocks-heading"
               className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl"
             >
-              {accountOpen ? "One account across every device." : "One account, coming soon."}
+              {accountsEnabled ? "One account across every device." : "One account, coming soon."}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              {accountOpen
+              {accountsEnabled
                 ? "Browsing the schedule stays free without an account. Signing in keeps your setup with you when you switch devices."
                 : "Browsing the schedule stays free without an account. When accounts open, your setup will follow you across devices."}
             </p>
@@ -188,9 +175,11 @@ export default async function LoginPage({
                 Private by design
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                {accountOpen
-                  ? "We use passwordless magic link sign-in — no passwords are stored. Each link expires in 15 minutes and can be used once."
-                  : "Sign-in will be passwordless: magic links only, with no passwords stored. Each link will expire in 15 minutes and work once."}
+                {accountsEnabled
+                  ? magicLinkEnabled
+                    ? "Passwords are hashed with scrypt and never stored in plain text. Prefer no password? A magic link expires in 15 minutes and works once."
+                    : "Passwords are hashed with scrypt and never stored in plain text."
+                  : "Sign-in will support email and password plus optional one-time email links."}
               </p>
             </div>
 

@@ -9,6 +9,7 @@ import AgentTokens from "./AgentTokens";
 import LinkCodeforces from "./LinkCodeforces";
 import LeaderboardOptIn from "./LeaderboardOptIn";
 import ManageAlerts from "./ManageAlerts";
+import PasswordSettings from "./PasswordSettings";
 import PerformanceSection from "./PerformanceSection";
 import RatingLookup from "./RatingLookup";
 import SkillGraphPanel from "./SkillGraphPanel";
@@ -41,6 +42,7 @@ interface AccountData {
   cfHandle: string | null;
   cfRating: number | null;
   optIn: boolean;
+  hasPassword: boolean;
   streak: { current: number; longest: number };
   contests: number;
   alerts: AccountAlert[];
@@ -52,6 +54,7 @@ const EMPTY_ACCOUNT: AccountData = {
   cfHandle: null,
   cfRating: null,
   optIn: false,
+  hasPassword: false,
   streak: { current: 0, longest: 0 },
   contests: 0,
   alerts: [],
@@ -65,8 +68,13 @@ async function loadAccount(userId: string): Promise<AccountData> {
   const pool = getPool();
   const [userResult, alertsResult, pushResult, historyResult, deliveryResult] =
     await Promise.all([
-      pool.query<{ cf_handle: string | null; cf_rating: number | null; leaderboard_opt_in: boolean }>(
-        "SELECT cf_handle, cf_rating, leaderboard_opt_in FROM users WHERE id = $1",
+      pool.query<{
+        cf_handle: string | null;
+        cf_rating: number | null;
+        leaderboard_opt_in: boolean;
+        has_password: boolean;
+      }>(
+        "SELECT cf_handle, cf_rating, leaderboard_opt_in, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1",
         [userId]
       ),
       pool.query<AccountAlert>(
@@ -101,6 +109,7 @@ async function loadAccount(userId: string): Promise<AccountData> {
     cfHandle: row?.cf_handle ?? null,
     cfRating: row?.cf_rating ?? null,
     optIn: row?.leaderboard_opt_in ?? false,
+    hasPassword: row?.has_password ?? false,
     streak: getWeekStreaks(timestamps),
     contests: timestamps.length,
     alerts: alertsResult.rows,
@@ -285,6 +294,12 @@ export default async function ProfilePage() {
       {user && (
         <section className="px-4 pb-4 sm:px-6 lg:px-8">
           <ManageAlerts />
+        </section>
+      )}
+
+      {user && (
+        <section className="px-4 pb-4 sm:px-6 lg:px-8">
+          <PasswordSettings initialHasPassword={account.hasPassword} />
         </section>
       )}
 

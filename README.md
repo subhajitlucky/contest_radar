@@ -157,6 +157,8 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzz-watch-rooms.sql` — live watch rooms.
 - `zzzzzzzzzzzzzz-contest-change-alerts.sql` — change-radar cursor and alert dedupe.
 - `zzzzzzzzzzzzzzzz-agent-era.sql` — agent tokens + action audit log, upsolve queue, AI policy registry, handle verification metadata, and team availability.
+- `zzzzzzzzzzzzzzzzz-ai-policy-seed.sql` — `limited-ai` policy support and seeded official platform AI policies.
+- `zzzzzzzzzzzzzzzzzz-password-auth.sql` — scrypt password hash columns for normal email + password sign-in.
 - `zz-security-lockdown.sql` — database security hardening.
 
 ## Contest schedule storage
@@ -202,14 +204,15 @@ Discord uses channel webhooks. Create one in Discord under Server Settings → I
 
 ## Accounts and sync
 
-Accounts are passwordless email magic links. Reuse the existing Postgres and Resend configuration.
+Accounts support normal email + password sign-up and sign-in, plus optional one-time email magic links when Resend is configured. Reuse the existing Postgres and Resend configuration.
 
-- `/login` requests a one-time link.
-- `/api/auth/verify` creates an HttpOnly session cookie.
+- `/login` has **Sign in** and **Create account** tabs. `POST /api/auth/register` creates an account with a scrypt-hashed password and signs in; `POST /api/auth/login` checks the password. Passwords are never stored in plain text.
+- Magic links remain secondary: `/api/auth/request` sends a one-time link and `/api/auth/verify` signs the user in and creates the HttpOnly session cookie. `/login?error=…` explains expired or invalid links.
+- Signed-in users without a password (for example magic-link accounts) can set one from Profile → Password sign-in via `POST /api/user/password`; changing a password verifies the current one and revokes other sessions.
 - `/api/user/favorites` syncs the local Saved list when signed in.
-- Sessions expire after 30 days; sign out from `/profile`.
+- Sessions expire after 30 days; sign out from the sidebar, account menu, or `/profile`.
 - Link a Codeforces handle from `/profile` to store rating history, weekly streaks, and optionally join `/leaderboard`.
-- `/api/ratings/refresh` refreshes linked handles every six hours via GitHub Actions.
+- `/api/ratings/refresh` refreshes linked handles every six hours.
 - `/teams`, `/watch`, and account webhooks require a signed-in session.
 
 ## Agent-era layer

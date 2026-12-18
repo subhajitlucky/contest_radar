@@ -137,6 +137,36 @@ export async function verifyMagicLink(token: string): Promise<SessionUser | null
   }
 }
 
+export async function createSession(userId: string): Promise<void> {
+  if (!isDatabaseConfigured()) {
+    throw new Error("Auth database is not configured");
+  }
+  const pool = getPool();
+  const sessionToken = randomBytes(32).toString("hex");
+  const sessionExpires = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  await pool.query(
+    "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)",
+    [userId, hashToken(sessionToken), sessionExpires]
+  );
+  const store = await cookies();
+  store.set(
+    SESSION_COOKIE,
+    sessionToken,
+    sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60)
+  );
+}
+
+export async function revokeOtherSessions(userId: string): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return;
+  await getPool().query(
+    "DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2",
+    [userId, hashToken(token)]
+  );
+}
+
 export async function destroySession(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;

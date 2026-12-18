@@ -69,6 +69,18 @@ export async function createTestAccount(prefix = "e2e"): Promise<TestAccount> {
   }
 }
 
+export async function deleteUserByEmail(email: string): Promise<void> {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) return;
+  const client = new Client({ connectionString, ssl: sslOption(connectionString) });
+  await client.connect();
+  try {
+    await client.query("DELETE FROM users WHERE email = $1", [email]);
+  } finally {
+    await client.end();
+  }
+}
+
 export async function signInContext(
   context: BrowserContext,
   account: TestAccount,
