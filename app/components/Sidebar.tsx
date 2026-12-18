@@ -68,7 +68,7 @@ export default function Sidebar({ nextContest }: { nextContest: Contest | null }
   return (
     <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-line bg-[var(--bg)]/80 backdrop-blur-xl lg:flex">
       <div className="flex h-[72px] items-center px-5">
-        <Link href="/" className="flex items-center gap-3">
+        <Link href="/dashboard" className="flex items-center gap-3">
           <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-ink/15 bg-panel">
             <span className="absolute inset-[6px] rounded-full border border-ink/20" />
             <span className="relative h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_12px_var(--signal)]" />

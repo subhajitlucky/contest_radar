@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -44,6 +45,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const [user, params] = await Promise.all([getSessionUser(), searchParams]);
+  if (user) redirect("/dashboard");
   const error =
     params.error === "expired"
       ? "That sign-in link expired or was already used."
@@ -55,7 +57,7 @@ export default async function LoginPage({
       process.env.RESEND_API_KEY &&
       process.env.ALERT_FROM_EMAIL,
   );
-  const accountOpen = authEnabled || Boolean(user);
+  const accountOpen = authEnabled;
 
   return (
     <div>
@@ -91,22 +93,7 @@ export default async function LoginPage({
       <section className="px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="panel min-w-0 p-6 sm:p-7">
-            {user ? (
-              <div className="space-y-4">
-                <p className="text-sm text-muted">Signed in as</p>
-                <p className="break-words text-lg font-semibold">{user.email}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Link href="/dashboard" className="btn btn-signal">
-                    Open dashboard
-                  </Link>
-                  <form action="/api/auth/logout" method="post">
-                    <button type="submit" className="btn btn-outline">
-                      Sign out
-                    </button>
-                  </form>
-                </div>
-              </div>
-            ) : authEnabled ? (
+            {authEnabled ? (
               <>
                 {error && (
                   <p
