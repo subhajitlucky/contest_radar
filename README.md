@@ -32,6 +32,10 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - **Multi-platform performance tracker** at `/performance` and **post-mortem & upsolve coach** at `/postmortem`.
 - Local favorites/saved contests, synced to an account when signed in.
 - Codeforces handle linking, stored rating history, weekly contest streaks, and an opt-in leaderboard at `/leaderboard`.
+- **Upsolve autopilot** at `/upsolve`: sync unsolved Codeforces submissions (`user.status`), add problems manually, and track todo/doing/done with tag-based focus suggestions.
+- **Unified skill graph** in Profile: per-platform tiers from linked handles, Codeforces ownership verification (name code challenge), and an Ed25519-signed portable skill credential.
+- **Weekly agent brief** on the dashboard: rating-aware contest picks, clash radar, clash-free options, upsolve focus tag, and next-step advice; available to signed-in users and MCP agents at `/api/agent/brief`.
+- **AI policy registry**: per-contest and platform-default AI-use policies on contest detail pages and via `/api/contests/ai-policies`.
 
 ### Alerts
 - Email alerts with double opt-in and unsubscribe (Resend).
@@ -40,10 +44,11 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - One idempotent scheduled sender at `/api/alerts/cron`, triggered every five minutes.
 - **Change & cancellation radar:** confirmed platform alerts also receive automatic notices when a round moves, changes details, or is removed from the schedule, with per-snapshot deduplication.
 - **Weekly digest:** opt-in digest emails include overlapping-round summaries and a clash-free suggestion; triggered every Monday via `/api/alerts/digest` and `.github/workflows/digest.yml`.
+- **Agent-managed alerts:** scoped agent tokens can subscribe the account email, tune platforms/lead time/digest, and pause or resume alert delivery via MCP.
 
 ### Community, teams, and live rooms
 - **Community & college contests** at `/community`, with submission at `/community/submit` and moderation at `/community/moderation` (protected by `COMMUNITY_MODERATION_TOKEN`).
-- **Teams & clubs** at `/teams` and `/teams/[id]` for signed-in users.
+- **Teams & clubs** at `/teams` and `/teams/[id]` for signed-in users, including **availability coordination** (mark free days, see team overlap, and get suggested rounds on common days).
 - **Live watch rooms** at `/watch`, `/watch/[code]`, and join links at `/watch/join/[code]`.
 
 ### Developer surface
@@ -51,12 +56,14 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - API docs at `/developers`; per-user API keys managed through `/api/user/api-keys`.
 - Account webhooks and preferences under `/api/user/webhooks` and `/api/user/alerts`.
 - Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/contests/changes`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
-- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants with `upcoming_contests`, `find_clashes`, and `platform_status` tools; `GET /api/mcp` describes the endpoint.
+- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `platform_status`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`. Every call is written to an audit log (`agent_action_log`).
+- **Open data & trust:** Ed25519-signed snapshots at `/api/contests/snapshot` with public key at `/api/contests/snapshot/key`, JSON Feed at `/api/contests/feed`, RSS at `/feed.xml`, embeddable next-contest SVG badge at `/api/embed/next`, signed portable skill credentials verified at `POST /api/credentials/verify`, and signed-in user data export at `/api/user/export`.
+- **AI policy API:** `GET /api/contests/ai-policies` is public; `POST` requires `Authorization: Bearer <COMMUNITY_MODERATION_TOKEN>`.
 
 ## Public site and dashboard
 
 - **Public** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. These use the public header and footer.
-- **Signed in** — `/dashboard`, `/profile`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation).
+- **Signed in** — `/dashboard`, `/profile`, `/upsolve`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation).
 
 ## Stack
 
@@ -125,7 +132,8 @@ Copy `.env.example` to `.env.local` and fill only what you need.
 | `VAPID_SUBJECT` | Contact URI for web push, e.g. `mailto:alerts@example.com` |
 | `CRON_SECRET` | Bearer token for `/api/alerts/cron`, contest refresh, ratings refresh, and calendar sync cron |
 | `CALENDAR_TOKEN_SECRET` | Long random secret used to protect calendar sync/feed tokens; calendar sync fails closed without it |
-| `COMMUNITY_MODERATION_TOKEN` | Unlocks `/community/moderation` and the moderation API |
+| `COMMUNITY_MODERATION_TOKEN` | Unlocks `/community/moderation`, the moderation API, and AI policy updates |
+| `SIGNING_PRIVATE_KEY` | Ed25519 PKCS8 DER base64 private key for signed snapshots and skill credentials; generate with `node -e "const c=require('node:crypto');const k=c.generateKeyPairSync('ed25519');console.log(Buffer.from(k.privateKey.export({type:'pkcs8',format:'der'})).toString('base64'))"` |
 | `NEXT_PUBLIC_GITHUB_SPONSORS` | GitHub Sponsors support link (defaults to `https://github.com/sponsors/subhajitlucky`) |
 
 ## Database setup
@@ -147,6 +155,8 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzz-platform-handles.sql` — multi-platform handles.
 - `zzzzzzzzzzzz-community-contests.sql` — community contest submissions.
 - `zzzzzzzzzzzzz-watch-rooms.sql` — live watch rooms.
+- `zzzzzzzzzzzzzz-contest-change-alerts.sql` — change-radar cursor and alert dedupe.
+- `zzzzzzzzzzzzzzzz-agent-era.sql` — agent tokens + action audit log, upsolve queue, AI policy registry, handle verification metadata, and team availability.
 - `zz-security-lockdown.sql` — database security hardening.
 
 ## Contest schedule storage
@@ -197,6 +207,16 @@ Accounts are passwordless email magic links. Reuse the existing Postgres and Res
 - Link a Codeforces handle from `/profile` to store rating history, weekly streaks, and optionally join `/leaderboard`.
 - `/api/ratings/refresh` refreshes linked handles every six hours via GitHub Actions.
 - `/teams`, `/watch`, and account webhooks require a signed-in session.
+
+## Agent-era layer
+
+- **Agent tokens:** signed-in users create scoped `cr_agent_…` tokens in Profile → Agent access. Tokens are stored as SHA-256 hashes, can be revoked, and are limited to 10 active tokens per account. Scopes: `profile:read`, `alerts:write`, `upsolve:write`.
+- **MCP personal tools:** send `Authorization: Bearer cr_agent_…` to `POST /api/mcp` and call `tools/call`. Personal actions are always performed for the token owner, logged to `agent_action_log`, and never run against other accounts.
+- **Upsolve autopilot:** `/upsolve` manages the `upsolve_items` queue; `POST /api/upsolve/sync` reads Codeforces `user.status` and imports unsolved problems without reopening completed items.
+- **Skill graph & verification:** Profile shows a unified skill graph across linked handles. Codeforces ownership verification uses a temporary `CR-XXXXXX` code in the user's Codeforces first/last name (`POST /api/user/handles/codeforces/verify` with `action: "start"` then `"check"`). Signed credentials are issued by `GET /api/user/credential`.
+- **Signed snapshots:** `SIGNING_PRIVATE_KEY` signs the canonical JSON snapshot and skill credentials. The public key and key id are exposed at `/api/contests/snapshot/key`; the verify endpoint is `POST /api/credentials/verify`.
+- **Team availability:** `GET/POST /api/teams/[id]/availability` stores free days in `team_availability`, computes common dates, and suggests upcoming contests on those days inside `/teams/[id]`.
+- **User export:** `GET /api/user/export` downloads account, handles, alerts, favorites, upsolve items, teams, and agent token metadata as JSON.
 
 ## Calendar Studio and sync
 

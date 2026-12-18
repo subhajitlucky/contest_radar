@@ -8,6 +8,12 @@ import {
 import { PLATFORM_META, type Contest, type PlatformKey } from "./contestService";
 import { getUpcomingContests } from "./contestSchedule";
 import { readSourceHealth, type SourceHealth } from "./contestStore";
+import {
+  extractBearerToken,
+  resolveAgentToken,
+  type AgentContext,
+} from "./agentTokens";
+import { PERSONAL_TOOL_NAMES, runPersonalTool } from "./agentTools";
 
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const MCP_SERVER_INFO = {
@@ -46,6 +52,16 @@ export type McpDependencies = {
   getContests?: () => Promise<Contest[]>;
   getSourceHealth?: () => Promise<SourceHealth[]>;
   now?: () => number;
+  resolveAgentToken?: (token: string) => Promise<AgentContext | null>;
+  runPersonalTool?: (
+    name: string,
+    args: Record<string, unknown>,
+    agent: AgentContext
+  ) => Promise<unknown>;
+};
+
+export type McpRequestOptions = {
+  authorization?: string | null;
 };
 
 type ToolContent = {
@@ -120,6 +136,100 @@ export const MCP_TOOLS: ToolDefinition[] = [
     inputSchema: {
       type: "object",
       properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "my_profile",
+    description:
+      "Authenticated agent tool (scope profile:read): read your account profile, unified skill graph, alert count, and upsolve summary.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "weekly_brief",
+    description:
+      "Authenticated agent tool (scope profile:read): generate your personalized weekly brief with recommended contests, clashes, and focus advice.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "upsolve_list",
+    description:
+      "Authenticated agent tool (scope profile:read): list your upsolve queue.",
+    inputSchema: {
+      type: "object",
+      properties: { status: { type: "string", enum: ["todo", "doing", "done", "all"], default: "all" } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "upsolve_add",
+    description:
+      "Authenticated agent tool (scope upsolve:write): add a problem to your upsolve queue.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platform: { type: "string", enum: PLATFORM_KEYS },
+        contestId: { type: "string" },
+        problemKey: { type: "string" },
+        problemName: { type: "string" },
+        url: { type: "string" },
+        tags: { type: "array", items: { type: "string" } },
+        difficulty: { type: "integer" },
+      },
+      required: ["problemName"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "upsolve_complete",
+    description:
+      "Authenticated agent tool (scope upsolve:write): mark an upsolve item as done.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string" } },
+      required: ["id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "subscribe_email_alert",
+    description:
+      "Authenticated agent tool (scope alerts:write): create or update a confirmed email alert for your account email.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platforms: { type: "array", items: { type: "string", enum: PLATFORM_KEYS } },
+        leadMinutes: { type: "integer", minimum: 5, maximum: 1440 },
+        digestEnabled: { type: "boolean" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "set_alert_preferences",
+    description:
+      "Authenticated agent tool (scope alerts:write): update platforms, lead time, or weekly digest for your confirmed email alerts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platforms: { type: "array", items: { type: "string", enum: PLATFORM_KEYS } },
+        leadMinutes: { type: "integer", minimum: 5, maximum: 1440 },
+        digestEnabled: { type: "boolean" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "snooze_alerts",
+    description:
+      "Authenticated agent tool (scope alerts:write): pause or resume all alerts and push subscriptions for 1–720 hours.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["pause", "resume"] },
+        hours: { type: "integer", minimum: 1, maximum: 720, default: 24 },
+      },
+      required: ["action"],
       additionalProperties: false,
     },
   },
@@ -277,9 +387,14 @@ async function runTool(
   return toolResult(`Unknown tool: ${name}`, true);
 }
 
+type ResolvedMcpDeps = Required<
+  Pick<McpDependencies, "getContests" | "getSourceHealth" | "now" | "resolveAgentToken" | "runPersonalTool">
+>;
+
 async function handleSingle(
   request: unknown,
-  deps: Required<Pick<McpDependencies, "getContests" | "getSourceHealth" | "now">>
+  deps: ResolvedMcpDeps,
+  agent: AgentContext | null
 ): Promise<JsonRpcResponse | null> {
   if (!request || typeof request !== "object" || Array.isArray(request)) {
     return errorResponse(null, -32600, "Invalid Request");
@@ -325,6 +440,24 @@ async function handleSingle(
     if (!MCP_TOOLS.some((tool) => tool.name === toolName)) {
       return errorResponse(id, -32602, `Unknown tool: ${toolName}`);
     }
+    if (PERSONAL_TOOL_NAMES.has(toolName)) {
+      if (!agent) {
+        return resultResponse(
+          id,
+          toolResult(
+            "Authentication required: create an agent token in Profile → Agent access and send Authorization: Bearer cr_agent_...",
+            true
+          )
+        );
+      }
+      try {
+        const data = await deps.runPersonalTool(toolName, args, agent);
+        return resultResponse(id, toolResult(data));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Agent tool failed.";
+        return resultResponse(id, toolResult(message, true));
+      }
+    }
     try {
       return resultResponse(id, await runTool(toolName, args, deps));
     } catch (error) {
@@ -340,13 +473,39 @@ async function handleSingle(
 }
 
 export function createMcpHandler(dependencies: McpDependencies = {}) {
-  const resolved = {
+  const resolved: ResolvedMcpDeps = {
     getContests: dependencies.getContests ?? getUpcomingContests,
-    getSourceHealth: dependencies.getSourceHealth ?? (async () => (await import("./db")).isDatabaseConfigured() ? readSourceHealth() : []),
+    getSourceHealth:
+      dependencies.getSourceHealth ??
+      (async () => {
+        const { isDatabaseConfigured } = await import("./db");
+        return isDatabaseConfigured() ? readSourceHealth() : [];
+      }),
     now: dependencies.now ?? (() => Date.now()),
-  } satisfies Required<Pick<McpDependencies, "getContests" | "getSourceHealth" | "now">>;
+    resolveAgentToken: dependencies.resolveAgentToken ?? resolveAgentToken,
+    runPersonalTool: dependencies.runPersonalTool ?? runPersonalTool,
+  };
 
-  return async function handleMcpPayload(payload: unknown): Promise<McpHttpResult> {
+  return async function handleMcpPayload(
+    payload: unknown,
+    options: McpRequestOptions = {}
+  ): Promise<McpHttpResult> {
+    let agent: AgentContext | null = null;
+    const rawToken = extractBearerToken(options.authorization);
+    if (rawToken) {
+      try {
+        agent = await resolved.resolveAgentToken(rawToken);
+      } catch {
+        agent = null;
+      }
+      if (!agent) {
+        return {
+          status: 401,
+          body: errorResponse(null, -32001, "Invalid or revoked agent token"),
+        };
+      }
+    }
+
     if (Array.isArray(payload)) {
       if (payload.length === 0) {
         return {
@@ -356,19 +515,22 @@ export function createMcpHandler(dependencies: McpDependencies = {}) {
       }
       const responses: JsonRpcResponse[] = [];
       for (const item of payload) {
-        const response = await handleSingle(item, resolved);
+        const response = await handleSingle(item, resolved, agent);
         if (response) responses.push(response);
       }
       if (responses.length === 0) return { status: 202, body: null };
       return { status: 200, body: responses };
     }
 
-    const response = await handleSingle(payload, resolved);
+    const response = await handleSingle(payload, resolved, agent);
     if (!response) return { status: 202, body: null };
     return { status: 200, body: response };
   };
 }
 
-export async function handleMcpPayload(payload: unknown): Promise<McpHttpResult> {
-  return createMcpHandler()(payload);
+export async function handleMcpPayload(
+  payload: unknown,
+  options: McpRequestOptions = {}
+): Promise<McpHttpResult> {
+  return createMcpHandler()(payload, options);
 }

@@ -146,3 +146,69 @@ describe("MCP endpoint handler", () => {
     expect(unknownMethod.body).toMatchObject({ error: { code: -32601 } });
   });
 });
+
+describe("MCP authenticated personal tools", () => {
+  const agent = {
+    tokenId: "token-1",
+    userId: "user-1",
+    email: "user@example.com",
+    name: "Test agent",
+    scopes: ["profile:read" as const, "upsolve:write" as const],
+  };
+
+  it("requires a token for personal tools", async () => {
+    const response = await handler()({
+      jsonrpc: "2.0",
+      id: 20,
+      method: "tools/call",
+      params: { name: "weekly_brief", arguments: {} },
+    });
+    const result = (response.body as { result: { isError: boolean; content: Array<{ text: string }> } }).result;
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("Authentication required");
+  });
+
+  it("rejects invalid bearer tokens with 401", async () => {
+    const handle = createMcpHandler({
+      getContests: async () => contests,
+      getSourceHealth: async () => [],
+      now: () => now,
+      resolveAgentToken: async () => null,
+    });
+    const response = await handle(
+      { jsonrpc: "2.0", id: 21, method: "tools/list" },
+      { authorization: "Bearer cr_agent_invalidtoken" },
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("runs personal tools with a resolved agent token", async () => {
+    let receivedAgent: unknown = null;
+    let receivedName = "";
+    const handle = createMcpHandler({
+      getContests: async () => contests,
+      getSourceHealth: async () => [],
+      now: () => now,
+      resolveAgentToken: async (token) => (token === "cr_agent_validtoken" ? agent : null),
+      runPersonalTool: async (name, args, context) => {
+        receivedName = name;
+        receivedAgent = { context, args };
+        return { ok: true, items: [] };
+      },
+    });
+    const response = await handle(
+      {
+        jsonrpc: "2.0",
+        id: 22,
+        method: "tools/call",
+        params: { name: "upsolve_list", arguments: { status: "todo" } },
+      },
+      { authorization: "Bearer cr_agent_validtoken" },
+    );
+    expect(response.status).toBe(200);
+    const result = (response.body as { result: { isError: boolean; content: Array<{ text: string }> } }).result;
+    expect(result.isError).toBeFalsy();
+    expect(receivedName).toBe("upsolve_list");
+    expect(receivedAgent).toEqual({ context: agent, args: { status: "todo" } });
+  });
+});

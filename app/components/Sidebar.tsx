@@ -13,6 +13,7 @@ import {
   Sparkles,
   LayoutDashboard,
   LifeBuoy,
+  ListChecks,
   TimerReset,
   Trophy,
   Users,
@@ -41,6 +42,7 @@ const NAV_GROUPS = [
     label: "Prepare",
     items: [
       { href: "/practice", label: "Practice", icon: BookOpen },
+      { href: "/upsolve", label: "Upsolve queue", icon: ListChecks },
       { href: "/virtual", label: "Virtual contest", icon: TimerReset },
       { href: "/postmortem", label: "Post-Mortem", icon: Command },
       { href: "/watch", label: "Watch Rooms", icon: TimerReset },

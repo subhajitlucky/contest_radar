@@ -39,6 +39,7 @@ import {
   formatTeamDate,
   useBrowserOrigin,
 } from "../shared";
+import TeamAvailability from "./TeamAvailability";
 
 interface TeamInfo {
   id: string;
@@ -951,6 +952,8 @@ export default function TeamDashboard({
           </div>
         </section>
       </div>
+
+      <TeamAvailability teamId={team.id} timeZone={timeZone} />
 
       <section
         className="panel overflow-hidden"

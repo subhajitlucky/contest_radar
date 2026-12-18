@@ -11,6 +11,7 @@ export async function GET() {
     protocolVersion: MCP_PROTOCOL_VERSION,
     transport: "http-post",
     endpoint: "/api/mcp",
+    authentication: "Optional Bearer agent token (cr_agent_...) for personal tools; read-only schedule tools work anonymously.",
     tools: MCP_TOOLS.map((tool) => tool.name),
   });
 }
@@ -26,7 +27,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await handleMcpPayload(payload);
+  const result = await handleMcpPayload(payload, {
+    authorization: request.headers.get("authorization"),
+  });
   if (result.body === null) {
     return new Response(null, { status: result.status });
   }

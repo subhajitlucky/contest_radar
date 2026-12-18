@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 const SECTIONS = [
   { id: "quickstart", label: "Quickstart" },
   { id: "endpoints", label: "Endpoints" },
+  { id: "agent-data", label: "Agents & data" },
   { id: "api-keys", label: "API keys" },
   { id: "webhooks", label: "Webhooks" },
   { id: "openapi", label: "OpenAPI" },

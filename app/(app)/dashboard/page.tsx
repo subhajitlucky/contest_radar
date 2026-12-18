@@ -14,6 +14,7 @@ import { getTimeZone } from "@/lib/timezoneServer";
 import { timeZoneLabel } from "@/lib/timezone";
 import Countdown from "@/app/components/Countdown";
 import NextContestPanel from "@/app/components/NextContestPanel";
+import WeeklyBriefCard from "./WeeklyBriefCard";
 
 export const revalidate = 300;
 
@@ -147,6 +148,8 @@ export default async function Home() {
             </div>
           </section>
         </div>
+
+        <WeeklyBriefCard />
 
         <section className="mt-10" aria-label="This week">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">

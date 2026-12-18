@@ -17,6 +17,7 @@ import { timeZoneLabel } from "@/lib/timezone";
 import Countdown from "@/app/components/Countdown";
 import FavoriteButton from "@/app/components/FavoriteButton";
 import { contestKey } from "@/lib/favorites";
+import { AI_POLICY_META, effectiveAiPolicy, readAiPolicies } from "@/lib/aiPolicy";
 
 export const revalidate = 300;
 
@@ -59,12 +60,18 @@ export default async function ContestDetailPage({
   params: Promise<{ platform: string; id: string }>;
 }) {
   const { platform, id } = await params;
-  const [contest, timeZone] = await Promise.all([findContest(platform, id), getTimeZone()]);
+  const [contest, timeZone, aiPolicyRows] = await Promise.all([
+    findContest(platform, id),
+    getTimeZone(),
+    readAiPolicies(),
+  ]);
 
   if (!contest) notFound();
 
   const platformKey = contest.platformKey as PlatformKey;
   const status = getContestStatus(contest.startTime, contest.endTime);
+  const aiPolicy = effectiveAiPolicy(aiPolicyRows, contest.platformKey, contest.id);
+  const aiPolicyMeta = AI_POLICY_META[aiPolicy.policy];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -119,6 +126,13 @@ export default async function ContestDetailPage({
                 Est. level: {contest.difficulty}
               </span>
             )}
+            <span
+              className="chip"
+              title={aiPolicyMeta.description}
+              aria-label={`AI policy: ${aiPolicyMeta.label}`}
+            >
+              AI policy: {aiPolicyMeta.label}
+            </span>
             {status === "live" && (
               <span className="status-live px-1 text-[11px] font-semibold uppercase tracking-[0.1em]">
                 LIVE
@@ -196,6 +210,7 @@ export default async function ContestDetailPage({
             <DetailRow label="Platform" value={contest.platform} />
             <DetailRow label="Type" value={contest.type} />
             <DetailRow label="Duration" value={formatDuration(contest.duration)} />
+            <DetailRow label="AI policy" value={aiPolicyMeta.label} title={aiPolicyMeta.description} />
             {contest.participants ? (
               <DetailRow
                 label="Est. participants"
@@ -209,6 +224,21 @@ export default async function ContestDetailPage({
               Level and participant figures are estimates inferred from the contest name, not official data.
             </p>
           )}
+          <div className="mt-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
+            <p className="text-[11px] font-semibold text-ink">AI policy · {aiPolicyMeta.label}</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">{aiPolicyMeta.description}</p>
+            {aiPolicy.sourceUrl && (
+              <a
+                href={aiPolicy.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-signal"
+              >
+                Official rules source
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
+          </div>
           <a
             href={PLATFORM_META[platformKey].url}
             target="_blank"

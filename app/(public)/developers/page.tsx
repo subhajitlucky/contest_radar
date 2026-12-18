@@ -8,7 +8,7 @@ import WebhookManager from "./WebhookManager";
 export const metadata = {
   title: "Developers - ContestRadar",
   description:
-    "Versioned read-only APIs for the ContestRadar multi-platform contest schedule, stats, calendar feeds, optional API keys, usage tracking, and signed contest webhooks.",
+    "Versioned APIs for the ContestRadar schedule, signed snapshots, RSS/JSON feeds, AI-policy registry, embeds, MCP agent actions, API keys, and signed webhooks.",
 };
 
 const BASE_URL = "https://contestradar.vercel.app";
@@ -216,10 +216,134 @@ END:VCALENDAR`,
     method: "POST",
     path: "/api/mcp",
     description:
-      "Model Context Protocol (MCP) JSON-RPC 2.0 endpoint with tools: upcoming_contests, find_clashes, and platform_status.",
+      "Model Context Protocol (MCP) JSON-RPC 2.0 endpoint. Read tools (upcoming_contests, find_clashes, platform_status) work anonymously; personal tools (my_profile, weekly_brief, upsolve_list, upsolve_add, upsolve_complete, subscribe_email_alert, set_alert_preferences, snooze_alerts) require Authorization: Bearer cr_agent_… from Profile → Agent access.",
     sample: `curl -X POST "${BASE_URL}/api/mcp" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
+  -H "Authorization: Bearer cr_agent_your_token" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"weekly_brief","arguments":{}}}'`,
+  },
+  {
+    method: "GET",
+    path: "/api/contests/snapshot",
+    description:
+      "Ed25519-signed contest snapshot: { success, payload, algorithm, keyId, publicKey, signature }. Verify the canonical JSON of payload with the key from /api/contests/snapshot/key.",
+    sample: `{
+  "success": true,
+  "payload": {
+    "version": 1,
+    "generatedAt": "2026-12-18T14:30:00.000Z",
+    "count": 15,
+    "contests": [
+      {
+        "id": 2277,
+        "name": "Codeforces Round 2277 (Div. 2)",
+        "platformKey": "codeforces",
+        "startTime": "2026-12-20T14:05:00.000Z",
+        "aiPolicy": "unknown"
+      }
+    ]
+  },
+  "algorithm": "Ed25519",
+  "keyId": "a1b2c3d4e5f60718",
+  "publicKey": "MCowBQYDK2VwAyEA...",
+  "signature": "base64-signature..."
+}`,
+  },
+  {
+    method: "GET",
+    path: "/api/contests/snapshot/key",
+    description: "Public Ed25519 signing key (SPKI DER base64), keyId, and canonicalization rules.",
+    sample: `{
+  "ok": true,
+  "algorithm": "Ed25519",
+  "keyId": "a1b2c3d4e5f60718",
+  "publicKey": "MCowBQYDK2VwAyEA...",
+  "format": "SPKI DER base64",
+  "canonicalization": "JSON with recursively sorted object keys; sign raw UTF-8 bytes"
+}`,
+  },
+  {
+    method: "GET",
+    path: "/api/contests/feed?platform=codeforces",
+    description: "JSON Feed 1.1 of upcoming contests with optional platform filter.",
+    sample: `{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "ContestRadar — Upcoming programming contests",
+  "feed_url": "https://contestradar.vercel.app/api/contests/feed",
+  "items": [
+    {
+      "id": "codeforces:2277",
+      "url": "https://contestradar.vercel.app/contests/codeforces/2277",
+      "title": "Codeforces Round 2277 (Div. 2)",
+      "date_published": "2026-12-20T14:05:00.000Z"
+    }
+  ]
+}`,
+  },
+  {
+    method: "GET",
+    path: "/feed.xml",
+    description: "RSS 2.0 feed of upcoming contests for readers and bots.",
+    sample: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>ContestRadar — Upcoming programming contests</title>
+    <link>https://contestradar.vercel.app/contests</link>
+  </channel>
+</rss>`,
+  },
+  {
+    method: "GET",
+    path: "/api/embed/next?platform=codeforces&theme=dark",
+    description: "Embeddable SVG badge for the next contest. Use it as an <img> in a README or site.",
+    sample: `<img src="${BASE_URL}/api/embed/next?platform=codeforces&theme=light" alt="Next Codeforces contest on ContestRadar" width="420" height="112" />`,
+  },
+  {
+    method: "GET",
+    path: "/api/contests/ai-policies",
+    description:
+      "AI policy registry: contest-specific or platform-default (contestId '*') policies: unknown, human-only, ai-allowed, ai-assisted-disclosure.",
+    sample: `{
+  "success": true,
+  "data": [
+    {
+      "platform": "codeforces",
+      "contestId": "*",
+      "policy": "human-only",
+      "sourceUrl": "https://codeforces.com/blog/entry/...",
+      "notes": "Contest rules apply during the round.",
+      "updatedAt": "2026-12-18T10:00:00.000Z"
+    }
+  ],
+  "count": 1
+}`,
+  },
+  {
+    method: "POST",
+    path: "/api/contests/ai-policies",
+    description:
+      "Add or update an AI policy. Requires Authorization: Bearer <COMMUNITY_MODERATION_TOKEN>.",
+    sample: `curl -X POST "${BASE_URL}/api/contests/ai-policies" \
+  -H "Authorization: Bearer $COMMUNITY_MODERATION_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"platform":"codeforces","contestId":"*","policy":"human-only","sourceUrl":"https://codeforces.com/blog/entry/..."}'`,
+  },
+  {
+    method: "GET",
+    path: "/api/user/export",
+    description:
+      "Signed-in user data export: account, handles, alerts, favorites, upsolve queue, teams, and agent token metadata (never raw tokens).",
+    sample: `{
+  "ok": true,
+  "exportedAt": "2026-12-18T14:30:00.000Z",
+  "account": { "id": "42", "email": "user@example.com" },
+  "handles": [],
+  "alerts": [],
+  "favorites": [],
+  "upsolve": [],
+  "teams": [],
+  "agentTokens": []
+}`,
   },
 ];
 
@@ -441,6 +565,67 @@ export default function DevelopersPage() {
                 </pre>
               </details>
             ))}
+          </div>
+        </section>
+
+        <section
+          id="agent-data"
+          className="scroll-mt-36 border-b border-line py-10 sm:scroll-mt-32 sm:py-14"
+        >
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-10">
+            <div className="min-w-0">
+              <h2 className="display text-3xl sm:text-4xl">Agents &amp; open data</h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
+                Scoped agent tokens let an AI assistant act on one account through the MCP
+                endpoint. Every tool call is written to an audit log visible in Profile →
+                Agent access, and tokens can be revoked at any time.
+              </p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                {[
+                  { scope: "profile:read", note: "Profile, skill graph, weekly brief, upsolve list" },
+                  { scope: "alerts:write", note: "Email alert preferences, subscribe, snooze" },
+                  { scope: "upsolve:write", note: "Add and complete upsolve items" },
+                ].map((item) => (
+                  <div key={item.scope} className="rounded-xl border border-line bg-panel/40 p-4">
+                    <code className="mono text-[11px] font-semibold text-signal">{item.scope}</code>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{item.note}</p>
+                  </div>
+                ))}
+              </div>
+              <pre className="mt-5 overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0f] p-4 font-mono text-[11px] leading-relaxed text-[#f5f2ea]">
+                <code>{`# Verify a signed snapshot (Ed25519, canonical JSON)
+curl -s ${BASE_URL}/api/contests/snapshot > snapshot.json
+curl -s ${BASE_URL}/api/contests/snapshot/key`}</code>
+              </pre>
+              <p className="mt-3 text-[11px] leading-relaxed text-muted">
+                Snapshot signing uses the canonical JSON convention: recursively sort object
+                keys, omit undefined values, then Ed25519-sign the UTF-8 bytes. Skills
+                credentials under <code className="mono text-[var(--ink)]">/api/user/credential</code>{" "}
+                use the same key and can be checked at{" "}
+                <code className="mono text-[var(--ink)]">POST /api/credentials/verify</code>.
+              </p>
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold text-[var(--ink)]">Embed the next contest</h3>
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                Drop a live SVG badge into a README or website. Optional query parameters:{" "}
+                <code className="mono text-[11px] text-[var(--ink)]">platform</code> and{" "}
+                <code className="mono text-[11px] text-[var(--ink)]">theme=light</code>.
+              </p>
+              <pre className="mt-3 overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0f] p-4 font-mono text-[11px] leading-relaxed text-[#f5f2ea]">
+                <code>{`<a href="${BASE_URL}/contests">
+  <img src="${BASE_URL}/api/embed/next?theme=dark"
+       alt="Next contest on ContestRadar" width="420" height="112" />
+</a>`}</code>
+              </pre>
+              <p className="mt-4 text-xs leading-relaxed text-muted">
+                Feeds:{" "}
+                <a href={`${BASE_URL}/feed.xml`} target="_blank" rel="noopener noreferrer" className="font-semibold text-signal">RSS</a>{" "}
+                and{" "}
+                <a href={`${BASE_URL}/api/contests/feed`} target="_blank" rel="noopener noreferrer" className="font-semibold text-signal">JSON Feed</a>.
+                AI policies also appear as badges on every contest detail page.
+              </p>
+            </div>
           </div>
         </section>
 

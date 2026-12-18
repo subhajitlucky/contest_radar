@@ -5,11 +5,13 @@ import { formatIST, sanitizeDeliveryError } from "@/lib/alerts";
 import { getSessionUser } from "@/lib/auth";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { getWeekStreaks } from "@/lib/streak";
+import AgentTokens from "./AgentTokens";
 import LinkCodeforces from "./LinkCodeforces";
 import LeaderboardOptIn from "./LeaderboardOptIn";
 import ManageAlerts from "./ManageAlerts";
 import PerformanceSection from "./PerformanceSection";
 import RatingLookup from "./RatingLookup";
+import SkillGraphPanel from "./SkillGraphPanel";
 import SyncFavorites from "./SyncFavorites";
 
 export const metadata: Metadata = {
@@ -239,10 +241,15 @@ export default async function ProfilePage() {
           <div className="panel p-5">
             <div className="flex items-center justify-between">
               <p className="eyebrow">Account summary</p>
-              <Link href="/leaderboard" className="inline-flex items-center gap-1 text-[10px] font-semibold text-signal">
-                <Trophy className="h-3 w-3" aria-hidden="true" />
-                Leaderboard
-              </Link>
+              <div className="flex items-center gap-3">
+                <Link href="/leaderboard" className="inline-flex items-center gap-1 text-[10px] font-semibold text-signal">
+                  <Trophy className="h-3 w-3" aria-hidden="true" />
+                  Leaderboard
+                </Link>
+                <a href="/api/user/export" className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted transition-colors hover:text-ink">
+                  Export data
+                </a>
+              </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4">
               <Stat label="Codeforces rating" value={account.cfRating?.toString() ?? "—"} />
@@ -265,6 +272,12 @@ export default async function ProfilePage() {
         </section>
       )}
 
+      {user && (
+        <section className="px-4 pt-4 sm:px-6 lg:px-8">
+          <SkillGraphPanel />
+        </section>
+      )}
+
       <section className="px-4 py-4 sm:px-6 lg:px-8">
         <SyncFavorites loggedIn={Boolean(user)} />
       </section>
@@ -272,6 +285,12 @@ export default async function ProfilePage() {
       {user && (
         <section className="px-4 pb-4 sm:px-6 lg:px-8">
           <ManageAlerts />
+        </section>
+      )}
+
+      {user && (
+        <section className="px-4 pb-4 sm:px-6 lg:px-8">
+          <AgentTokens />
         </section>
       )}
 
