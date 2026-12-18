@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Command } from "lucide-react";
+import AccountMenu from "./AccountMenu";
 import ThemeToggle from "./ThemeToggle";
 import TimezoneSelect from "./TimezoneSelect";
 
@@ -19,7 +20,7 @@ const TITLES: Record<string, string> = {
   "/developers": "Developers",
 };
 
-export default function TopBar() {
+export default function TopBar({ userEmail }: { userEmail: string }) {
   const pathname = usePathname();
   const title = TITLES[pathname] ?? "ContestRadar";
 
@@ -53,6 +54,9 @@ export default function TopBar() {
           </button>
           <span className="lg:hidden">
             <ThemeToggle />
+          </span>
+          <span className="lg:hidden">
+            <AccountMenu email={userEmail} />
           </span>
           <Link href="/alerts" className="btn btn-signal btn-sm">
             Alerts

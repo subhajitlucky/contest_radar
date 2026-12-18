@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import AccountMenu from "../AccountMenu";
 import ThemeToggle from "../ThemeToggle";
 import TimezoneSelect from "../TimezoneSelect";
 
@@ -79,9 +80,11 @@ function MenuToggle({ open, onToggle }: { open: boolean; onToggle: () => void })
 export default function PublicHeader({
   signedIn,
   authEnabled = true,
+  userEmail = null,
 }: {
   signedIn: boolean;
   authEnabled?: boolean;
+  userEmail?: string | null;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -203,6 +206,7 @@ export default function PublicHeader({
             <TimezoneSelect compact />
           </div>
           <ThemeToggle />
+          {signedIn && <AccountMenu email={userEmail} />}
           <Link href={cta.href} className="btn btn-signal h-10 px-4 text-xs">
             {cta.label}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -214,6 +218,7 @@ export default function PublicHeader({
 
         <div className="flex items-center gap-1.5 sm:hidden">
           <ThemeToggle />
+          {signedIn && <AccountMenu email={userEmail} />}
           <MenuToggle open={open} onToggle={() => setOpen((value) => !value)} />
         </div>
       </div>

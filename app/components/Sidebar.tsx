@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   ListChecks,
+  LogOut,
   TimerReset,
   Trophy,
   Users,
@@ -61,7 +62,13 @@ const PROJECT = [
 
 const PLATFORM_KEYS = Object.keys(PLATFORM_META) as PlatformKey[];
 
-export default function Sidebar({ nextContest }: { nextContest: Contest | null }) {
+export default function Sidebar({
+  nextContest,
+  userEmail,
+}: {
+  nextContest: Contest | null;
+  userEmail: string;
+}) {
   const pathname = usePathname();
 
   const isActive = (href: string) =>
@@ -143,6 +150,19 @@ export default function Sidebar({ nextContest }: { nextContest: Contest | null }
       </div>
 
       <div className="border-t border-line p-3">
+        <div className="mb-3 rounded-2xl border border-line bg-panel/60 p-3.5">
+          <p className="eyebrow">Signed in</p>
+          <p className="mt-1 truncate text-xs text-muted" title={userEmail}>
+            {userEmail}
+          </p>
+          <form action="/api/auth/logout" method="post" className="mt-2.5">
+            <button type="submit" className="btn btn-outline btn-sm w-full">
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Sign out
+            </button>
+          </form>
+        </div>
+
         {nextContest && (
           <Link
             href="/contests"

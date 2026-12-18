@@ -21,5 +21,9 @@ export default async function AppLayout({
     contests[0] ??
     null;
 
-  return <AppShell nextContest={nextContest}>{children}</AppShell>;
+  return (
+    <AppShell nextContest={nextContest} userEmail={user.email}>
+      {children}
+    </AppShell>
+  );
 }
