@@ -1,19 +1,25 @@
 # Contest Radar — What Remains
 
-Status snapshot (2026-10-25): **production-ready core**. The public site, private
+Status snapshot (2026-12-21): **production-ready core — audit hardening applied**. The public site, private
 dashboard, alerts, DB-first schedule, health checks, rate limits, migrations,
 timezone selection, and browser E2E suite are shipped. Remaining work is mostly
 external credentials and optional depth; historical notes are retained below.
 
-## Current open items (2026-10-25)
+## Current open items (2026-12-21)
 
-- **Blocked:** email login and email alerts need `RESEND_API_KEY` and
-  `ALERT_FROM_EMAIL`.
+- **Blocked:** password signup verification, password reset, magic-link login, and
+  email alerts need `RESEND_API_KEY` and `ALERT_FROM_EMAIL`.
 - **Blocked:** Telegram, Discord, and push delivery need provider credentials.
 - **Open:** isolate Preview/Development with Neon branches or a separate database.
-- **Done (2026-12-16):** nonce-based strict CSP via middleware; `unsafe-inline` removed
+- **Done (2026-12-16):** nonce-based strict CSP via `proxy.ts`; `unsafe-inline` removed
   from `script-src`; `frame-ancestors` scoped to `/embed/*` (see `docs/audit-2026-12-16.md`).
-- **Open:** dynamic OG images, performance budget, PWA/offline, and legal attribution.
+- **Done (2026-12-21):** audit fixes shipped — verified-email password signup +
+  password reset, handle-verification reset on handle change, trusted-key credential
+  verification, same-origin AI coach proxy, safe outbound fetch for webhooks/CalDAV,
+  scheduled calendar sync, PWA cache privacy, cursor/queue-safe scheduled delivery,
+  calendar connection cap, complete export + self-serve account deletion, and
+  full-rate-limit/RLS sequence hardening (see `docs/audit-2026-12-21.md`).
+- **Open:** dynamic OG images, performance budget, and legal/API-terms attribution review.
 - **Open:** Chrome Web Store publication for the extension.
 
 ## Shipped
@@ -43,8 +49,10 @@ external credentials and optional depth; historical notes are retained below.
 
 ## Platform improvements
 
-- **Tests:** [x] 49 unit tests across adapters, date/time helpers, ICS, alerts, rate
-  limits, and circuit breaking; [x] 15 Playwright browser/API E2E tests in CI.
+- **Tests:** [x] 843 unit tests across adapters, date/time helpers, ICS, alerts, rate
+  limits, circuit breaking, auth, calendar sync, webhooks, MCP, and the practice-set
+  catalog; [x] 97 Playwright browser/API E2E tests in CI (including mock-email
+  verification/reset, AI proxy, practice progress, and private-cache checks).
 - **Reliability:** [x] source health, retry/backoff, circuit breaker, last-known
   snapshots, self-healing stale refreshes, advisory lock, and retention cleanup.
 - **SEO:** [x] JSON-LD and sitemap; [ ] dynamic OG images.
@@ -53,7 +61,7 @@ external credentials and optional depth; historical notes are retained below.
 - **Accessibility:** [x] WCAG 2.2 AA audit with 0 axe violations on public and
   signed-in pages, including drawer and timezone controls.
 - **Performance:** [ ] Lighthouse budget and route-level bundle review.
-- **PWA/offline:** [ ] manifest, offline last-known schedule, and install prompts.
+- **PWA/offline:** [x] manifest, offline last-known schedule, install prompts, and private-cache protection.
 - **Legal/attribution:** [ ] review every platform's API terms and publish
   attribution/privacy copy.
 

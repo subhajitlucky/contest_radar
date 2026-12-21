@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { BookOpen } from "lucide-react";
+import {
+  ADVANCED_PRACTICE_SETS,
+  CORE_PRACTICE_SETS,
+  PRACTICE_PROBLEM_COUNT,
+  PRACTICE_SETS,
+} from "@/lib/practiceSets";
 import PracticeExplorer from "./PracticeExplorer";
 
 export const metadata: Metadata = {
   title: "Practice - ContestRadar",
   description:
-    "Structured learning paths, data structures, algorithms, and external practice platforms for competitive programming.",
+    "Curated, ordered DSA practice sets for competitive programming and interviews: 28 core and advanced problem sequences with prerequisites, checkpoints, and local progress.",
 };
 
 const dataStructures = [
@@ -245,21 +251,24 @@ export default function PracticePage() {
             Practice with <span className="serif-accent">intent</span>.
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-            Follow a sequence, then go deep on one topic at a time. Every resource opens an
-            external platform; ContestRadar does not host problems or judge submissions.
+            Follow a curated sequence instead of a random problem list. Each set orders 6
+            problems from warm-up to checkpoint, with prerequisites and local progress saved
+            in your browser. Every problem opens its official external platform; ContestRadar
+            does not host problems or judge submissions.
           </p>
 
-          <div className="mt-8 grid max-w-2xl grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-4">
-            <Stat value={String(learningPaths.length)} label="Tracks" />
-            <Stat value={String(dataStructures.length + algorithms.length)} label="Modules" />
-            <Stat value="50+" label="Resources" />
-            <Stat value={String(platforms.length)} label="Platforms" />
+          <div className="mt-8 grid max-w-3xl grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-4">
+            <Stat value={String(PRACTICE_SETS.length)} label="Curated sets" />
+            <Stat value={String(PRACTICE_PROBLEM_COUNT)} label="Problems" />
+            <Stat value={String(CORE_PRACTICE_SETS.length)} label="Core sets" />
+            <Stat value={String(ADVANCED_PRACTICE_SETS.length)} label="Advanced sets" />
           </div>
         </div>
       </section>
 
       <section className="px-4 py-4 sm:px-6 lg:px-8">
         <PracticeExplorer
+          sets={PRACTICE_SETS}
           paths={learningPaths}
           dataStructures={dataStructures}
           algorithms={algorithms}

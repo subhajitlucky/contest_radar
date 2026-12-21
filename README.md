@@ -22,14 +22,14 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - **Calendar Studio** at `/calendar`: pick platforms and a 7/30/90-day window, spot overlapping rounds, and export `.ics` feeds.
 - **Timefold planner** at `/timefold`: deterministic personal contest planner with platform filters, weekly round cap, daily minute budget, max rounds/day, local sleep guard, protected rest day, upsolve buffer, transparent skip reasons, `.ics`/JSON export, and API at `/api/timefold` + `/api/timefold.ics`.
 - Per-contest Google Calendar links and single-platform `.ics` feeds.
-- Two-way calendar sync (CalDAV/feed connections) with encrypted tokens; configure `CALENDAR_TOKEN_SECRET`.
+- Two-way calendar sync (Google, Microsoft, CalDAV) with encrypted credentials and a scheduled 15-minute sync job; configure `CALENDAR_TOKEN_SECRET`. Up to 5 connections per account.
 - Embeddable compact calendar at `/embed/calendar` with platform and theme query parameters.
 
 ### Contest-day and practice tools
 - **Contest Day Companion** at `/companion` for the run-up to and during a round.
 - **Contest Copilot** at `/copilot` — a free helper for contest-day decisions.
 - **Virtual contests** at `/virtual`: timed sessions over past Codeforces rounds, stored locally.
-- **Practice** at `/practice` with rating-aware recommendations into CSCosmos.
+- **Practice** at `/practice` with **28 curated DSA practice sets** (19 core + 9 advanced, 168 ordered problems from CSES, Codeforces, AtCoder, and LeetCode), prerequisites, checkpoints, search/tier filters, local progress tracking, a reference index, and rating-aware recommendations into CSCosmos.
 - **Multi-platform performance tracker** at `/performance` and **post-mortem & upsolve coach** at `/postmortem`.
 - Local favorites/saved contests, synced to an account when signed in.
 - Codeforces handle linking, stored rating history, weekly contest streaks, and an opt-in leaderboard at `/leaderboard`.
@@ -58,12 +58,12 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - Account webhooks and preferences under `/api/user/webhooks` and `/api/user/alerts`.
 - Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/contests/changes`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
 - **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `timefold_plan`, `platform_status`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`. Every call is written to an audit log (`agent_action_log`).
-- **Open data & trust:** Ed25519-signed snapshots at `/api/contests/snapshot` with public key at `/api/contests/snapshot/key`, JSON Feed at `/api/contests/feed`, RSS at `/feed.xml`, embeddable next-contest SVG badge at `/api/embed/next`, signed portable skill credentials verified at `POST /api/credentials/verify`, and signed-in user data export at `/api/user/export`.
+- **Open data & trust:** Ed25519-signed snapshots at `/api/contests/snapshot` with public key at `/api/contests/snapshot/key`, JSON Feed at `/api/contests/feed`, RSS at `/feed.xml`, embeddable next-contest SVG badge at `/api/embed/next`, signed portable skill credentials verified against ContestRadar's published key at `POST /api/credentials/verify`, and signed-in user data export at `/api/user/export`.
 - **AI policy API:** `GET /api/contests/ai-policies` is public; `POST` requires `Authorization: Bearer <COMMUNITY_MODERATION_TOKEN>`.
 
 ## Public site and dashboard
 
-- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/embed/calendar`. Signed-out visitors get the public header and footer.
+- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
 - **Signed in** — `/dashboard`, `/profile`, `/upsolve`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation). The same app shell wraps all signed-in public feature routes as well, so navigating from the sidebar keeps the sidebar/top bar instead of dropping back to the public header.
 - **Embeds** — `/embed/calendar` stays shell-free for iframe use.
 
@@ -128,8 +128,9 @@ Copy `.env.example` to `.env.local` and fill only what you need.
 | `DATABASE_URL` | Postgres connection string for schedules, accounts, alerts, teams, community, and watch rooms |
 | `DATABASE_SSL` | Set `disable` for a local Postgres without SSL |
 | `DATABASE_SSL_CA` | Optional PEM CA certificate (use `\n` for line breaks) for providers with a custom CA |
-| `RESEND_API_KEY` | Resend API key for magic-link login and email alerts |
+| `RESEND_API_KEY` | Resend API key for magic-link login, password verification/reset emails, and email alerts |
 | `ALERT_FROM_EMAIL` | Verified sender, e.g. `ContestRadar <alerts@example.com>` |
+| `RESEND_API_BASE_URL` | Optional Resend API base override for local/test mock servers (default `https://api.resend.com`) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Browser push keys from `npx web-push generate-vapid-keys` |
 | `VAPID_SUBJECT` | Contact URI for web push, e.g. `mailto:alerts@example.com` |
 | `CRON_SECRET` | Bearer token for `/api/alerts/cron`, contest refresh, ratings refresh, and calendar sync cron |
@@ -164,6 +165,7 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzzzzzz-ai-policy-seed.sql` — `limited-ai` policy support and seeded official platform AI policies.
 - `zzzzzzzzzzzzzzzzzz-password-auth.sql` — scrypt password hash columns for normal email + password sign-in.
 - `zzzzzzzzzzzzzzzzzzzz-google-auth.sql` — `google_sub` column and unique index for Google OAuth account linking.
+- `zzzzzzzzzzzzzzzzzzzzz-auth-hardening.sql` — email verification state, pending password signup tokens, password reset tokens, and sequence privilege sweep.
 - `zz-security-lockdown.sql` — database security hardening.
 
 ## Contest schedule storage
@@ -176,8 +178,8 @@ When `DATABASE_URL` is set:
 - Pages read the stored schedule first and fall back to live adapters if the database is empty or unavailable.
 - If the stored schedule is older than 15 minutes, the next request schedules a background refresh; a Postgres advisory lock prevents duplicate refreshes.
 - `/api/source-health` returns per-source last success, last error, latency, and consecutive failures.
-- The Cloudflare Worker in `scheduler/cloudflare-worker/` is the reliable scheduler: alerts every 5 minutes, contest refresh every 15 minutes, ratings every 6 hours, and the weekly digest Monday 04:00 UTC.
-- Vercel Cron (`vercel.json`, Hobby-compatible once-daily schedules) also runs the weekly digest Monday 04:00 UTC, a daily contest refresh fallback, and a daily ratings fallback. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set.
+- The Cloudflare Worker in `scheduler/cloudflare-worker/` is the reliable scheduler: alerts every 5 minutes, contest refresh and calendar sync every 15 minutes, ratings every 6 hours, and the weekly digest Monday 04:00 UTC.
+- Vercel Cron (`vercel.json`, Hobby-compatible once-daily schedules) also runs the weekly digest Monday 04:00 UTC plus daily contest refresh, calendar sync, and ratings fallbacks. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set.
 - `.github/workflows/contests.yml`, `alerts.yml`, `ratings.yml`, `digest.yml`, and `health.yml` remain as best-effort fallbacks. GitHub Actions `schedule` can be delayed for hours on low-activity days, so do not rely on it for time-sensitive reminders.
 - Hobby Vercel Cron cannot run more frequently than once per day; the five-minute alert sender still needs the Cloudflare Worker (or another external scheduler).
 - `/status` and `/api/health` show the alert sender heartbeat and flag it as delayed after 30 minutes without a successful run.
@@ -211,11 +213,13 @@ Discord uses channel webhooks. Create one in Discord under Server Settings → I
 
 Accounts support normal email + password sign-up/sign-in, optional Google OAuth, and optional one-time email magic links when Resend is configured. Reuse the existing Postgres and Resend configuration.
 
-- `/login` has **Sign in** and **Create account** tabs. `POST /api/auth/register` creates an account with a scrypt-hashed password and signs in; `POST /api/auth/login` checks the password. Passwords are never stored in plain text.
-- **Google sign-in** uses OAuth 2.0 Authorization Code + PKCE + state cookie at `GET /api/auth/google` and `GET /api/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to show the **Continue with Google** button; add the authorized redirect URI `https://contestradar.vercel.app/api/auth/google/callback` (and `http://localhost:3000/api/auth/google/callback` for local development) in Google Cloud Console. Verified Google emails link to existing accounts by email; the callback stores `google_sub` and requires `email_verified`.
-- `GOOGLE_REDIRECT_URI` optionally overrides the derived callback URL (useful if the public origin differs from the request host).
-- Magic links remain secondary: `/api/auth/request` sends a one-time link and `/api/auth/verify` signs the user in and creates the HttpOnly session cookie. `/login?error=…` explains expired or invalid links.
+- `/login` has **Sign in** and **Create account** tabs. `POST /api/auth/register` validates the email/password, stores a pending signup with a scrypt-hashed password, and emails a verification link bound to that browser; `GET /api/auth/verify-email` creates the verified account and session. Passwords only become active after email verification, preventing pre-registration of someone else's address. `POST /api/auth/login` checks the password for verified accounts. Passwords are never stored in plain text.
+- **Password reset:** `POST /api/auth/password/forgot` emails a one-time 30-minute link to `/reset-password`; `POST /api/auth/password/reset` updates the password, marks the email verified, and revokes all sessions.
+- **Google sign-in** uses OAuth 2.0 Authorization Code + PKCE + state cookie at `GET /api/auth/google` and `GET /api/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to show the **Continue with Google** button; add the authorized redirect URI `https://contestradar.vercel.app/api/auth/google/callback` (and `http://localhost:3000/api/auth/google/callback` for local development) in Google Cloud Console. Verified Google emails link to existing accounts by email; conflicting `google_sub` values are rejected, and the callback requires `email_verified`.
+- `GOOGLE_REDIRECT_URI` optionally overrides the derived callback URL; redirect URIs and auth redirects otherwise come from the canonical `NEXT_PUBLIC_SITE_URL`/site URL rather than the request Host header.
+- Magic links remain secondary: `/api/auth/request` sends a one-time link and `/api/auth/verify` signs the user in, marks the email verified, and creates the HttpOnly session cookie. `/login?error=…` explains expired, invalid, or wrong-browser links.
 - Signed-in users without a password (for example magic-link accounts) can set one from Profile → Password sign-in via `POST /api/user/password`; changing a password verifies the current one and revokes other sessions.
+- Signed-in users can permanently delete their account from Profile → Delete account (`DELETE /api/user/account`), which removes profile data and related rows and clears the session.
 - `/api/user/favorites` syncs the local Saved list when signed in.
 - Sessions expire after 30 days; sign out from the sidebar, account menu, or `/profile`.
 - Link a Codeforces handle from `/profile` to store rating history, weekly streaks, and optionally join `/leaderboard`.
@@ -230,7 +234,7 @@ Accounts support normal email + password sign-up/sign-in, optional Google OAuth,
 - **Skill graph & verification:** Profile shows a unified skill graph across linked handles. Codeforces ownership verification uses a temporary `CR-XXXXXX` code in the user's Codeforces first/last name (`POST /api/user/handles/codeforces/verify` with `action: "start"` then `"check"`). Signed credentials are issued by `GET /api/user/credential`.
 - **Signed snapshots:** `SIGNING_PRIVATE_KEY` signs the canonical JSON snapshot and skill credentials. The public key and key id are exposed at `/api/contests/snapshot/key`; the verify endpoint is `POST /api/credentials/verify` and the public verifier UI lives at `/credentials`.
 - **Team availability:** `GET/POST /api/teams/[id]/availability` stores free days in `team_availability`, computes common dates, and suggests upcoming contests on those days inside `/teams/[id]`.
-- **User export:** `GET /api/user/export` downloads account, handles, alerts, favorites, upsolve items, teams, and agent token metadata as JSON.
+- **User export:** `GET /api/user/export` downloads account metadata, handles, alerts, favorites, upsolve items, teams, team availability, community submissions, calendar connection metadata, push subscriptions, API keys, webhooks (masked secrets), delivery events, watch rooms, agent token metadata, and agent action logs as JSON.
 
 ## Calendar Studio and sync
 
@@ -262,8 +266,8 @@ The webhook is stateless and answers commands on demand. Scheduled reminders are
 
 ## Testing
 
-- `npm run test` runs Vitest unit tests (adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, community rules, and more).
-- Playwright E2E tests cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, and signed-in flows against a seeded Postgres database.
+- `npm run test` runs Vitest unit tests (adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, and more).
+- Playwright E2E tests cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, and signed-in flows against a seeded Postgres database.
 
 ## Free pledge
 
