@@ -551,6 +551,31 @@ describe("Codeforces adapter", () => {
     }
   });
 
+  it("returns full validated legacy history for unified Codeforces linking", async () => {
+    const { fetchImpl } = cfFetch();
+    const result = await fetchCodeforcesProfile("tourist", { fetchImpl });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.legacyCodeforcesHistory).toEqual([
+      {
+        contestId: 1,
+        contestName: "Round 1",
+        rank: 100,
+        oldRating: 1500,
+        newRating: 1560,
+        timestamp: 1700000000,
+      },
+      {
+        contestId: 2,
+        contestName: "Round 2",
+        rank: 50,
+        oldRating: 1560,
+        newRating: 1540,
+        timestamp: 1701000000,
+      },
+    ]);
+  });
+
   it("keeps only the last 30 contests in history while counting all rated contests", async () => {
     const history = Array.from({ length: 35 }, (_, index) => ({
       contestId: index + 1,

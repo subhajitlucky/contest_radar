@@ -62,8 +62,8 @@ The site uses two route groups with different shells:
   Routes: `/`, `/contests`, `/contests/[platform]/[id]`, `/practice`, `/alerts`,
   `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
   `/timefold`, `/autopilot`, `/curriculum`, `/integrity`, `/passport/[token]`,
-  and `/login`. When a session cookie is present, the public layout mounts the app
-  shell instead, so signed-in navigation never drops the sidebar.
+  `/guide`, `/guide.md`, and `/login`. When a session cookie is present, the public
+  layout mounts the app shell instead, so signed-in navigation never drops the sidebar.
 - **App** (`app/(app)`) — sidebar, top bar, mobile navigation, and an auth gate.
   Routes: `/dashboard` (the command center), `/agent`, `/profile`, `/upsolve`,
   `/registrations`, `/teams`, and `/watch`.
@@ -174,6 +174,10 @@ Page and API reads go through `getUpcomingContests()`:
   aggregates handles, streaks, upsolve, teams, and integrity attestations into a signed
   credential; each share stores only a token hash, selected fields, and the signed
   snapshot, and can be revoked or expired.
+- **Codeforces handle sync:** linking through `/api/user/handles` or the legacy
+  `/api/user/codeforces` route writes `user_platform_handles` and mirrors
+  `users.cf_handle` / `cf_rating` / `user_contest_history` in one transaction; unlinking
+  clears both. A backfill migration reconciles pre-existing rows.
 
 ## Alerts
 
@@ -227,6 +231,12 @@ GitHub Actions triggers the route every five minutes.
 - **Telegram:** BotFather token plus webhook secret.
 - **Push:** VAPID keys.
 - **Scheduling:** Cloudflare Worker primary; Vercel Cron and GitHub Actions fallbacks using `CRON_SECRET`.
+- **Migrations:** `scripts/migrate.mjs` (`npm run db:migrate`) applies `db/*.sql` in
+  filename order and records each file in `schema_migrations`. CI applies them to an
+  ephemeral Postgres; production is migrated manually before deploy via
+  `.github/workflows/migrate-production.yml` (`workflow_dispatch`, protected GitHub
+  `production` environment, `PROD_DATABASE_URL` secret, `DATABASE_SSL=require`) and
+  never during the Vercel build. See [RELEASES.md](./RELEASES.md).
 
 Environment variables are documented in `.env.example` and `README.md`.
 
@@ -234,8 +244,9 @@ Environment variables are documented in `.env.example` and `README.md`.
 
 - Vitest covers adapters, formatting, IST dates, favorites, streaks, alert
   normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, agent-era pure
-  logic, and security helpers (860 tests).
-- CI runs lint, tests, production build, and 107 Playwright E2E tests against a
+  logic, activation/guide content, Codeforces link parsing, and security helpers
+  (874 tests).
+- CI runs lint, tests, production build, and 116 Playwright E2E tests against a
   migrated/seeded Postgres service plus a mock Resend endpoint.
 
 ## Tradeoffs

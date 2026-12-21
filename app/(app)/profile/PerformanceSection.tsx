@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Link2,
@@ -15,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  HANDLES_UPDATED_EVENT,
   PERFORMANCE_PLATFORMS,
   PERFORMANCE_PLATFORM_META,
   coercePerformanceProfile,
@@ -103,6 +105,7 @@ function formatRating(value: number | null): string {
 }
 
 export default function PerformanceSection() {
+  const router = useRouter();
   const [handles, setHandles] = useState<SavedHandle[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -159,6 +162,14 @@ export default function PerformanceSection() {
     void loadHandles();
   }, [loadHandles]);
 
+  useEffect(() => {
+    const onHandlesUpdated = () => {
+      void loadHandles();
+    };
+    window.addEventListener(HANDLES_UPDATED_EVENT, onHandlesUpdated);
+    return () => window.removeEventListener(HANDLES_UPDATED_EVENT, onHandlesUpdated);
+  }, [loadHandles]);
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
@@ -210,6 +221,8 @@ export default function PerformanceSection() {
         );
       }
       setHandleInput("");
+      window.dispatchEvent(new Event(HANDLES_UPDATED_EVENT));
+      router.refresh();
 
       const warning = typeof body.warning === "string" && body.warning.trim()
         ? body.warning.trim()
@@ -276,6 +289,8 @@ export default function PerformanceSection() {
           );
           setHandleInput("");
         }
+        window.dispatchEvent(new Event(HANDLES_UPDATED_EVENT));
+        router.refresh();
         return;
       }
 
@@ -330,6 +345,8 @@ export default function PerformanceSection() {
       }
       setHandles((current) => current.filter((item) => item.platform !== key));
       setFormNotice(`Unlinked ${handle.handle} from your profile.`);
+      window.dispatchEvent(new Event(HANDLES_UPDATED_EVENT));
+      router.refresh();
     } catch {
       setRowErrors((current) => ({
         ...current,

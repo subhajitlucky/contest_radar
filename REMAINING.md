@@ -10,7 +10,17 @@ external credentials and optional depth; historical notes are retained below.
 - **Blocked:** password signup verification, password reset, magic-link login, and
   email alerts need `RESEND_API_KEY` and `ALERT_FROM_EMAIL`.
 - **Blocked:** Telegram, Discord, and push delivery need provider credentials.
+- **Open (operations):** configure the protected GitHub `production` environment and
+  `PROD_DATABASE_URL` secret so future production migrations can run via the manual
+  workflow ([docs/RELEASES.md](./docs/RELEASES.md)). The auth-hardening and
+  agent-era-2030 migrations were applied to production manually on 2026-12-21.
 - **Open:** isolate Preview/Development with Neon branches or a separate database.
+- **Done (2026-12-21):** manual production migration workflow and release runbook
+  (`.github/workflows/migrate-production.yml`, [docs/RELEASES.md](./docs/RELEASES.md));
+  migrations remain an explicit pre-deploy step outside the Vercel build.
+- **Done (2026-12-21):** production auth-hardening and agent-era-2030 migrations
+  applied; all 11 new/updated tables have RLS enabled with no `anon`/`authenticated`
+  table grants, and the production deployment smoke tests passed.
 - **Done (2026-12-16):** nonce-based strict CSP via `proxy.ts`; `unsafe-inline` removed
   from `script-src`; `frame-ancestors` scoped to `/embed/*` (see `docs/audit-2026-12-16.md`).
 - **Done (2026-12-21):** audit fixes shipped — verified-email password signup +
@@ -26,6 +36,10 @@ external credentials and optional depth; historical notes are retained below.
   scoped fee mandates + registration drafts (no fake payments/submissions), and
   selective-disclosure portable passport shares. New migration
   `zzzzzzzzzzzzzzzzzzzzzzzz-agent-era-2030.sql` enables RLS and revokes API-role grants.
+- **Done (2026-12-21):** dashboard first-run activation checklist, ContestRadar
+  Guide at `/guide` with printable/downloadable Markdown (`/guide.md`), and unified
+  Codeforces handle storage (performance tracker ↔ legacy account columns/history)
+  with backfill migration `...-codeforces-link-sync.sql` applied to production.
 - **Open (external integrations):** actual contest-platform registration submission,
   agentic payment capture (AP2/ACP/x402), push notifications from proactive agent
   plans, and real WebMCP browser coverage beyond progressive enhancement.
@@ -59,11 +73,12 @@ external credentials and optional depth; historical notes are retained below.
 
 ## Platform improvements
 
-- **Tests:** [x] 860 unit tests across adapters, date/time helpers, ICS, alerts, rate
+- **Tests:** [x] 874 unit tests across adapters, date/time helpers, ICS, alerts, rate
   limits, circuit breaking, auth, calendar sync, webhooks, MCP, the practice-set
-  catalog, and agent-era pure logic; [x] 107 Playwright browser/API E2E tests in CI
-  (including mock-email verification/reset, AI proxy, practice progress, private-cache
-  checks, and the agent-era feature slice).
+  catalog, agent-era pure logic, activation/guide content, and Codeforces linking;
+  [x] 116 Playwright browser/API E2E tests in CI (including mock-email
+  verification/reset, AI proxy, practice progress, private-cache checks, the agent-era
+  feature slice, activation onboarding, guide, and Codeforces link sync).
 - **Reliability:** [x] source health, retry/backoff, circuit breaker, last-known
   snapshots, self-healing stale refreshes, advisory lock, and retention cleanup.
 - **SEO:** [x] JSON-LD and sitemap; [ ] dynamic OG images.
@@ -78,10 +93,12 @@ external credentials and optional depth; historical notes are retained below.
 
 ## Critical path
 
-1. Add `RESEND_API_KEY` and `ALERT_FROM_EMAIL`, redeploy, and verify magic-link login.
-2. Add Telegram, Discord, and VAPID credentials if those channels are launching.
-3. Create a Neon preview branch and point the Preview environment at it.
-4. **Extension publish** (F20) needs icons, store assets, privacy copy, and a Chrome
+1. Configure the protected `production` GitHub environment + `PROD_DATABASE_URL`
+   secret for future manual migration runs ([docs/RELEASES.md](./docs/RELEASES.md)).
+2. Add `RESEND_API_KEY` and `ALERT_FROM_EMAIL`, redeploy, and verify magic-link login.
+3. Add Telegram, Discord, and VAPID credentials if those channels are launching.
+4. Create a Neon preview branch and point the Preview environment at it.
+5. **Extension publish** (F20) needs icons, store assets, privacy copy, and a Chrome
    Web Store account.
 
 ## Next batch

@@ -1,3 +1,4 @@
+import type { QueryResult, QueryResultRow } from "pg";
 import { getPool, isDatabaseConfigured } from "./db";
 import {
   PERFORMANCE_CACHE_TTL_MS,
@@ -10,11 +11,20 @@ import {
   normalizeHandle,
   validatePerformanceHandle,
   type AdapterErrorType,
+  type CodeforcesLegacyHistoryEntry,
   type FetchLike,
   type PerformancePlatform,
   type PerformanceProfile,
   type RatingPoint,
 } from "./performance";
+
+/** Minimal query surface shared by `Pool` and `PoolClient`. */
+export interface SqlExecutor {
+  query<T extends QueryResultRow = QueryResultRow>(
+    text: string,
+    values?: unknown[],
+  ): Promise<QueryResult<T>>;
+}
 
 interface HandleRow {
   platform: string;
@@ -188,9 +198,10 @@ export async function getUserHandle(
 export async function saveSyncedUserHandle(
   userId: string,
   profile: PerformanceProfile,
+  executor: SqlExecutor = getPool(),
 ): Promise<StoredUserHandle | null> {
   const normalizedHandle = normalizeHandle(profile.handle);
-  const result = await getPool().query<HandleRow>(
+  const result = await executor.query<HandleRow>(
     `INSERT INTO user_platform_handles
        (user_id, platform, handle, normalized_handle, rating, max_rating, rank_title,
         contests_count, profile_url, rating_history, tag_stats, last_synced_at,
@@ -249,10 +260,11 @@ export async function saveUnsyncedUserHandle(
   platform: PerformancePlatform,
   handle: string,
   errorMessage: string,
+  executor: SqlExecutor = getPool(),
 ): Promise<StoredUserHandle | null> {
   const validation = validatePerformanceHandle(platform, handle);
   if (!validation.ok) return null;
-  const result = await getPool().query<HandleRow>(
+  const result = await executor.query<HandleRow>(
     `INSERT INTO user_platform_handles
        (user_id, platform, handle, normalized_handle, profile_url, last_error,
         created_at, updated_at)
@@ -325,6 +337,152 @@ export async function saveUnsyncedUserHandle(
   );
   const row = result.rows[0];
   return row ? mapHandleRow(row) : null;
+}
+
+/**
+ * Keeps the legacy `users.cf_handle` / `users.cf_rating` / `user_contest_history`
+ * fields in sync with the unified `user_platform_handles` record. Older feature
+ * surfaces (watch rooms, leaderboard opt-in, post-mortem prefill, ratings cron)
+ * still read these columns, so every Codeforces link/unlink must update both.
+ */
+export async function syncCodeforcesLegacyProfile(
+  userId: string,
+  input: {
+    handle: string;
+    rating: number | null;
+    history?: readonly CodeforcesLegacyHistoryEntry[];
+  },
+  executor: SqlExecutor = getPool(),
+): Promise<void> {
+  const normalized = normalizeHandle(input.handle);
+  const current = await executor.query<{ cf_handle: string | null }>(
+    "SELECT cf_handle FROM users WHERE id = $1",
+    [userId],
+  );
+  const previous = current.rows[0]?.cf_handle ?? null;
+  const handleChanged =
+    previous === null || normalizeHandle(previous) !== normalized;
+
+  await executor.query(
+    `UPDATE users
+        SET cf_handle = $1, cf_rating = $2, cf_synced_at = NOW()
+      WHERE id = $3`,
+    [input.handle, toDbInteger(input.rating), userId],
+  );
+
+  if (input.history !== undefined) {
+    await executor.query("DELETE FROM user_contest_history WHERE user_id = $1", [
+      userId,
+    ]);
+    for (const item of input.history) {
+      await executor.query(
+        `INSERT INTO user_contest_history
+           (user_id, contest_id, contest_name, rank, old_rating, new_rating, timestamp)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (user_id, contest_id) DO UPDATE SET
+           contest_name = EXCLUDED.contest_name,
+           rank = EXCLUDED.rank,
+           old_rating = EXCLUDED.old_rating,
+           new_rating = EXCLUDED.new_rating,
+           timestamp = EXCLUDED.timestamp`,
+        [
+          userId,
+          item.contestId,
+          item.contestName,
+          item.rank,
+          item.oldRating,
+          item.newRating,
+          item.timestamp,
+        ],
+      );
+    }
+  } else if (handleChanged) {
+    await executor.query("DELETE FROM user_contest_history WHERE user_id = $1", [
+      userId,
+    ]);
+  }
+}
+
+export async function clearCodeforcesLegacyProfile(
+  userId: string,
+  executor: SqlExecutor = getPool(),
+): Promise<void> {
+  await executor.query(
+    `UPDATE users
+        SET cf_handle = NULL, cf_rating = NULL, cf_synced_at = NULL
+      WHERE id = $1`,
+    [userId],
+  );
+  await executor.query("DELETE FROM user_contest_history WHERE user_id = $1", [
+    userId,
+  ]);
+}
+
+/**
+ * Saves a fetched platform profile and, for Codeforces, atomically mirrors it
+ * into the legacy account columns/history table.
+ */
+export async function saveSyncedUserHandleWithLegacy(
+  userId: string,
+  profile: PerformanceProfile,
+  legacyHistory?: readonly CodeforcesLegacyHistoryEntry[],
+): Promise<StoredUserHandle | null> {
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const saved = await saveSyncedUserHandle(userId, profile, client);
+    if (saved && profile.platform === "codeforces") {
+      await syncCodeforcesLegacyProfile(
+        userId,
+        { handle: saved.handle, rating: saved.rating, history: legacyHistory },
+        client,
+      );
+    }
+    await client.query("COMMIT");
+    return saved;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Saves an unsynced handle (upstream unavailable). For Codeforces this still
+ * mirrors the handle into the legacy columns so other surfaces see the link.
+ */
+export async function saveUnsyncedUserHandleWithLegacy(
+  userId: string,
+  platform: PerformancePlatform,
+  handle: string,
+  errorMessage: string,
+): Promise<StoredUserHandle | null> {
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const saved = await saveUnsyncedUserHandle(
+      userId,
+      platform,
+      handle,
+      errorMessage,
+      client,
+    );
+    if (saved && platform === "codeforces") {
+      await syncCodeforcesLegacyProfile(
+        userId,
+        { handle: saved.handle, rating: saved.rating },
+        client,
+      );
+    }
+    await client.query("COMMIT");
+    return saved;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function markUserHandleError(

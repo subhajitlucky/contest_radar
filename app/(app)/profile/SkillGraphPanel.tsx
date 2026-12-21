@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Copy, Download, ShieldCheck } from "lucide-react";
+import { HANDLES_UPDATED_EVENT } from "@/lib/performance";
 
 type SkillEntry = {
   platform: string;
@@ -51,6 +52,14 @@ export default function SkillGraphPanel() {
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    const onHandlesUpdated = () => {
+      void load();
+    };
+    window.addEventListener(HANDLES_UPDATED_EVENT, onHandlesUpdated);
+    return () => window.removeEventListener(HANDLES_UPDATED_EVENT, onHandlesUpdated);
   }, [load]);
 
   const startVerify = async (platform: string) => {

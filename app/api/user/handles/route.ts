@@ -9,8 +9,8 @@ import {
   isMissingRelationError,
   listUserHandles,
   putPlatformProfileCache,
-  saveSyncedUserHandle,
-  saveUnsyncedUserHandle,
+  saveSyncedUserHandleWithLegacy,
+  saveUnsyncedUserHandleWithLegacy,
 } from "@/lib/performanceStore";
 import { rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
@@ -99,7 +99,11 @@ export async function POST(request: NextRequest) {
     const result = await fetchPlatformProfile(platform, handle);
 
     if (result.ok) {
-      const saved = await saveSyncedUserHandle(user.id, result.profile);
+      const saved = await saveSyncedUserHandleWithLegacy(
+        user.id,
+        result.profile,
+        result.legacyCodeforcesHistory,
+      );
       if (!saved) {
         return json({ ok: false, error: "Could not save handle." }, 500);
       }
@@ -121,7 +125,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const saved = await saveUnsyncedUserHandle(
+    const saved = await saveUnsyncedUserHandleWithLegacy(
       user.id,
       platform,
       handle,

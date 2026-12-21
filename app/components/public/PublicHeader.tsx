@@ -22,6 +22,7 @@ const LINKS = [
   { href: "/teams", label: "Teams" },
   { href: "/alerts", label: "Alerts" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/guide", label: "Guide" },
   { href: "/about", label: "About" },
   { href: "/developers", label: "Developers" },
 ];
@@ -43,6 +44,7 @@ const MORE_LINKS = [
   { href: "/teams", label: "Teams" },
   { href: "/alerts", label: "Alerts" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/guide", label: "Guide" },
   { href: "/about", label: "About" },
   { href: "/developers", label: "Developers" },
 ];

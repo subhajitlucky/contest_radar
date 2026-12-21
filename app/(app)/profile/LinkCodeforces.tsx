@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { HANDLES_UPDATED_EVENT } from "@/lib/performance";
 import { Link2, RefreshCw } from "lucide-react";
 
 export default function LinkCodeforces({
@@ -15,6 +16,12 @@ export default function LinkCodeforces({
   const [handle, setHandle] = useState(initialHandle ?? "");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const onHandlesUpdated = () => router.refresh();
+    window.addEventListener(HANDLES_UPDATED_EVENT, onHandlesUpdated);
+    return () => window.removeEventListener(HANDLES_UPDATED_EVENT, onHandlesUpdated);
+  }, [router]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -41,7 +48,10 @@ export default function LinkCodeforces({
           payload.contests
         } contests.`
       );
-      router.refresh();
+      if (typeof payload.handle === "string" && payload.handle.trim()) {
+        setHandle(payload.handle);
+      }
+      window.dispatchEvent(new Event(HANDLES_UPDATED_EVENT));
     } catch {
       setStatus("error");
       setMessage("Network error. Try again.");

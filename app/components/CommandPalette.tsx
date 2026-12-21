@@ -50,6 +50,7 @@ export default function CommandPalette() {
       { id: "virtual", label: "Virtual contest", hint: "Timed past round", keywords: "virtual contest timer practice", icon: TimerReset, run: go("/virtual") },
       { id: "profile", label: "Rating profile", hint: "Codeforces history", keywords: "profile rating codeforces history", icon: UserRound, run: go("/profile") },
       { id: "leaderboard", label: "Leaderboard", hint: "Opt-in ratings and streaks", keywords: "leaderboard rating streak", icon: Trophy, run: go("/leaderboard") },
+      { id: "guide", label: "ContestRadar Guide", hint: "How every feature works", keywords: "guide help how to use tutorial features docs", icon: BookOpen, run: go("/guide") },
       { id: "about", label: "About", hint: "How it works", keywords: "about data sources", icon: Info, run: go("/about") },
       { id: "support", label: "Support", hint: "Keep it free", keywords: "support donation infra", icon: LifeBuoy, run: go("/support") },
       { id: "developers", label: "Developer API", hint: "Endpoints and docs", keywords: "api developers json docs", icon: Code2, run: go("/developers") },

@@ -10,13 +10,17 @@ import {
   type PlatformKey,
 } from "@/lib/contestService";
 import { getContestStats, getUpcomingContests } from "@/lib/contestSchedule";
+import { getSessionUser } from "@/lib/auth";
+import { computeActivationState } from "@/lib/activation";
+import { loadActivationFacts } from "@/lib/activationServer";
 import { getTimeZone } from "@/lib/timezoneServer";
 import { timeZoneLabel } from "@/lib/timezone";
 import Countdown from "@/app/components/Countdown";
 import NextContestPanel from "@/app/components/NextContestPanel";
+import ActivationPanel from "./ActivationPanel";
 import WeeklyBriefCard from "./WeeklyBriefCard";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 const PLATFORM_KEYS = Object.keys(PLATFORM_META) as PlatformKey[];
 
@@ -25,11 +29,15 @@ function nowMs() {
 }
 
 export default async function Home() {
-  const [contests, stats, timeZone] = await Promise.all([
+  const [contests, stats, timeZone, user] = await Promise.all([
     getUpcomingContests(),
     getContestStats(),
     getTimeZone(),
+    getSessionUser(),
   ]);
+  const activation = user
+    ? computeActivationState(await loadActivationFacts(user.id))
+    : null;
   const now = nowMs();
   const next24h = new Date(now + 24 * 60 * 60 * 1000).getTime();
   const weekEnd = new Date(now + 7 * 24 * 60 * 60 * 1000).getTime();
@@ -79,6 +87,11 @@ export default async function Home() {
       </header>
 
       <div className="px-4 py-8 sm:px-6 lg:px-8">
+        {activation && (
+          <div className="mb-6">
+            <ActivationPanel state={activation} />
+          </div>
+        )}
         <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
           {next ? (
             <NextContestPanel contest={next} timeZone={timeZone} />

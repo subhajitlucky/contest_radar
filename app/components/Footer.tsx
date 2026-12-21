@@ -33,6 +33,7 @@ const COMPETE: FooterLink[] = [
 ];
 
 const PROJECT: FooterLink[] = [
+  { href: "/guide", label: "Guide" },
   { href: "/developers", label: "Developers" },
   { href: "/credentials", label: "Verify credential" },
   { href: "/about", label: "About" },

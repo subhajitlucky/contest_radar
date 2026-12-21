@@ -7,12 +7,13 @@ import {
   isPerformancePlatform,
 } from "@/lib/performance";
 import {
+  clearCodeforcesLegacyProfile,
   deleteUserHandle,
   getUserHandle,
   isMissingRelationError,
   markUserHandleError,
   putPlatformProfileCache,
-  saveSyncedUserHandle,
+  saveSyncedUserHandleWithLegacy,
   type StoredUserHandle,
 } from "@/lib/performanceStore";
 import { rateLimit, rateLimitResponse } from "@/lib/rateLimit";
@@ -86,7 +87,11 @@ async function syncUserHandle(
     const result = await fetchPlatformProfile(platform, existing.handle);
 
     if (result.ok) {
-      const saved = await saveSyncedUserHandle(user.id, result.profile);
+      const saved = await saveSyncedUserHandleWithLegacy(
+        user.id,
+        result.profile,
+        result.legacyCodeforcesHistory,
+      );
       if (!saved) {
         return json({ ok: false, error: "Could not sync handle." }, 500);
       }
@@ -173,6 +178,9 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   try {
     const removed = await deleteUserHandle(user.id, rawPlatform);
+    if (removed && rawPlatform === "codeforces") {
+      await clearCodeforcesLegacyProfile(user.id);
+    }
     return json({ ok: true, removed });
   } catch (error) {
     if (isMissingRelationError(error)) {

@@ -36,12 +36,9 @@ const NAV_GROUPS = [
     label: "Radar",
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: "/agent", label: "Agent Core", icon: Bot },
       { href: "/contests", label: "Schedule", icon: CalendarDays },
-      { href: "/autopilot", label: "Autopilot", icon: CalendarClock },
       { href: "/companion", label: "Companion", icon: Command },
       { href: "/alerts", label: "Alerts", icon: Bell },
-      { href: "/copilot", label: "Copilot", icon: Sparkles },
       { href: "/calendar", label: "Calendar Studio", icon: CalendarDays },
       { href: "/timefold", label: "Timefold", icon: Waypoints },
       { href: "/community", label: "Community", icon: Users },
@@ -49,15 +46,23 @@ const NAV_GROUPS = [
     ],
   },
   {
+    label: "Agent",
+    items: [
+      { href: "/agent", label: "Agent Core", icon: Bot },
+      { href: "/autopilot", label: "Autopilot", icon: CalendarClock },
+      { href: "/curriculum", label: "Daily curriculum", icon: GraduationCap },
+      { href: "/integrity", label: "Integrity Passport", icon: ShieldCheck },
+      { href: "/registrations", label: "Registrations", icon: ClipboardCheck },
+      { href: "/copilot", label: "Copilot", icon: Sparkles },
+    ],
+  },
+  {
     label: "Prepare",
     items: [
       { href: "/practice", label: "Practice", icon: BookOpen },
-      { href: "/curriculum", label: "Daily curriculum", icon: GraduationCap },
       { href: "/upsolve", label: "Upsolve queue", icon: ListChecks },
-      { href: "/registrations", label: "Registrations", icon: ClipboardCheck },
       { href: "/virtual", label: "Virtual contest", icon: TimerReset },
       { href: "/postmortem", label: "Post-Mortem", icon: Command },
-      { href: "/integrity", label: "Integrity Passport", icon: ShieldCheck },
       { href: "/watch", label: "Watch Rooms", icon: TimerReset },
       { href: "/teams", label: "Teams", icon: Users },
       { href: "/profile", label: "Profile", icon: UserRound },
@@ -67,6 +72,7 @@ const NAV_GROUPS = [
 ];
 
 const PROJECT = [
+  { href: "/guide", label: "Guide", icon: BookOpen },
   { href: "/developers", label: "Developers", icon: Code2 },
   { href: "/about", label: "About", icon: Info },
   { href: "/support", label: "Support", icon: LifeBuoy },

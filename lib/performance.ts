@@ -24,6 +24,7 @@ export const PERFORMANCE_USER_AGENT = "ContestRadar/1.0";
 export const RECENT_PERFORMANCE_STORAGE_KEY =
   "contestradar:performance:recent:v1";
 export const RECENT_PERFORMANCE_LIMIT = 6;
+export const HANDLES_UPDATED_EVENT = "contestradar:handles-updated";
 
 export interface PlatformCapabilities {
   ratingHistory: boolean;
@@ -227,7 +228,21 @@ export interface PerformanceProfile {
 
 export type AdapterErrorType = "invalid" | "not_found" | "unavailable";
 
-export type AdapterSuccess = { ok: true; profile: PerformanceProfile };
+export interface CodeforcesLegacyHistoryEntry {
+  contestId: number;
+  contestName: string;
+  rank: number;
+  oldRating: number;
+  newRating: number;
+  timestamp: number;
+}
+
+export type AdapterSuccess = {
+  ok: true;
+  profile: PerformanceProfile;
+  /** Full, validated rating history for Codeforces legacy streak/history tables. */
+  legacyCodeforcesHistory?: CodeforcesLegacyHistoryEntry[];
+};
 export type AdapterFailure = {
   ok: false;
   errorType: AdapterErrorType;
@@ -524,6 +539,47 @@ function parseCodeforcesHistory(raw: readonly unknown[]): {
   };
 }
 
+function parseCodeforcesLegacyHistory(
+  raw: readonly unknown[],
+): CodeforcesLegacyHistoryEntry[] {
+  const entries: CodeforcesLegacyHistoryEntry[] = [];
+  for (const rawItem of raw.slice(0, 2000)) {
+    const item = asRecord(rawItem);
+    if (!item) continue;
+    const contestId = finiteNumber(item.contestId);
+    const contestName = boundedText(item.contestName, "", 160);
+    const rank = finiteNumber(item.rank);
+    const oldRating = finiteNumber(item.oldRating);
+    const newRating = finiteNumber(item.newRating);
+    const timestamp = finiteNumber(item.ratingUpdateTimeSeconds);
+    if (
+      contestId === null ||
+      !Number.isInteger(contestId) ||
+      contestId <= 0 ||
+      !contestName ||
+      rank === null ||
+      !Number.isFinite(rank) ||
+      oldRating === null ||
+      newRating === null ||
+      timestamp === null ||
+      !Number.isFinite(timestamp) ||
+      timestamp <= 0
+    ) {
+      continue;
+    }
+    entries.push({
+      contestId: Math.floor(contestId),
+      contestName,
+      rank: Math.max(0, Math.floor(rank)),
+      oldRating: Math.round(oldRating),
+      newRating: Math.round(newRating),
+      timestamp: Math.floor(timestamp),
+    });
+    if (entries.length >= 2000) break;
+  }
+  return entries;
+}
+
 export async function fetchCodeforcesProfile(
   handleInput: string,
   options: AdapterOptions = {},
@@ -604,6 +660,7 @@ export async function fetchCodeforcesProfile(
   }
 
   const { history, contestsCount } = parseCodeforcesHistory(ratingBody.result);
+  const legacyCodeforcesHistory = parseCodeforcesLegacyHistory(ratingBody.result);
   const apiHandle = boundedText(infoUser.handle, handle, 64);
   const canonicalHandle = validatePerformanceHandle("codeforces", apiHandle).ok
     ? apiHandle
@@ -659,7 +716,7 @@ export async function fetchCodeforcesProfile(
     capabilities: makeCapabilities("codeforces"),
   };
 
-  return { ok: true, profile };
+  return { ok: true, profile, legacyCodeforcesHistory };
 }
 
 /* -------------------------------------------------------------------------- */

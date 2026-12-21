@@ -4,6 +4,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 
 - Live: https://contestradar.vercel.app
 - Architecture: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
+- Release & migration runbook: [docs/RELEASES.md](./docs/RELEASES.md)
 - Historical roadmap: [FEATURES.md](./FEATURES.md) (dated; README is the current source of truth)
 - Remaining work: [REMAINING.md](./REMAINING.md)
 - Support: [SUPPORT.md](./SUPPORT.md)
@@ -35,8 +36,13 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - Codeforces handle linking, stored rating history, weekly contest streaks, and an opt-in leaderboard at `/leaderboard`.
 - **Upsolve autopilot** at `/upsolve`: sync unsolved Codeforces submissions (`user.status`), add problems manually, and track todo/doing/done with tag-based focus suggestions.
 - **Unified skill graph** in Profile: per-platform tiers from linked handles, Codeforces ownership verification (name code challenge), and an Ed25519-signed portable skill credential.
+- **Unified Codeforces linking:** Codeforces handles linked from either Codeforces identity or the multi-platform Performance tracker stay mirrored into both `users.cf_handle`/`cf_rating`/`user_contest_history` and `user_platform_handles`, so watch rooms, leaderboard opt-in, post-mortem prefill, skill graph, and ratings refresh all see the same link.
 - **Weekly agent brief** on the dashboard: rating-aware contest picks, clash radar, clash-free options, upsolve focus tag, and next-step advice; available to signed-in users and MCP agents at `/api/agent/brief`.
 - **AI policy registry**: per-contest and platform-default AI-use policies on contest detail pages and via `/api/contests/ai-policies`. Seeded platform defaults cover Codeforces, LeetCode, CodeChef, and AtCoder with official source links and a `limited-ai` classification; HackerRank stays unknown because contest organizers set their own rules.
+
+### Guide and onboarding
+- **ContestRadar Guide** at `/guide`: a beginner-first, task-based walkthrough of every feature (what it is, who it is for, how to use it, and honest limits), a 5-minute quick start, cheat sheet, contest-week playbook, FAQ, print/Save-as-PDF button, and downloadable Markdown at `/guide.md`.
+- **First-run activation checklist** on `/dashboard`: live progress for linking a handle, adding platform handles, enabling alerts, and generating an Agent Core plan, with a handle-first empty state for new accounts.
 
 ### Agent-era 2030 layer
 - **Contest Agent Core** at `/agent`: persistent goals/memories, guardrailed profile, and a proactive 7-day plan that must be explicitly approved before it saves favorites (`/api/agent/core`).
@@ -75,7 +81,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 
 ## Public site and dashboard
 
-- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/autopilot`, `/curriculum`, `/integrity`, `/postmortem`, `/passport/[token]`, `/performance`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
+- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/autopilot`, `/curriculum`, `/integrity`, `/postmortem`, `/passport/[token]`, `/performance`, `/leaderboard`, `/guide`, `/guide.md`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
 - **Signed in** — `/dashboard`, `/agent`, `/profile`, `/upsolve`, `/registrations`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation). The same app shell wraps all signed-in public feature routes as well, so navigating from the sidebar keeps the sidebar/top bar instead of dropping back to the public header.
 - **Embeds** — `/embed/calendar` stays shell-free for iframe use.
 
@@ -179,7 +185,10 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzzzzzzzzz-google-auth.sql` — `google_sub` column and unique index for Google OAuth account linking.
 - `zzzzzzzzzzzzzzzzzzzzz-auth-hardening.sql` — email verification state, pending password signup tokens, password reset tokens, and sequence privilege sweep.
 - `zzzzzzzzzzzzzzzzzzzzzzzz-agent-era-2030.sql` — agent profiles/memories/runs, integrity attestations, calendar autopilot runs, team agent notes, scoped mandates, registrations, and passport shares (RLS + revoked API-role grants).
+- `zzzzzzzzzzzzzzzzzzzzzzzzzz-codeforces-link-sync.sql` — backfills the legacy `users.cf_handle`/`cf_rating` and `user_platform_handles` Codeforces link storages so existing rows stay in sync.
 - `zz-security-lockdown.sql` — database security hardening.
+
+Production migrations are a manual pre-deploy step, not part of the Vercel build. Trigger **Actions → Migrate production database** (`.github/workflows/migrate-production.yml`, `workflow_dispatch` only) and approve the protected `production` environment; configure a `PROD_DATABASE_URL` environment secret there. The job runs `npm ci` then `npm run db:migrate` with `DATABASE_SSL=require`. See [docs/RELEASES.md](./docs/RELEASES.md) for backup, ordering relative to Vercel deploys, verification queries (`schema_migrations`, RLS/grants), and smoke tests.
 
 ## Contest schedule storage
 
@@ -279,8 +288,8 @@ The webhook is stateless and answers commands on demand. Scheduled reminders are
 
 ## Testing
 
-- `npm run test` runs Vitest unit tests (860 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
-- Playwright E2E tests (107 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
+- `npm run test` runs Vitest unit tests (874 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
+- Playwright E2E tests (116 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
 
 ## Free pledge
 
