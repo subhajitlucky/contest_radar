@@ -49,7 +49,8 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 ### Radar Arena — owned contests
 - **Radar Arena** at `/arena`: ContestRadar's own contest surface built on the Mastery Gym exercise bank. **Daily Arena Sprint** opens automatically every UTC day using the frozen Daily Radar trio; signed-in users can also **host club contests** with 3–6 exercises, a start/end window, difficulty mix, and policy label.
 - **Contest mechanics:** server-side join/submit only while live, points by difficulty (100/200/350/500/700), first-correct only scoring, +60s tie-break penalty per wrong answer, live leaderboard (`/api/arena/contests/[slug]/leaderboard`), host cancel, and **Ed25519-signed result receipts** for joined participants after the contest ends. Hints, answers, and explanations stay hidden during and after contests.
-- **Arena APIs:** `GET/POST /api/arena/contests`, `GET/PATCH /api/arena/contests/[slug]`, `POST .../join`, `POST .../submit`, `GET .../leaderboard`, `GET .../receipt`. Sandboxed code execution (running user programs) is deliberately Arena Part 2 because it requires a separate isolated worker host outside Vercel.
+- **Sandboxed code judge (Arena Part 2):** club hosts can create **code contests** (`track: "code"`) from 6 owned original problems with hidden tests, statements, sample tests, limits, and starter code. Submissions in **C++17, Python 3, or JavaScript** queue in Postgres and are judged by the standalone hardened **Docker worker** (`judge-worker/worker.mjs`, `judge-worker/sandbox/Dockerfile`): network-none containers, read-only rootfs, cap-drop ALL, no-new-privileges, non-root user, CPU/PID/memory limits, per-test fresh containers, host-side output comparison, and 256 KB output cap. Verdicts (`accepted`, `wrong_answer`, `compile_error`, `runtime_error`, `time_limit_exceeded`, `memory_limit_exceeded`, `internal_error`) merge into Arena leaderboards and receipts.
+- **Arena APIs:** `GET/POST /api/arena/contests`, `GET/PATCH /api/arena/contests/[slug]`, `POST .../join`, `POST .../submit`, `POST .../code-submit`, `GET .../code-submissions`, `GET .../leaderboard`, `GET .../receipt`, and worker-only `POST /api/judge/claim` + `POST /api/judge/complete` (bearer `JUDGE_WORKER_TOKEN`). See `judge-worker/README.md` for local/deployed worker instructions and the `.github/workflows/judge-worker.yml` scheduled fallback.
 
 ### Guide and onboarding
 - **ContestRadar Guide** at `/guide`: a beginner-first, task-based walkthrough of every feature (what it is, who it is for, how to use it, and honest limits), a 5-minute quick start, cheat sheet, contest-week playbook, FAQ, print/Save-as-PDF button, and downloadable Markdown at `/guide.md`.
@@ -169,6 +170,7 @@ Copy `.env.example` to `.env.local` and fill only what you need.
 | `GOOGLE_REDIRECT_URI` | Optional fixed Google OAuth callback URL; defaults to `<request origin>/api/auth/google/callback` |
 | `SIGNING_PRIVATE_KEY` | Ed25519 PKCS8 DER base64 private key for signed snapshots, skill/integrity/mandate/passport credentials, and signed change feeds; generate with `node -e "const c=require('node:crypto');const k=c.generateKeyPairSync('ed25519');console.log(Buffer.from(k.privateKey.export({type:'pkcs8',format:'der'})).toString('base64'))"` |
 | `NEXT_PUBLIC_GITHUB_SPONSORS` | GitHub Sponsors support link (defaults to `https://github.com/sponsors/subhajitlucky`) |
+| `JUDGE_WORKER_TOKEN` | Shared bearer secret for `POST /api/judge/claim` and `/api/judge/complete`; required for Arena code judging. Leave unset to disable the judge endpoints (code submissions stay queued). |
 
 ## Database setup
 
@@ -199,6 +201,7 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzzzzzzzzzzzzzzz-codeforces-link-sync.sql` — backfills the legacy `users.cf_handle`/`cf_rating` and `user_platform_handles` Codeforces link storages so existing rows stay in sync.
 - `zzzzzzzzzzzzzzzzzzzzzzzzzzz-mastery-gym.sql` — Mastery Gym exercise library, frozen daily sets, attempt ledger with timezone, RLS, and revoked API-role grants.
 - `zzzzzzzzzzzzzzzzzzzzzzzzzzzz-arena.sql` — Arena contests, contest exercises, participants, submissions, RLS, and revoked API-role grants.
+- `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-arena-code-judge.sql` — code problems, hidden tests, contest code problems, queued code submissions, and `arena_contests.track` (RLS + revoked API-role grants).
 - `zz-security-lockdown.sql` — database security hardening.
 
 Production migrations are a manual pre-deploy step, not part of the Vercel build. Trigger **Actions → Migrate production database** (`.github/workflows/migrate-production.yml`, `workflow_dispatch` only) and approve the protected `production` environment; configure a `PROD_DATABASE_URL` environment secret there. The job runs `npm ci` then `npm run db:migrate` with `DATABASE_SSL=require`. See [docs/RELEASES.md](./docs/RELEASES.md) for backup, ordering relative to Vercel deploys, verification queries (`schema_migrations`, RLS/grants), and smoke tests.
@@ -301,8 +304,8 @@ The webhook is stateless and answers commands on demand. Scheduled reminders are
 
 ## Testing
 
-- `npm run test` runs Vitest unit tests (898 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
-- Playwright E2E tests (124 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
+- `npm run test` runs Vitest unit tests (906 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
+- Playwright E2E tests (127 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
 
 ## Free pledge
 

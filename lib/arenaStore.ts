@@ -10,6 +10,7 @@ import {
   type ArenaContestExercise,
   type ArenaContestInputValue,
   type ArenaContestSummary,
+  type ArenaTrack,
   type ArenaExerciseView,
   type ArenaKind,
   type ArenaLeaderboardRow,
@@ -17,6 +18,21 @@ import {
   type ArenaStatus,
   type ArenaSubmissionInput,
 } from "./arena";
+import {
+  arenaCodePointsForDifficulty,
+  arenaProblemPublicView,
+  selectArenaCodeProblems,
+  type ArenaCodeProblem,
+  type ArenaProblemPublicView,
+} from "./arenaCode";
+import {
+  ensureArenaCodeSeeded,
+  loadArenaCodeProblemByIds,
+  loadArenaProblemSamples,
+  loadArenaCodeProblems,
+  loadArenaContestCodeSubmissions,
+  loadArenaContestProblemMeta,
+} from "./arenaCodeStore";
 import { getPool } from "./db";
 import {
   addDaysToDayKey,
@@ -44,6 +60,7 @@ interface ArenaContestRow {
   title: string;
   description: string;
   kind: string;
+  track: string | null;
   host_user_id: string | null;
   policy: string;
   starts_at: Date | string;
@@ -54,6 +71,7 @@ interface ArenaContestRow {
 
 interface ArenaContestListRow extends ArenaContestRow {
   exercise_count: number | string;
+  problem_count: number | string;
   participant_count: number | string;
   host_handle: string | null;
 }
@@ -85,6 +103,8 @@ export interface ArenaViewerState {
   isHost: boolean;
   solvedExerciseIds: string[];
   attemptedExerciseIds: string[];
+  solvedProblemIds: string[];
+  attemptedProblemIds: string[];
   score: number;
   penaltySeconds: number;
   rank: number | null;
@@ -95,6 +115,7 @@ export interface ArenaContestDetail {
   status: ArenaStatus;
   hostName: string | null;
   exercises: ArenaExerciseView[];
+  problems: ArenaProblemPublicView[];
   leaderboard: ArenaLeaderboardRow[];
   participantCount: number;
   viewer: ArenaViewerState | null;
@@ -113,6 +134,7 @@ function mapContestRow(row: ArenaContestRow): ArenaContest {
     title: String(row.title),
     description: String(row.description ?? ""),
     kind: row.kind === "daily" ? "daily" : "club",
+    track: (row.track === "code" ? "code" : "exercises") as ArenaTrack,
     hostUserId: row.host_user_id ? String(row.host_user_id) : null,
     policy: (row.policy === "ai-assisted" || row.policy === "agent-allowed"
       ? row.policy
@@ -132,7 +154,7 @@ function hostDisplayName(hostUserId: string | null, cfHandle: string | null | un
 
 async function loadContestRowBySlug(slug: string): Promise<ArenaContestRow | null> {
   const result = await getPool().query<ArenaContestRow>(
-    `SELECT id::text, slug, title, description, kind, host_user_id::text, policy,
+    `SELECT id::text, slug, title, description, kind, track, host_user_id::text, policy,
             starts_at, ends_at, cancelled_at, created_at
        FROM arena_contests
       WHERE slug = $1
@@ -170,7 +192,7 @@ export async function ensureDailyArenaContest(now: number = Date.now()): Promise
          (id, slug, title, description, kind, host_user_id, policy, starts_at, ends_at)
        VALUES ($1, $2, $3, $4, 'daily', NULL, 'human-only', $5, $6)
        ON CONFLICT (slug) DO NOTHING
-       RETURNING id::text, slug, title, description, kind, host_user_id::text, policy,
+       RETURNING id::text, slug, title, description, kind, track, host_user_id::text, policy,
                  starts_at, ends_at, cancelled_at, created_at`,
       [
         id,
@@ -223,9 +245,10 @@ export async function loadArenaContests(
 ): Promise<ArenaContestSummary[]> {
   await ensureDailyArenaContest(now);
   const result = await getPool().query<ArenaContestListRow>(
-    `SELECT c.id::text, c.slug, c.title, c.description, c.kind, c.host_user_id::text,
+    `SELECT c.id::text, c.slug, c.title, c.description, c.kind, c.track, c.host_user_id::text,
             c.policy, c.starts_at, c.ends_at, c.cancelled_at, c.created_at,
             (SELECT COUNT(*)::int FROM arena_contest_exercises ce WHERE ce.contest_id = c.id) AS exercise_count,
+            (SELECT COUNT(*)::int FROM arena_contest_problems cp WHERE cp.contest_id = c.id) AS problem_count,
             (SELECT COUNT(*)::int FROM arena_participants p WHERE p.contest_id = c.id) AS participant_count,
             u.cf_handle AS host_handle
        FROM arena_contests c
@@ -238,7 +261,7 @@ export async function loadArenaContests(
     return {
       ...contest,
       status: arenaStatusFor(contest, now),
-      exerciseCount: Number(row.exercise_count) || 0,
+      exerciseCount: (Number(row.exercise_count) || 0) + (Number(row.problem_count) || 0),
       participantCount: Number(row.participant_count) || 0,
       hostName: hostDisplayName(contest.hostUserId, row.host_handle),
     };
@@ -264,9 +287,9 @@ export async function loadArenaContestDetail(
   viewerUserId?: string | null,
   now: number = Date.now()
 ): Promise<ArenaContestDetail | null> {
-  await ensureGymSeeded();
+  await Promise.all([ensureGymSeeded(), ensureArenaCodeSeeded()]);
   const contestRow = await getPool().query<ArenaContestRow & { host_handle: string | null }>(
-    `SELECT c.id::text, c.slug, c.title, c.description, c.kind, c.host_user_id::text,
+    `SELECT c.id::text, c.slug, c.title, c.description, c.kind, c.track, c.host_user_id::text,
             c.policy, c.starts_at, c.ends_at, c.cancelled_at, c.created_at,
             u.cf_handle AS host_handle
        FROM arena_contests c
@@ -279,30 +302,33 @@ export async function loadArenaContestDetail(
   if (!row) return null;
   const contest = mapContestRow(row);
 
-  const [metaResult, participantsResult, submissionsResult] = await Promise.all([
-    getPool().query<{ exercise_id: string; position: number | string; points: number | string }>(
-      `SELECT exercise_id, position, points
-         FROM arena_contest_exercises
-        WHERE contest_id = $1
-        ORDER BY position ASC, exercise_id ASC`,
-      [contest.id]
-    ),
-    getPool().query<ArenaParticipantRow>(
-      `SELECT p.user_id::text, p.joined_at, p.started_at, u.cf_handle
-         FROM arena_participants p
-         JOIN users u ON u.id = p.user_id
-        WHERE p.contest_id = $1
-        ORDER BY p.joined_at ASC`,
-      [contest.id]
-    ),
-    getPool().query<ArenaSubmissionRow>(
-      `SELECT user_id::text, exercise_id, correct, submitted_at
-         FROM arena_submissions
-        WHERE contest_id = $1
-        ORDER BY submitted_at ASC, id ASC`,
-      [contest.id]
-    ),
-  ]);
+  const [metaResult, problemMeta, participantsResult, submissionsResult, codeSubmissions] =
+    await Promise.all([
+      getPool().query<{ exercise_id: string; position: number | string; points: number | string }>(
+        `SELECT exercise_id, position, points
+           FROM arena_contest_exercises
+          WHERE contest_id = $1
+          ORDER BY position ASC, exercise_id ASC`,
+        [contest.id]
+      ),
+      loadArenaContestProblemMeta(contest.id),
+      getPool().query<ArenaParticipantRow>(
+        `SELECT p.user_id::text, p.joined_at, p.started_at, u.cf_handle
+           FROM arena_participants p
+           JOIN users u ON u.id = p.user_id
+          WHERE p.contest_id = $1
+          ORDER BY p.joined_at ASC`,
+        [contest.id]
+      ),
+      getPool().query<ArenaSubmissionRow>(
+        `SELECT user_id::text, exercise_id, correct, submitted_at
+           FROM arena_submissions
+          WHERE contest_id = $1
+          ORDER BY submitted_at ASC, id ASC`,
+        [contest.id]
+      ),
+      loadArenaContestCodeSubmissions(contest.id),
+    ]);
 
   const exerciseMeta: ArenaContestExercise[] = metaResult.rows.map((item, index) => ({
     contestId: contest.id,
@@ -323,6 +349,24 @@ export async function loadArenaContestDetail(
         ]
       : [];
   });
+  const problemIds = problemMeta.map((meta) => meta.problemId);
+  const [codeProblems, samplesByProblem] = await Promise.all([
+    loadArenaCodeProblemByIds(problemIds),
+    loadArenaProblemSamples(problemIds),
+  ]);
+  const problemById = new Map(codeProblems.map((problem) => [problem.id, problem]));
+  const problemViews: ArenaProblemPublicView[] = problemMeta.flatMap((meta) => {
+    const problem = problemById.get(meta.problemId);
+    return problem
+      ? [
+          arenaProblemPublicView(problem, {
+            points: meta.points,
+            position: meta.position,
+            samples: samplesByProblem.get(problem.id) ?? [],
+          }),
+        ]
+      : [];
+  });
 
   const participants: ArenaLeaderboardInternalParticipant[] = participantsResult.rows.map((item) => ({
     userId: String(item.user_id),
@@ -336,10 +380,30 @@ export async function loadArenaContestDetail(
     correct: Boolean(item.correct),
     submittedAt: iso(item.submitted_at) ?? new Date(0).toISOString(),
   }));
+  const codeLeaderboardSubmissions: ArenaSubmissionInput[] = [];
+  for (const submission of codeSubmissions) {
+    if (submission.status !== "completed" || !submission.verdict) continue;
+    if (submission.verdict === "internal_error") continue;
+    codeLeaderboardSubmissions.push({
+      userId: submission.userId,
+      exerciseId: `problem:${submission.problemId}`,
+      correct: submission.verdict === "accepted",
+      submittedAt: submission.createdAt,
+    });
+  }
+  const mergedExercises = [
+    ...exerciseMeta,
+    ...problemMeta.map((meta) => ({
+      contestId: contest.id,
+      exerciseId: `problem:${meta.problemId}`,
+      position: meta.position,
+      points: meta.points,
+    })),
+  ];
   const leaderboard = computeArenaLeaderboard({
-    exercises: exerciseMeta,
+    exercises: mergedExercises,
     participants,
-    submissions,
+    submissions: [...submissions, ...codeLeaderboardSubmissions],
     viewerUserId: viewerUserId ?? null,
   });
 
@@ -347,6 +411,7 @@ export async function loadArenaContestDetail(
   if (viewerUserId) {
     const participant = participants.find((item) => item.userId === viewerUserId) ?? null;
     const viewerSubmissions = submissions.filter((item) => item.userId === viewerUserId);
+    const viewerCode = codeSubmissions.filter((item) => item.userId === viewerUserId);
     viewer = {
       joined: Boolean(participant),
       startedAt: participant?.startedAt ?? null,
@@ -355,6 +420,14 @@ export async function loadArenaContestDetail(
         new Set(viewerSubmissions.filter((item) => item.correct).map((item) => item.exerciseId))
       ),
       attemptedExerciseIds: Array.from(new Set(viewerSubmissions.map((item) => item.exerciseId))),
+      solvedProblemIds: Array.from(
+        new Set(
+          viewerCode
+            .filter((item) => item.status === "completed" && item.verdict === "accepted")
+            .map((item) => item.problemId)
+        )
+      ),
+      attemptedProblemIds: Array.from(new Set(viewerCode.map((item) => item.problemId))),
       score: leaderboard.viewer?.score ?? 0,
       penaltySeconds: leaderboard.viewer?.penaltySeconds ?? 0,
       rank: leaderboard.viewer?.rank ?? null,
@@ -366,6 +439,7 @@ export async function loadArenaContestDetail(
     status: arenaStatusFor(contest, now),
     hostName: hostDisplayName(contest.hostUserId, row.host_handle),
     exercises: exerciseViews,
+    problems: problemViews,
     leaderboard: leaderboard.rows,
     participantCount: leaderboard.participantCount,
     viewer,
@@ -381,40 +455,79 @@ export async function createArenaContest(
   hostUserId: string,
   now: number = Date.now()
 ): Promise<CreateArenaContestResult> {
-  await ensureGymSeeded();
-  const activeExercises = await loadGymExercises();
-  let chosen: GymExercise[];
-  if (input.exerciseIds) {
-    const byId = new Map(activeExercises.map((exercise) => [exercise.id, exercise]));
-    const missing: string[] = [];
-    chosen = input.exerciseIds.flatMap((id) => {
-      const exercise = byId.get(id);
-      if (!exercise) {
-        missing.push(id);
-        return [];
+  let chosenExercises: GymExercise[] = [];
+  let chosenProblems: ArenaCodeProblem[] = [];
+  if (input.track === "code") {
+    await ensureArenaCodeSeeded();
+    const activeProblems = await loadArenaCodeProblems();
+    if (input.problemIds) {
+      const byId = new Map(activeProblems.map((problem) => [problem.id, problem]));
+      const missing: string[] = [];
+      chosenProblems = input.problemIds.flatMap((id) => {
+        const problem = byId.get(id);
+        if (!problem) {
+          missing.push(id);
+          return [];
+        }
+        return [problem];
+      });
+      if (missing.length > 0 || chosenProblems.length < 3) {
+        return {
+          ok: false,
+          code: "invalid_exercises",
+          error: "One or more selected code problems are unavailable.",
+        };
       }
-      return [exercise];
-    });
-    if (missing.length > 0 || chosen.length < 3) {
-      return {
-        ok: false,
-        code: "invalid_exercises",
-        error: "One or more selected exercises are unavailable.",
-      };
+    } else {
+      const seed = `${hostUserId}:${input.title}:${now}:${randomBytes(6).toString("hex")}`;
+      chosenProblems = selectArenaCodeProblems(activeProblems, {
+        mix: input.mix,
+        count: input.count,
+        seed,
+      });
+      if (chosenProblems.length < 3) {
+        return {
+          ok: false,
+          code: "invalid_exercises",
+          error: "Not enough active code problems are available right now.",
+        };
+      }
     }
   } else {
-    const seed = `${hostUserId}:${input.title}:${now}:${randomBytes(6).toString("hex")}`;
-    chosen = selectArenaExercises(activeExercises, {
-      mix: input.mix,
-      count: input.count,
-      seed,
-    });
-    if (chosen.length < 3) {
-      return {
-        ok: false,
-        code: "invalid_exercises",
-        error: "Not enough active exercises are available right now.",
-      };
+    await ensureGymSeeded();
+    const activeExercises = await loadGymExercises();
+    if (input.exerciseIds) {
+      const byId = new Map(activeExercises.map((exercise) => [exercise.id, exercise]));
+      const missing: string[] = [];
+      chosenExercises = input.exerciseIds.flatMap((id) => {
+        const exercise = byId.get(id);
+        if (!exercise) {
+          missing.push(id);
+          return [];
+        }
+        return [exercise];
+      });
+      if (missing.length > 0 || chosenExercises.length < 3) {
+        return {
+          ok: false,
+          code: "invalid_exercises",
+          error: "One or more selected exercises are unavailable.",
+        };
+      }
+    } else {
+      const seed = `${hostUserId}:${input.title}:${now}:${randomBytes(6).toString("hex")}`;
+      chosenExercises = selectArenaExercises(activeExercises, {
+        mix: input.mix,
+        count: input.count,
+        seed,
+      });
+      if (chosenExercises.length < 3) {
+        return {
+          ok: false,
+          code: "invalid_exercises",
+          error: "Not enough active exercises are available right now.",
+        };
+      }
     }
   }
 
@@ -442,10 +555,10 @@ export async function createArenaContest(
       const slug = `${baseSlug}-${randomBytes(3).toString("hex")}`;
       const inserted = await client.query<ArenaContestRow>(
         `INSERT INTO arena_contests
-           (id, slug, title, description, kind, host_user_id, policy, starts_at, ends_at)
-         VALUES ($1, $2, $3, $4, 'club', $5, $6, $7, $8)
+           (id, slug, title, description, kind, host_user_id, policy, starts_at, ends_at, track)
+         VALUES ($1, $2, $3, $4, 'club', $5, $6, $7, $8, $9)
          ON CONFLICT (slug) DO NOTHING
-         RETURNING id::text, slug, title, description, kind, host_user_id::text, policy,
+         RETURNING id::text, slug, title, description, kind, track, host_user_id::text, policy,
                    starts_at, ends_at, cancelled_at, created_at`,
         [
           id,
@@ -456,6 +569,7 @@ export async function createArenaContest(
           input.policy,
           input.startsAt,
           input.endsAt,
+          input.track,
         ]
       );
       if (inserted.rows[0]) {
@@ -473,12 +587,22 @@ export async function createArenaContest(
       };
     }
 
-    for (const [position, exercise] of chosen.entries()) {
-      await client.query(
-        `INSERT INTO arena_contest_exercises (contest_id, exercise_id, position, points)
-         VALUES ($1, $2, $3, $4)`,
-        [createdId, exercise.id, position, ARENA_POINTS_BY_DIFFICULTY[exercise.difficulty]]
-      );
+    if (input.track === "code") {
+      for (const [position, problem] of chosenProblems.entries()) {
+        await client.query(
+          `INSERT INTO arena_contest_problems (contest_id, problem_id, position, points)
+           VALUES ($1, $2, $3, $4)`,
+          [createdId, problem.id, position, arenaCodePointsForDifficulty(problem.difficulty)]
+        );
+      }
+    } else {
+      for (const [position, exercise] of chosenExercises.entries()) {
+        await client.query(
+          `INSERT INTO arena_contest_exercises (contest_id, exercise_id, position, points)
+           VALUES ($1, $2, $3, $4)`,
+          [createdId, exercise.id, position, ARENA_POINTS_BY_DIFFICULTY[exercise.difficulty]]
+        );
+      }
     }
     const joinedAt = new Date(now).toISOString();
     const startedAt = new Date(Math.max(Date.parse(input.startsAt), now)).toISOString();

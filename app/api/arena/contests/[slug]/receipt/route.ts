@@ -39,8 +39,9 @@ export async function GET(_request: NextRequest, context: RouteContext) {
             : 409;
       return jsonNoStore({ ok: false, error: result.error }, status);
     }
-    const { contest, viewer, exercises, participantCount, hostName } = result.detail;
+    const { contest, viewer, exercises, problems, participantCount, hostName } = result.detail;
     const solvedIds = new Set(viewer?.solvedExerciseIds ?? []);
+    const solvedProblemIds = new Set(viewer?.solvedProblemIds ?? []);
     const solvedExercises = exercises
       .filter((exercise) => solvedIds.has(exercise.id))
       .map((exercise) => ({
@@ -50,6 +51,15 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         difficulty: exercise.difficulty,
         topic: exercise.topic,
         points: exercise.points,
+      }));
+    const solvedProblems = problems
+      .filter((problem) => solvedProblemIds.has(problem.id))
+      .map((problem) => ({
+        id: problem.id,
+        title: problem.title,
+        difficulty: problem.difficulty,
+        topic: problem.topic,
+        points: problem.points,
       }));
     const credential = {
       "@context": [
@@ -74,9 +84,10 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         rank: viewer?.rank ?? null,
         participantCount,
         score: viewer?.score ?? 0,
-        solvedCount: solvedExercises.length,
+        solvedCount: solvedExercises.length + solvedProblems.length,
         penaltySeconds: viewer?.penaltySeconds ?? 0,
         solvedExercises,
+        solvedProblems,
       },
     };
     const signed = signJson(credential);

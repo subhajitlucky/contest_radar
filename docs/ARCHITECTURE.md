@@ -105,6 +105,7 @@ idempotent.
 | `passport_shares` | Hashed selective-disclosure passport share tokens and signed credential snapshots |
 | `gym_exercises` / `gym_daily_sets` / `gym_attempts` | Owned Mastery Gym exercise library, frozen daily sets, and signed-in attempt ledger (with timezone) |
 | `arena_contests` / `arena_contest_exercises` / `arena_participants` / `arena_submissions` | Radar Arena daily/club contests, frozen exercise sets with points, participants, and server-timestamped submissions |
+| `arena_problems` / `arena_problem_tests` / `arena_contest_problems` / `arena_code_submissions` | Owned code problem bank + hidden tests, code-contest links, and queued/judged code submissions |
 
 ## Contest schedule storage
 
@@ -156,8 +157,8 @@ Page and API reads go through `getUpcomingContests()`:
 - **Owned contests on owned exercises:** `/arena` lists live/upcoming/ended contests and hosts club creation. A `daily-YYYY-MM-DD` (UTC) contest is lazily created from the frozen `gym_daily_sets` trio; club hosts choose 3–6 active exercises by auto mix (`balanced`, `beginner`, `advanced`) or explicit IDs, with a start/end window (starts up to 30 minutes in the past, 5 minutes–14 days long) and a policy label.
 - **Server-authoritative play:** joining is signed-in and idempotent; submissions require an active participant and a live contest. `lib/arena.ts` evaluates answers with the Gym evaluator and computes score/penalty/rank purely from server timestamps and stored submissions: first correct per exercise counts, wrong answers add 60 seconds, rank sorts by score → solved → penalty → join time → name. Public views strip hints/answers/explanations permanently.
 - **Leaderboards and receipts:** detail/leaderboard endpoints include participants with Codeforces handle or privacy alias (never email). After a contest ends (and is not cancelled), joined participants can fetch an Ed25519-signed `ContestRadarArenaResultReceipt` (503 when signing is unconfigured).
-- **Part 2 boundary:** no arbitrary user code execution or hidden test judging yet; that requires a separate container/worker host and will add code problems on top of these contest/participant/submission primitives.
-- **Schema:** `arena_contests`, `arena_contest_exercises`, `arena_participants`, `arena_submissions` (RLS enabled, API-role grants revoked).
+- **Code contests & judge:** clubs can create `track: "code"` contests from the 6-problem owned bank (`lib/arenaCodeSeed.ts` lazily upserted into `arena_problems`/`arena_problem_tests`). Signed-in joined players submit C++17/Python/JavaScript into `arena_code_submissions` (`queued → judging → completed`); `POST /api/judge/claim` atomically claims work (`FOR UPDATE SKIP LOCKED`, 10-minute stale lease) and `POST /api/judge/complete` writes verdicts with a matching `workerId`. The standalone `judge-worker/worker.mjs` runs untrusted code in network-disabled, read-only, non-root Docker containers with cap-drop ALL, no-new-privileges, CPU/PID/memory limits, one fresh container per test, host-side output comparison, 256 KB output cap, and `time_limit_ms + 1000ms` wall timeout. Code results merge into leaderboards (key `problem:<id>`, failed verdicts +60s, `internal_error` ignored) and receipts; hidden tests never leave the server/worker.
+- **Schema:** `arena_contests` (with `track`), `arena_contest_exercises`, `arena_participants`, `arena_submissions`, `arena_problems`, `arena_problem_tests`, `arena_contest_problems`, `arena_code_submissions` (RLS enabled, API-role grants revoked).
 
 ## Agent-era layer
 
@@ -265,9 +266,11 @@ Environment variables are documented in `.env.example` and `README.md`.
   normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, agent-era pure
   logic, activation/guide content, Codeforces link parsing, Mastery Gym evaluation,
   daily selection, streaks, seed validation, Arena validation/scoring/leaderboards,
-  and security helpers (898 tests).
-- CI runs lint, tests, production build, and 124 Playwright E2E tests against a
-  migrated/seeded Postgres service plus a mock Resend endpoint.
+  and code problem rules/seed validation (906 tests).
+- CI runs lint, tests, production build, and 127 Playwright E2E tests against a
+  migrated/seeded Postgres service plus a mock Resend endpoint. The E2E job builds
+  `judge-worker/sandbox` and runs the Docker judge worker for real C++/Python/JS
+  verdicts.
 
 ## Tradeoffs
 

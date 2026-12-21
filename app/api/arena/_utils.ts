@@ -48,6 +48,7 @@ export function publicArenaContest(contest: ArenaContest) {
     title: contest.title,
     description: contest.description,
     kind: contest.kind,
+    track: contest.track,
     policy: contest.policy,
     startsAt: contest.startsAt,
     endsAt: contest.endsAt,

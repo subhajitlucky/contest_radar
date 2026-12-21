@@ -28,6 +28,14 @@ export const ARENA_MIX_LABELS: Record<ArenaMix, string> = {
 };
 
 export type ArenaKind = "daily" | "club";
+
+export const ARENA_TRACKS = ["exercises", "code"] as const;
+export type ArenaTrack = (typeof ARENA_TRACKS)[number];
+
+export const ARENA_TRACK_LABELS: Record<ArenaTrack, string> = {
+  exercises: "Interactive exercises",
+  code: "Code problems (Docker judge)",
+};
 export type ArenaStatus = "upcoming" | "live" | "ended" | "cancelled";
 
 export const ARENA_POINTS_BY_DIFFICULTY: Record<GymDifficulty, number> = {
@@ -54,6 +62,7 @@ export interface ArenaContest {
   title: string;
   description: string;
   kind: ArenaKind;
+  track: ArenaTrack;
   hostUserId: string | null;
   policy: ArenaPolicy;
   startsAt: string;
@@ -127,7 +136,9 @@ export interface ArenaContestInputValue {
   startsAt: string;
   endsAt: string;
   policy: ArenaPolicy;
+  track: ArenaTrack;
   exerciseIds: string[] | null;
+  problemIds: string[] | null;
   mix: ArenaMix;
   count: number;
 }
@@ -138,6 +149,10 @@ export function isArenaPolicy(value: unknown): value is ArenaPolicy {
 
 export function isArenaMix(value: unknown): value is ArenaMix {
   return typeof value === "string" && (ARENA_MIXES as readonly string[]).includes(value);
+}
+
+export function isArenaTrack(value: unknown): value is ArenaTrack {
+  return typeof value === "string" && (ARENA_TRACKS as readonly string[]).includes(value);
 }
 
 export function arenaPointsForDifficulty(difficulty: GymDifficulty): number {
@@ -238,23 +253,40 @@ export function validateArenaContestInput(
     return { ok: false, error: "policy must be human-only, ai-assisted, or agent-allowed." };
   }
 
+  const trackRaw = raw.track === undefined ? "exercises" : raw.track;
+  if (!isArenaTrack(trackRaw)) {
+    return { ok: false, error: "track must be exercises or code." };
+  }
+  const track: ArenaTrack = trackRaw;
+  const idsField = track === "code" ? "problemIds" : "exerciseIds";
+  const otherField = track === "code" ? "exerciseIds" : "problemIds";
+  const label = track === "code" ? "problem" : "exercise";
+  if (raw[otherField] !== undefined && raw[otherField] !== null) {
+    return {
+      ok: false,
+      error: `${otherField} cannot be used with track "${track}".`,
+    };
+  }
+
   let exerciseIds: string[] | null = null;
+  let problemIds: string[] | null = null;
   let mix: ArenaMix = "balanced";
   let count = 3;
+  const rawIds = raw[idsField];
 
-  if (raw.exerciseIds !== undefined && raw.exerciseIds !== null) {
-    if (!Array.isArray(raw.exerciseIds)) {
-      return { ok: false, error: "exerciseIds must be an array of exercise slugs." };
+  if (rawIds !== undefined && rawIds !== null) {
+    if (!Array.isArray(rawIds)) {
+      return { ok: false, error: `${idsField} must be an array of ${label} slugs.` };
     }
     const ids: string[] = [];
     const seen = new Set<string>();
-    for (const item of raw.exerciseIds) {
+    for (const item of rawIds) {
       if (typeof item !== "string") {
-        return { ok: false, error: "exerciseIds must contain strings." };
+        return { ok: false, error: `${idsField} must contain strings.` };
       }
       const id = item.trim();
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 80) {
-        return { ok: false, error: `Invalid exercise id: ${id.slice(0, 40)}` };
+        return { ok: false, error: `Invalid ${label} id: ${id.slice(0, 40)}` };
       }
       if (seen.has(id)) continue;
       seen.add(id);
@@ -263,10 +295,11 @@ export function validateArenaContestInput(
     if (ids.length < ARENA_MIN_EXERCISES || ids.length > ARENA_MAX_EXERCISES) {
       return {
         ok: false,
-        error: `Choose between ${ARENA_MIN_EXERCISES} and ${ARENA_MAX_EXERCISES} exercises.`,
+        error: `Choose between ${ARENA_MIN_EXERCISES} and ${ARENA_MAX_EXERCISES} ${label}s.`,
       };
     }
-    exerciseIds = ids;
+    if (track === "code") problemIds = ids;
+    else exerciseIds = ids;
     count = ids.length;
     if (raw.mix !== undefined) {
       if (!isArenaMix(raw.mix)) return { ok: false, error: "Invalid mix preset." };
@@ -301,7 +334,9 @@ export function validateArenaContestInput(
       startsAt: new Date(startsMs).toISOString(),
       endsAt: new Date(endsMs).toISOString(),
       policy: policyRaw,
+      track,
       exerciseIds,
+      problemIds,
       mix,
       count,
     },

@@ -1,0 +1,66 @@
+# Radar Arena Judge Worker
+
+A standalone, dependency-free Node 22 worker that claims queued Arena code submissions over HTTP and executes them inside hardened, ephemeral Docker containers.
+
+## How it works
+
+1. The web app queues code submissions in `arena_code_submissions` (`status = 'queued'`).
+2. The worker calls `POST /api/judge/claim` with `Authorization: Bearer $JUDGE_WORKER_TOKEN` and its `workerId`. The app atomically claims one submission (`FOR UPDATE SKIP LOCKED`, with a 10-minute lease for stale claims) and returns the source code, limits, and hidden tests.
+3. The worker compiles C++ once (in a sandbox container) and runs each test case in a fresh container. Input is passed via stdin; expected outputs stay on the host and are compared outside the sandbox.
+4. The worker calls `POST /api/judge/complete` with the verdict, passed test count, runtime, message, and `workerId`. A stale worker's completion returns 409.
+
+## Security controls
+
+- `--network none`, `--read-only` rootfs, `--tmpfs /tmp:rw,nosuid,nodev,size=64m`
+- `--cap-drop ALL`, `--security-opt no-new-privileges`, `--user 65534:65534`
+- `--cpus 1`, `--pids-limit 64`, `--memory <problem limit>m --memory-swap <same>`
+- One fresh container per test case; source mounted read-only; no host env/secrets/Docker socket passed into sandbox containers
+- Wall timeout `time_limit_ms + 1000ms` startup grace; compile timeout 30s; stdout/stderr capped at 256 KB
+- Verdict messages never include hidden inputs, expected outputs, or full test details — only test number/status and compiler diagnostics
+
+## Build the sandbox image
+
+```bash
+docker build -t contestradar-judge-sandbox:latest judge-worker/sandbox
+```
+
+The image contains C++17 (`g++`), Python 3, and Node 22 (from `node:22-bookworm-slim`).
+
+## Run locally
+
+Start the app (with `JUDGE_WORKER_TOKEN` set) and then:
+
+```bash
+JUDGE_WORKER_URL="http://127.0.0.1:3100" \
+JUDGE_WORKER_TOKEN="your-token" \
+node judge-worker/worker.mjs --once
+```
+
+Continuous loop:
+
+```bash
+JUDGE_WORKER_URL="http://127.0.0.1:3100" \
+JUDGE_WORKER_TOKEN="your-token" \
+node judge-worker/worker.mjs --poll-ms 1500 --max-seconds 270
+```
+
+Environment variables:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `JUDGE_WORKER_URL` | Base URL of the ContestRadar app (default `http://127.0.0.1:3100`) |
+| `JUDGE_WORKER_TOKEN` | Shared bearer secret; must match the app's `JUDGE_WORKER_TOKEN` |
+| `JUDGE_SANDBOX_IMAGE` | Sandbox image (default `contestradar-judge-sandbox:latest`) |
+| `JUDGE_WORKER_ID` | Stable worker identifier (defaults to hostname-pid-random) |
+| `JUDGE_DOCKER_BIN` | Docker CLI binary (default `docker`) |
+
+Flags: `--once` (drain queue and exit), `--max-seconds N` (stop after N seconds; 0 = unlimited), `--poll-ms N`.
+
+## Production deployment
+
+The worker needs access to a Docker daemon and should run on an always-on container/VM host or CI runner with ephemeral VMs. It does **not** need database credentials.
+
+- **Always-on host (recommended):** build the sandbox image on the host, install Node 22, run `node judge-worker/worker.mjs --poll-ms 1500` under systemd/supervisor with `JUDGE_WORKER_URL=https://contestradar.vercel.app` and `JUDGE_WORKER_TOKEN` set to the same value as Vercel.
+- **GitHub Actions fallback:** `.github/workflows/judge-worker.yml` builds the sandbox image and runs the worker on GitHub's ephemeral runners on a 5-minute schedule (plus manual dispatch). Latency for verdicts can be up to a few minutes when no always-on worker is running.
+
+Set `JUDGE_WORKER_TOKEN` on Vercel Production and configure the same secret in GitHub (`JUDGE_WORKER_TOKEN`). If the app does not have `JUDGE_WORKER_TOKEN`, `/api/judge/claim` and `/api/judge/complete` return 503 and code submissions stay queued (never lost).

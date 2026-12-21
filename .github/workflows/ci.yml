@@ -71,6 +71,7 @@ jobs:
       RESEND_API_KEY: "e2e-resend-key"
       ALERT_FROM_EMAIL: "ContestRadar <alerts@example.com>"
       RESEND_API_BASE_URL: "http://127.0.0.1:3999"
+      JUDGE_WORKER_TOKEN: "e2e-judge-worker-token"
 
     steps:
       - name: Checkout
@@ -93,6 +94,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Build judge sandbox image
+        run: docker build -t contestradar-judge-sandbox:latest judge-worker/sandbox
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

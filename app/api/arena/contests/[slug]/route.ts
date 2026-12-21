@@ -46,6 +46,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       contest: { ...publicArenaContest(detail.contest), status: detail.status },
       hostName: detail.hostName,
       exercises: detail.exercises,
+      problems: detail.problems,
       leaderboard: detail.leaderboard,
       participantCount: detail.participantCount,
       viewer: detail.viewer,

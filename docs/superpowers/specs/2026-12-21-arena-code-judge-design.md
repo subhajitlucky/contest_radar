@@ -90,6 +90,16 @@ Each problem includes 2 sample tests + 4–6 hidden tests, default starter code 
 - Optional CI workflow `.github/workflows/judge-worker.yml` (manual/scheduled) running the worker on GitHub's ephemeral runner for deployments without an always-on host; production real-time judging recommended on an always-on Docker host.
 - CI `e2e` job builds the sandbox image and sets `JUDGE_WORKER_TOKEN` so Playwright tests can spawn the worker.
 
+## Builder check resolutions
+
+1. **Timing and verdicts:** worker measures wall-clock time of each `docker run` test container; hard timeout = `time_limit_ms + 1000ms` startup grace, and timer kill ⇒ `time_limit_exceeded`. A container that exits before the deadline is judged normally; `runtime_ms` is raw wall-clock elapsed (includes container startup), and the UI labels it as wall time. Exit 137 without timer kill ⇒ `memory_limit_exceeded`; other non-zero exits ⇒ `runtime_error`. Limits apply equally to all three languages. Compile timeout 30s; compile failure ⇒ `compile_error`.
+2. **Output comparison:** normalize CRLF→LF, strip trailing spaces/tabs from every line, drop trailing empty lines, then require exact string equality (case-sensitive, internal whitespace preserved).
+3. **Contest end and pending submissions:** submissions are only accepted live, but workers may judge queued submissions after a contest ends/cancels. Completed verdicts appear on leaderboards/receipts on demand; pending work at contest end may therefore shift standings later (documented). Cancelled contests never issue receipts.
+4. **`internal_error`:** terminal, unpenalized (ignored by leaderboard/scoring), does not mark solved, does not count against pending once completed; user may resubmit.
+5. **Timestamps and penalties:** solve time and first-accepted timestamps anchor on `created_at` (submission time), never `judged_at`; every completed failed code verdict (`wrong_answer`, `compile_error`, `runtime_error`, `time_limit_exceeded`, `memory_limit_exceeded`) adds the same 60s wrong-submission penalty, consistent with exercise Arena rules; `internal_error` is excluded.
+6. **Stale claims:** claiming picks queued submissions or `judging` rows whose `claimed_at` is older than a 10-minute lease (reclaim, updating worker/claimed_at); a late `complete` from the stale worker gets 409. The 3-pending cap counts queued rows plus non-stale `judging` rows.
+7. **Track storage:** migration adds `arena_contests.track TEXT NOT NULL DEFAULT 'exercises' CHECK (track IN ('exercises','code'))`; creation stores it; summaries/detail expose `track`; cross-track submissions are rejected by membership checks/endpoint rules.
+
 ## Testing and rollout
 
 - Unit: `lib/arenaCode.test.ts` — seed validation (6 problems, samples/hidden tests, limits, starter code), input validation, mix selection, public view hides hidden tests, verdict helpers.

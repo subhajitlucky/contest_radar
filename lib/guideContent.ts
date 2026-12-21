@@ -254,15 +254,15 @@ export const GUIDE_GROUPS: GuideGroup[] = [
         name: "Radar Arena Contests & Club Hosting",
         href: "/arena",
         hrefLabel: "Open Arena",
-        what: "A Daily Arena Sprint opens automatically every UTC day using the frozen Daily Radar trio. Any signed-in user can also host a club contest: pick 3–6 owned exercises (auto-balanced, beginner, or advanced mix), set a start/end window, policy label (human-only, AI-assisted, or agent-allowed), share the link, and watch the live leaderboard. Points by difficulty, first correct only, +60s penalty per wrong answer, and Ed25519-signed result receipts after the round ends.",
+        what: "A Daily Arena Sprint opens automatically every UTC day using the frozen Daily Radar trio. Any signed-in user can also host a club contest: pick interactive exercises or code problems from ContestRadar's owned library (3–6 items, auto mix or manual IDs), set a start/end window and policy label, share the link, and watch the live leaderboard. Code problems are submitted in C++17, Python 3, or JavaScript and judged in a network-isolated Docker sandbox against hidden tests. Points by difficulty, first correct only, +60s penalty per wrong answer, and Ed25519-signed result receipts after the round ends.",
         who: "Friends, college clubs, classes, and competitive programmers who want a scheduled reason to solve under pressure.",
         steps: [
           "Open Arena, browse Live / Upcoming / Ended rounds, and open a contest.",
-          "Sign in and click Join contest; during the live window open an exercise, submit your answer, and retry if you get a wrong verdict.",
+          "Sign in and click Join contest; during the live window open an exercise or code problem, submit your answer or code, and watch verdicts and the leaderboard update.",
           "After the contest ends, fetch your signed result receipt; hosts can cancel an active club contest from its page.",
         ],
         limit:
-          "This phase uses owned interactive exercises and never reveals hints, answers, or explanations during or after a contest. Sandboxed code execution (running user programs against hidden tests) is Arena Part 2 and needs a separate isolated worker host outside Vercel. Only today's Daily Arena is auto-created; old daily links return 404 if that day was never opened.",
+          "Exercises never reveal hints, answers, or explanations during or after a contest. Code submissions queue until an isolated Docker judge worker claims them; if no worker is online, they wait safely (real-time judging needs an always-on worker host). Hidden tests and model answers are never shown. Only today's Daily Arena is auto-created; old daily links return 404 if that day was never opened.",
       },
     ],
   },

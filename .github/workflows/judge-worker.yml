@@ -1,0 +1,44 @@
+name: Radar Arena judge worker
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+concurrency:
+  group: arena-judge-worker
+  cancel-in-progress: false
+
+jobs:
+  judge:
+    name: Drain Arena code submission queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      JUDGE_WORKER_URL: https://contestradar.vercel.app
+      JUDGE_WORKER_TOKEN: ${{ secrets.JUDGE_WORKER_TOKEN }}
+      JUDGE_SANDBOX_IMAGE: contestradar-judge-sandbox:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify judge worker secret
+        run: |
+          if [ -z "$JUDGE_WORKER_TOKEN" ]; then
+            echo "::error::JUDGE_WORKER_TOKEN is not configured. Add it as a repository or Production environment secret."
+            exit 1
+          fi
+
+      - name: Build sandbox image
+        run: docker build -t "$JUDGE_SANDBOX_IMAGE" judge-worker/sandbox
+
+      - name: Run judge worker
+        run: node judge-worker/worker.mjs --max-seconds 280 --poll-ms 1500

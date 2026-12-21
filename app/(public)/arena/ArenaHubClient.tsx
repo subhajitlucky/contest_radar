@@ -20,10 +20,13 @@ import {
   ARENA_MIX_LABELS,
   ARENA_POLICIES,
   ARENA_POLICY_META,
+  ARENA_TRACKS,
+  ARENA_TRACK_LABELS,
   type ArenaKind,
   type ArenaMix,
   type ArenaPolicy,
   type ArenaStatus,
+  type ArenaTrack,
 } from "@/lib/arena";
 
 interface ArenaContestSummary {
@@ -31,6 +34,7 @@ interface ArenaContestSummary {
   title: string;
   description: string;
   kind: ArenaKind;
+  track: ArenaTrack;
   policy: ArenaPolicy;
   status: ArenaStatus;
   startsAt: string;
@@ -106,6 +110,7 @@ export default function ArenaHubClient({
   const [startsAt, setStartsAt] = useState(() => toLocalInput(new Date(Date.now() + 5 * 60_000)));
   const [endsAt, setEndsAt] = useState(() => toLocalInput(new Date(Date.now() + 65 * 60_000)));
   const [policy, setPolicy] = useState<ArenaPolicy>("human-only");
+  const [track, setTrack] = useState<ArenaTrack>("exercises");
   const [mix, setMix] = useState<ArenaMix>("balanced");
   const [count, setCount] = useState("3");
   const [creating, setCreating] = useState(false);
@@ -158,6 +163,7 @@ export default function ArenaHubClient({
           startsAt: new Date(startsMs).toISOString(),
           endsAt: new Date(endsMs).toISOString(),
           policy,
+          track,
           mix,
           count: Number(count),
         }),
@@ -266,6 +272,9 @@ export default function ArenaHubClient({
                           <span className="chip">
                             {contest.kind === "daily" ? "Daily Arena" : "Club hosted"}
                           </span>
+                          <span className="chip">
+                            {contest.track === "code" ? "Code problems" : "Interactive exercises"}
+                          </span>
                           <span className="chip">{ARENA_POLICY_META[contest.policy].label}</span>
                         </div>
                         <h3 className="mt-2.5 text-base font-semibold leading-snug tracking-tight">
@@ -283,7 +292,9 @@ export default function ArenaHubClient({
                             <CalendarDays className="h-3 w-3" aria-hidden="true" />
                             {formatWhen(contest.startsAt, timeZone)} → {formatWhen(contest.endsAt, timeZone)}
                           </span>
-                          <span>{contest.exerciseCount} exercises</span>
+                          <span>
+                            {contest.exerciseCount} {contest.track === "code" ? "problems" : "exercises"}
+                          </span>
                           <span className="inline-flex items-center gap-1">
                             <Users className="h-3 w-3" aria-hidden="true" />
                             {contest.participantCount} joined
@@ -376,7 +387,9 @@ export default function ArenaHubClient({
                     </select>
                   </label>
                   <label className="block">
-                    <span className="eyebrow">Exercises</span>
+                    <span className="eyebrow">
+                      {track === "code" ? "Problems" : "Exercises"}
+                    </span>
                     <select
                       className="field mt-1.5"
                       value={count}
@@ -384,12 +397,26 @@ export default function ArenaHubClient({
                     >
                       {[3, 4, 5, 6].map((value) => (
                         <option key={value} value={String(value)}>
-                          {value} exercises
+                          {value} {track === "code" ? "problems" : "exercises"}
                         </option>
                       ))}
                     </select>
                   </label>
                 </div>
+                <label className="block">
+                  <span className="eyebrow">Contest track</span>
+                  <select
+                    className="field mt-1.5"
+                    value={track}
+                    onChange={(event) => setTrack(event.target.value as ArenaTrack)}
+                  >
+                    {ARENA_TRACKS.map((value) => (
+                      <option key={value} value={value}>
+                        {ARENA_TRACK_LABELS[value]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="block">
                   <span className="eyebrow">Difficulty mix</span>
                   <select
@@ -418,8 +445,11 @@ export default function ArenaHubClient({
                   Create contest &amp; open it
                 </button>
                 <p className="text-[10px] leading-relaxed text-muted">
-                  You are auto-joined as host. Exercises are assigned from our 48-exercise library
-                  and freeze when the contest is created.
+                  You are auto-joined as host. Content is assigned from ContestRadar&apos;s owned
+                  library and freezes when the contest is created.
+                  {track === "code"
+                    ? " Code submissions are sent to an isolated Docker judge worker; verdicts may queue briefly if a worker is offline."
+                    : ""}
                 </p>
               </form>
             </section>
@@ -459,7 +489,7 @@ export default function ArenaHubClient({
               <li>· Each wrong answer adds a 60-second tie-break penalty.</li>
               <li>· Hints, answer keys, and explanations stay hidden — before and after the round.</li>
               <li>· Ended contests issue signed result receipts to joined participants.</li>
-              <li>· This slice uses owned interactive exercises; sandboxed code execution comes next.</li>
+              <li>· Code contests run submissions in a network-isolated Docker sandbox with hidden tests.</li>
             </ul>
           </section>
         </aside>

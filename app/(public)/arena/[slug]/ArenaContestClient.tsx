@@ -8,6 +8,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  Code2,
   Copy,
   Flag,
   LoaderCircle,
@@ -22,8 +23,11 @@ import {
   type ArenaKind,
   type ArenaPolicy,
   type ArenaStatus,
+  type ArenaTrack,
 } from "@/lib/arena";
+import type { ArenaProblemPublicView } from "@/lib/arenaCode";
 import { GYM_DIFFICULTY_LABELS, GYM_KIND_LABELS } from "@/lib/gym";
+import ArenaCodeRunner from "./ArenaCodeRunner";
 import ArenaExerciseRunner, { type ArenaExercise } from "./ArenaExerciseRunner";
 
 interface ArenaLeaderboardRow {
@@ -41,6 +45,8 @@ interface ArenaViewer {
   isHost: boolean;
   solvedExerciseIds: string[];
   attemptedExerciseIds: string[];
+  solvedProblemIds?: string[];
+  attemptedProblemIds?: string[];
   score: number;
   penaltySeconds: number;
   rank: number | null;
@@ -56,6 +62,7 @@ interface ContestDetailPayload {
     title: string;
     description: string;
     kind: ArenaKind;
+    track?: ArenaTrack;
     policy: ArenaPolicy;
     startsAt: string;
     endsAt: string;
@@ -65,6 +72,7 @@ interface ContestDetailPayload {
   };
   hostName?: string | null;
   exercises?: ArenaExercise[];
+  problems?: ArenaProblemPublicView[];
   leaderboard?: ArenaLeaderboardRow[];
   participantCount?: number;
   viewer?: ArenaViewer | null;
@@ -154,6 +162,10 @@ export default function ArenaContestClient({
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState("");
   const [active, setActive] = useState<{ exercise: ArenaExercise; key: number } | null>(null);
+  const [activeProblem, setActiveProblem] = useState<{
+    problem: ArenaProblemPublicView;
+    key: number;
+  } | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const [receipt, setReceipt] = useState<{
@@ -212,11 +224,20 @@ export default function ArenaContestClient({
     () => new Set(detail?.viewer?.attemptedExerciseIds ?? []),
     [detail]
   );
+  const solvedProblemIds = useMemo(
+    () => new Set(detail?.viewer?.solvedProblemIds ?? []),
+    [detail]
+  );
+  const attemptedProblemIds = useMemo(
+    () => new Set(detail?.viewer?.attemptedProblemIds ?? []),
+    [detail]
+  );
   const status: ArenaStatus = detail?.contest
     ? deriveStatus(detail.contest, nowMs)
     : detail?.contest?.status ?? "ended";
   const live = status === "live";
   const exercises = detail?.exercises ?? [];
+  const problems = detail?.problems ?? [];
   const activeExercise = active?.exercise ?? null;
 
   const join = async () => {
@@ -245,21 +266,40 @@ export default function ArenaContestClient({
 
   const openExercise = (exercise: ArenaExercise) => {
     if (!joined || !live) return;
+    setActiveProblem(null);
     setActive((previous) => ({ exercise, key: (previous?.key ?? 0) + 1 }));
     requestAnimationFrame(() => {
       runnerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   };
 
+  const openProblem = (problem: ArenaProblemPublicView) => {
+    if (!joined || !live) return;
+    setActive(null);
+    setActiveProblem((previous) => ({ problem, key: (previous?.key ?? 0) + 1 }));
+    requestAnimationFrame(() => {
+      runnerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
   const handleSubmitted = useCallback(
-    ({ exerciseId, correct }: { exerciseId: string; correct: boolean }) => {
+    ({ correct }: { exerciseId: string; correct: boolean }) => {
       void load(true);
       if (correct) {
         setReceipt(null);
         setReceiptError("");
       }
-      void exerciseId;
-      void correct;
+    },
+    [load]
+  );
+
+  const handleProblemSubmitted = useCallback(
+    ({ verdict }: { problemId: string; verdict: string }) => {
+      if (verdict === "accepted") {
+        void load(true);
+        setReceipt(null);
+        setReceiptError("");
+      }
     },
     [load]
   );
@@ -392,6 +432,9 @@ export default function ArenaContestClient({
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <span className={`chip ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>
               <span className="chip">{contest.kind === "daily" ? "Daily Arena" : "Club hosted"}</span>
+              <span className="chip">
+                {contest.track === "code" ? "Code problems" : "Interactive exercises"}
+              </span>
               <span className="chip">{policyMeta.label}</span>
             </div>
             <h1
@@ -452,7 +495,9 @@ export default function ArenaContestClient({
                 </span>
                 <span className="chip">Rank #{viewer.rank ?? "—"}</span>
                 <span className="chip">{viewer.score} pts</span>
-                <span className="chip">{viewer.solvedExerciseIds.length} solved</span>
+                <span className="chip">
+                  {viewer.solvedExerciseIds.length + (viewer.solvedProblemIds?.length ?? 0)} solved
+                </span>
                 <span className="chip">penalty {formatPenalty(viewer.penaltySeconds)}</span>
               </div>
             ) : status === "live" || status === "upcoming" ? (
@@ -513,75 +558,153 @@ export default function ArenaContestClient({
       </section>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <section className="panel overflow-hidden" aria-labelledby="arena-exercises-heading">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-            <div>
-              <p className="eyebrow flex items-center gap-2">
-                <Flag className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                Contest exercises
-              </p>
-              <h2 id="arena-exercises-heading" className="mt-1.5 text-lg font-semibold tracking-tight">
-                {exercises.length} owned exercise{exercises.length === 1 ? "" : "s"}
-              </h2>
-            </div>
-            <span className="mono text-[10px] uppercase tracking-wider text-muted">
-              points + 60s per wrong answer
-            </span>
-          </div>
-          <ul className="divide-y divide-line">
-            {exercises.map((exercise) => {
-              const solved = solvedIds.has(exercise.id);
-              const attempted = attemptedIds.has(exercise.id);
-              const isActive = activeExercise?.id === exercise.id;
-              const canOpen = joined && live;
-              return (
-                <li
-                  key={exercise.id}
-                  className={`flex flex-col gap-2.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
-                    isActive ? "bg-signal/5" : ""
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="chip border-signal/40 text-signal">+{exercise.points} pts</span>
-                      <span className="chip">{GYM_DIFFICULTY_LABELS[exercise.difficulty]}</span>
-                      <span className="chip">{GYM_KIND_LABELS[exercise.kind]}</span>
-                      <span className="chip">{exercise.topic}</span>
-                      {solved && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Solved
-                        </span>
-                      )}
-                      {!solved && attempted && (
-                        <span className="text-[10px] font-semibold text-amber-400">Attempted</span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-sm font-semibold tracking-tight">{exercise.title}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm shrink-0 self-start sm:self-center"
-                    disabled={!canOpen}
-                    onClick={() => openExercise(exercise)}
-                  >
-                    {solved ? "View solved" : status === "ended" ? "Ended" : !joined ? "Join first" : !live ? "Not live" : "Open"}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <div className="space-y-5">
+          {exercises.length > 0 && (
+            <section className="panel overflow-hidden" aria-labelledby="arena-exercises-heading">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
+                <div>
+                  <p className="eyebrow flex items-center gap-2">
+                    <Flag className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                    Contest exercises
+                  </p>
+                  <h2 id="arena-exercises-heading" className="mt-1.5 text-lg font-semibold tracking-tight">
+                    {exercises.length} owned exercise{exercises.length === 1 ? "" : "s"}
+                  </h2>
+                </div>
+                <span className="mono text-[10px] uppercase tracking-wider text-muted">
+                  points + 60s per wrong answer
+                </span>
+              </div>
+              <ul className="divide-y divide-line">
+                {exercises.map((exercise) => {
+                  const solved = solvedIds.has(exercise.id);
+                  const attempted = attemptedIds.has(exercise.id);
+                  const isActive = activeExercise?.id === exercise.id;
+                  const canOpen = joined && live;
+                  return (
+                    <li
+                      key={exercise.id}
+                      className={`flex flex-col gap-2.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
+                        isActive ? "bg-signal/5" : ""
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="chip border-signal/40 text-signal">+{exercise.points} pts</span>
+                          <span className="chip">{GYM_DIFFICULTY_LABELS[exercise.difficulty]}</span>
+                          <span className="chip">{GYM_KIND_LABELS[exercise.kind]}</span>
+                          <span className="chip">{exercise.topic}</span>
+                          {solved && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Solved
+                            </span>
+                          )}
+                          {!solved && attempted && (
+                            <span className="text-[10px] font-semibold text-amber-400">Attempted</span>
+                          )}
+                        </div>
+                        <p className="mt-1.5 text-sm font-semibold tracking-tight">{exercise.title}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm shrink-0 self-start sm:self-center"
+                        disabled={!canOpen}
+                        onClick={() => openExercise(exercise)}
+                      >
+                        {solved ? "View solved" : status === "ended" ? "Ended" : !joined ? "Join first" : !live ? "Not live" : "Open"}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          {problems.length > 0 && (
+            <section className="panel overflow-hidden" aria-labelledby="arena-problems-heading">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
+                <div>
+                  <p className="eyebrow flex items-center gap-2">
+                    <Code2 className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                    Code problems
+                  </p>
+                  <h2 id="arena-problems-heading" className="mt-1.5 text-lg font-semibold tracking-tight">
+                    {problems.length} judged problem{problems.length === 1 ? "" : "s"}
+                  </h2>
+                </div>
+                <span className="mono text-[10px] uppercase tracking-wider text-muted">
+                  C++17 · Python 3 · JavaScript · hidden tests
+                </span>
+              </div>
+              <ul className="divide-y divide-line">
+                {problems.map((problem) => {
+                  const solved = solvedProblemIds.has(problem.id);
+                  const attempted = attemptedProblemIds.has(problem.id);
+                  const isActive = activeProblem?.problem.id === problem.id;
+                  const canOpen = joined && live;
+                  return (
+                    <li
+                      key={problem.id}
+                      className={`flex flex-col gap-2.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
+                        isActive ? "bg-signal/5" : ""
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="chip border-signal/40 text-signal">+{problem.points} pts</span>
+                          <span className="chip">{GYM_DIFFICULTY_LABELS[problem.difficulty]}</span>
+                          <span className="chip">{problem.topic}</span>
+                          <span className="chip">{problem.timeLimitMs} ms</span>
+                          <span className="chip">{problem.memoryLimitMb} MB</span>
+                          {solved && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Solved
+                            </span>
+                          )}
+                          {!solved && attempted && (
+                            <span className="text-[10px] font-semibold text-amber-400">Attempted</span>
+                          )}
+                        </div>
+                        <p className="mt-1.5 text-sm font-semibold tracking-tight">{problem.title}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm shrink-0 self-start sm:self-center"
+                        disabled={!canOpen}
+                        onClick={() => openProblem(problem)}
+                      >
+                        {solved ? "View solved" : status === "ended" ? "Ended" : !joined ? "Join first" : !live ? "Not live" : "Open"}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </div>
 
         <div ref={runnerRef} className="scroll-mt-24">
-          <ArenaExerciseRunner
-            key={active ? `${active.exercise.id}-${active.key}` : "empty"}
-            exercise={activeExercise}
-            slug={slug}
-            live={live}
-            joined={joined}
-            solved={Boolean(activeExercise && solvedIds.has(activeExercise.id))}
-            onSubmitted={handleSubmitted}
-          />
+          {activeProblem ? (
+            <ArenaCodeRunner
+              key={`code-${activeProblem.problem.id}-${activeProblem.key}`}
+              problem={activeProblem.problem}
+              slug={slug}
+              live={live}
+              joined={joined}
+              solved={solvedProblemIds.has(activeProblem.problem.id)}
+              onSubmitted={handleProblemSubmitted}
+            />
+          ) : (
+            <ArenaExerciseRunner
+              key={active ? `${active.exercise.id}-${active.key}` : "empty"}
+              exercise={activeExercise}
+              slug={slug}
+              live={live}
+              joined={joined}
+              solved={Boolean(activeExercise && solvedIds.has(activeExercise.id))}
+              onSubmitted={handleSubmitted}
+            />
+          )}
         </div>
       </div>
 
