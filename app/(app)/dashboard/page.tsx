@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Sparkles } from "lucide-react";
 import {
   PLATFORM_META,
   dayKey,
@@ -161,6 +161,30 @@ export default async function Home() {
             </div>
           </section>
         </div>
+
+        <section className="mt-4" aria-label="Mastery Gym Daily Radar">
+          <div className="panel flex flex-wrap items-center justify-between gap-4 border-signal/30 p-4 sm:p-5">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-signal/35 bg-signal/10 text-signal">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="eyebrow">Mastery Gym · Daily Radar</p>
+                <h2 className="mt-1 text-sm font-semibold tracking-tight sm:text-base">
+                  Three original exercises a day — built and checked by ContestRadar.
+                </h2>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
+                  Warm-up, core question, and stretch: predict output, spot bugs, check complexity,
+                  and fix code. Keep a streak and collect signed Daily Radar receipts.
+                </p>
+              </div>
+            </div>
+            <Link href="/gym" className="btn btn-outline btn-sm shrink-0">
+              Open Daily Radar
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
 
         <WeeklyBriefCard />
 

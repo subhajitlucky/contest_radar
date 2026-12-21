@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   Code2,
   Command,
+  Dumbbell,
   GraduationCap,
   Info,
   Sparkles,
@@ -60,6 +61,7 @@ const NAV_GROUPS = [
     label: "Prepare",
     items: [
       { href: "/practice", label: "Practice", icon: BookOpen },
+      { href: "/gym", label: "Mastery Gym", icon: Dumbbell },
       { href: "/upsolve", label: "Upsolve queue", icon: ListChecks },
       { href: "/virtual", label: "Virtual contest", icon: TimerReset },
       { href: "/postmortem", label: "Post-Mortem", icon: Command },

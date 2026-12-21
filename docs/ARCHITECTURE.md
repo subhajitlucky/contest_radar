@@ -61,7 +61,7 @@ The site uses two route groups with different shells:
 - **Public** (`app/(public)`) — signed-out visitors get the public header and footer.
   Routes: `/`, `/contests`, `/contests/[platform]/[id]`, `/practice`, `/alerts`,
   `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
-  `/timefold`, `/autopilot`, `/curriculum`, `/integrity`, `/passport/[token]`,
+  `/timefold`, `/autopilot`, `/curriculum`, `/gym`, `/integrity`, `/passport/[token]`,
   `/guide`, `/guide.md`, and `/login`. When a session cookie is present, the public
   layout mounts the app shell instead, so signed-in navigation never drops the sidebar.
 - **App** (`app/(app)`) — sidebar, top bar, mobile navigation, and an auth gate.
@@ -102,6 +102,7 @@ idempotent.
 | `team_agent_notes` | Shared team goals, roles, strategy, and notes |
 | `agent_mandates` / `contest_registrations` | Scoped fee mandates and local registration drafts/status |
 | `passport_shares` | Hashed selective-disclosure passport share tokens and signed credential snapshots |
+| `gym_exercises` / `gym_daily_sets` / `gym_attempts` | Owned Mastery Gym exercise library, frozen daily sets, and signed-in attempt ledger (with timezone) |
 
 ## Contest schedule storage
 
@@ -139,6 +140,14 @@ Page and API reads go through `getUpcomingContests()`:
   clears the session; `GET /api/user/export` exports the full account data set.
 - **OAuth origins:** redirect URIs and auth redirects use the canonical site URL,
   not the request Host header.
+
+## Mastery Gym and Daily Radar
+
+- **Owned content:** 48 original exercises live in `lib/gymSeed.ts` and are idempotently upserted into `gym_exercises` (never deleted; `active = false` hides an exercise from new daily sets/library). The schema and answer keys stay server-side; public GET responses strip `correctOption`, `acceptedAnswers`, and `explanation`.
+- **Evaluation:** `lib/gym.ts` handles deterministic answer checking (`choice` by option index, `text` by normalized accepted answers), daily selection (one beginner/easy, one easy/medium, one hard/elite), and progress/streak aggregation. No arbitrary user code is executed in this phase.
+- **Frozen days:** the first request for a `dayKey` persists the selected trio in `gym_daily_sets`; daily, progress, and receipt requests reuse it so seed updates cannot alter past sets or invalidate receipts.
+- **Attempts & receipts:** signed-in attempts are stored in `gym_attempts` with `day_key` and the client's validated `time_zone`; guest attempts evaluate without persisting. Daily completion requires a correct attempt on all three frozen exercises for that `day_key`. `GET /api/gym/receipt` issues an Ed25519-signed `ContestRadarDailyRadarReceipt` (or 503 when `SIGNING_PRIVATE_KEY` is not configured).
+- **Reuse:** Radar Arena will reuse the same exercise model, evaluator, and attempt ledger for contests and sandboxed judging.
 
 ## Agent-era layer
 
@@ -244,9 +253,9 @@ Environment variables are documented in `.env.example` and `README.md`.
 
 - Vitest covers adapters, formatting, IST dates, favorites, streaks, alert
   normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, agent-era pure
-  logic, activation/guide content, Codeforces link parsing, and security helpers
-  (874 tests).
-- CI runs lint, tests, production build, and 116 Playwright E2E tests against a
+  logic, activation/guide content, Codeforces link parsing, Mastery Gym evaluation,
+  daily selection, streaks, seed validation, and security helpers (888 tests).
+- CI runs lint, tests, production build, and 120 Playwright E2E tests against a
   migrated/seeded Postgres service plus a mock Resend endpoint.
 
 ## Tradeoffs

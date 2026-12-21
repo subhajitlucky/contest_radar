@@ -40,6 +40,9 @@ external credentials and optional depth; historical notes are retained below.
   Guide at `/guide` with printable/downloadable Markdown (`/guide.md`), and unified
   Codeforces handle storage (performance tracker ↔ legacy account columns/history)
   with backfill migration `...-codeforces-link-sync.sql` applied to production.
+- **Done (2026-12-21):** Mastery Gym + Daily Radar (48 original exercises, frozen
+  daily sets, guest/signed-in attempts, streaks/topic mastery, signed receipts) with
+  migration `...-mastery-gym.sql`; first owned-content pillar before Radar Arena.
 - **Open (external integrations):** actual contest-platform registration submission,
   agentic payment capture (AP2/ACP/x402), push notifications from proactive agent
   plans, and real WebMCP browser coverage beyond progressive enhancement.
@@ -73,12 +76,13 @@ external credentials and optional depth; historical notes are retained below.
 
 ## Platform improvements
 
-- **Tests:** [x] 874 unit tests across adapters, date/time helpers, ICS, alerts, rate
+- **Tests:** [x] 888 unit tests across adapters, date/time helpers, ICS, alerts, rate
   limits, circuit breaking, auth, calendar sync, webhooks, MCP, the practice-set
-  catalog, agent-era pure logic, activation/guide content, and Codeforces linking;
-  [x] 116 Playwright browser/API E2E tests in CI (including mock-email
-  verification/reset, AI proxy, practice progress, private-cache checks, the agent-era
-  feature slice, activation onboarding, guide, and Codeforces link sync).
+  catalog, agent-era pure logic, activation/guide content, Codeforces linking, and
+  Mastery Gym evaluation/selection/seed validation; [x] 120 Playwright browser/API E2E
+  tests in CI (including mock-email verification/reset, AI proxy, practice progress,
+  private-cache checks, the agent-era feature slice, activation onboarding, guide,
+  Codeforces link sync, and Mastery Gym/Daily Radar flows).
 - **Reliability:** [x] source health, retry/backoff, circuit breaker, last-known
   snapshots, self-healing stale refreshes, advisory lock, and retention cleanup.
 - **SEO:** [x] JSON-LD and sitemap; [ ] dynamic OG images.

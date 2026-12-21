@@ -83,6 +83,7 @@ export const GUIDE_CHEAT_SHEET: GuideCheatRow[] = [
   { goal: "Know what to do right before a round", start: "Companion", href: "/companion" },
   { goal: "Get in-contest help that respects the rules", start: "Copilot", href: "/copilot" },
   { goal: "Turn a finished contest into practice", start: "Post-Mortem", href: "/postmortem" },
+  { goal: "Solve ContestRadar's own Daily Radar exercises", start: "Mastery Gym", href: "/gym" },
   { goal: "Follow a 7-day practice plan", start: "Daily Curriculum", href: "/curriculum" },
   { goal: "Run a contest-like timed session", start: "Virtual Contest", href: "/virtual" },
   { goal: "Link teammates and plan together", start: "Teams", href: "/teams" },
@@ -261,6 +262,21 @@ export const GUIDE_GROUPS: GuideGroup[] = [
         ],
         limit:
           "Progress is stored in this browser (localStorage). Sign in to combine it with Daily Curriculum.",
+      },
+      {
+        id: "gym",
+        name: "Mastery Gym & Daily Radar",
+        href: "/gym",
+        hrefLabel: "Open Mastery Gym",
+        what: "ContestRadar's own library of original interactive exercises — predict output, find the bug, fix the line, complexity, and edge cases. Three exercises are chosen daily for Daily Radar; signed-in attempts build streaks, accuracy, topic mastery, and Ed25519-signed completion receipts. No arbitrary code is executed.",
+        who: "Anyone who wants a 10-minute daily practice habit, from beginners to advanced coders.",
+        steps: [
+          "Open Mastery Gym and answer today's three Daily Radar exercises: one warm-up, one core, one stretch.",
+          "Reveal hints only when needed, submit your answer, and read the explanation after each attempt.",
+          "Use the library filters to practice a specific difficulty, topic, or exercise type; sign in to save streaks and issue a signed receipt for completed days.",
+        ],
+        limit:
+          "Guests can try every exercise, but attempts are only saved when signed in. Daily Radar sets are frozen per day so past receipts stay valid. No user code is executed in this phase — that belongs to Radar Arena.",
       },
       {
         id: "curriculum",

@@ -26,6 +26,7 @@ const EXPLORE: FooterLink[] = [
 
 const COMPETE: FooterLink[] = [
   { href: "/practice", label: "Practice" },
+  { href: "/gym", label: "Mastery Gym" },
   { href: "/virtual", label: "Virtual" },
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/teams", label: "Teams" },
