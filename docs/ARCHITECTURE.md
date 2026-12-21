@@ -20,13 +20,19 @@ Postgres
   ├─ contests / contest_snapshots / source_health
   ├─ alert_subscriptions / alert_deliveries
   ├─ push_subscriptions / push_deliveries
-  ├─ users / login_tokens / sessions / user_favorites
-  └─ user_contest_history
+  ├─ users / login_tokens / sessions / user_favorites / password_reset_tokens
+  ├─ pending_password_signups (browser-bound email verification)
+  ├─ user_contest_history / api_keys / agent_tokens / user_webhooks
+  ├─ calendar_connections / calendar_synced_events / community_contests
+  ├─ teams / team_members / team_availability / watch_rooms
+  └─ contest change cursor/deliveries + cron heartbeats
 
-GitHub Actions
-  ├─ /api/cron/refresh-contests  every 15 minutes
+Cloudflare Worker scheduler (GitHub Actions + Vercel Cron fallbacks)
   ├─ /api/alerts/cron           every 5 minutes
-  └─ /api/ratings/refresh       every 6 hours
+  ├─ /api/cron/refresh-contests every 15 minutes
+  ├─ /api/cron/calendar-sync    every 15 minutes
+  ├─ /api/ratings/refresh       every 6 hours
+  └─ /api/alerts/digest         Mondays 04:00 UTC
 ```
 
 ## Data adapters
@@ -105,15 +111,24 @@ Page and API reads go through `getUpcomingContests()`:
 
 ## Authentication
 
-Passwordless email magic links:
-
-1. `POST /api/auth/request` stores a SHA-256 hash of a random token and emails the raw link.
-2. `GET /api/auth/verify` consumes the token, upserts the user, creates a session, and sets
-   an HttpOnly, SameSite=Lax cookie.
-3. `getSessionUser()` resolves the cookie against `sessions` and `users`.
-4. Sessions expire after 30 days; `POST /api/auth/logout` deletes the session.
-
-Tokens are single-use, expire in 15 minutes, and are rate-limited per email.
+- **Password:** `POST /api/auth/register` stores a pending scrypt hash and a
+  browser-bound verification token in `pending_password_signups`, emails a link,
+  and only creates the user (with `email_verified_at`) when
+  `GET /api/auth/verify-email` is opened in the same browser. Existing accounts are
+  never overwritten by pending links. `POST /api/auth/login` checks scrypt hashes
+  for verified accounts and counts failures per IP+account and per account.
+- **Password reset:** `POST /api/auth/password/forgot` / `reset` use one-time
+  30-minute hashed tokens and revoke all sessions.
+- **Google OAuth:** Authorization Code + PKCE + state cookie; `google_sub` is
+  stored, conflicting subjects are rejected, and verified email is linked once.
+- **Magic links:** `POST /api/auth/request` + `GET /api/auth/verify` (15-minute
+  single-use hashed tokens, sets `email_verified_at`).
+- **Sessions:** HttpOnly, SameSite=Lax, 30-day expiry; `getSessionUser()` resolves
+  hashed tokens against `sessions`/`users`; logout deletes the row.
+- **Deletion/export:** `DELETE /api/user/account` removes user-owned rows and
+  clears the session; `GET /api/user/export` exports the full account data set.
+- **OAuth origins:** redirect URIs and auth redirects use the canonical site URL,
+  not the request Host header.
 
 ## Alerts
 
@@ -145,11 +160,19 @@ GitHub Actions triggers the route every five minutes.
 
 ## Security
 
-- Production CSP plus `nosniff`, referrer, and permissions headers.
-- Same-origin checks on browser-facing POST routes.
-- Per-IP rate limits for auth, alert, push, favorites, and profile mutations.
-- Discord webhooks are restricted to Discord hosts.
-- Push subscriptions require public HTTPS endpoints; loopback and private hosts are rejected.
+- Production nonce-based CSP via `proxy.ts` plus `nosniff`, referrer, permissions,
+  and HSTS (Vercel) headers; framing allowed only for `/embed/*`.
+- Same-origin checks on browser-facing POST routes; timing-safe cron/moderation
+  bearer checks.
+- Per-IP, per-email, per-account, and per-user rate limits across auth, alerts,
+  push, favorites, profile, MCP, AI coach, and verification endpoints.
+- RLS enabled on every migrated table with API-role table/sequence grants revoked.
+- User-supplied outbound HTTPS requests (webhooks, CalDAV) use a connection-time
+  pinned-DNS agent; private/literal targets are rejected.
+- Push subscriptions validate keys/endpoints and use the pinned-DNS agent.
+- Credential verification checks only ContestRadar's configured Ed25519 key;
+  verified handles are reset whenever the linked handle changes.
+- AI coaching runs through a rate-limited same-origin server proxy (user key never stored).
 
 ## Deployment
 
@@ -158,16 +181,17 @@ GitHub Actions triggers the route every five minutes.
 - **Email:** Resend.
 - **Telegram:** BotFather token plus webhook secret.
 - **Push:** VAPID keys.
-- **Scheduling:** GitHub Actions using `CRON_SECRET`.
+- **Scheduling:** Cloudflare Worker primary; Vercel Cron and GitHub Actions fallbacks using `CRON_SECRET`.
 
 Environment variables are documented in `.env.example` and `README.md`.
 
 ## Testing
 
-- Vitest covers formatting, IST dates, favorites, streaks, alert normalization, and ICS.
-- CI runs lint, tests, and production build.
-- Auth, favorites, Codeforces linking, streaks, and leaderboard were tested end-to-end
-  against a local Postgres instance.
+- Vitest covers adapters, formatting, IST dates, favorites, streaks, alert
+  normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, and security
+  helpers (837 tests).
+- CI runs lint, tests, production build, and 92 Playwright E2E tests against a
+  migrated/seeded Postgres service plus a mock Resend endpoint.
 
 ## Tradeoffs
 

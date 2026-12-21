@@ -19,6 +19,14 @@ export async function cleanupExpiredAuthData(): Promise<AuthCleanupResult> {
      WHERE expires_at < NOW()
         OR (used_at IS NOT NULL AND used_at < NOW() - INTERVAL '1 day')`,
   );
+  await pool.query(
+    `DELETE FROM pending_password_signups WHERE expires_at < NOW()`,
+  ).catch(() => {});
+  await pool.query(
+    `DELETE FROM password_reset_tokens
+     WHERE expires_at < NOW()
+        OR (used_at IS NOT NULL AND used_at < NOW() - INTERVAL '1 day')`,
+  ).catch(() => {});
 
   return {
     sessions: sessions.rowCount ?? 0,

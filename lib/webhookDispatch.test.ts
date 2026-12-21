@@ -11,11 +11,12 @@ vi.mock("./db", () => ({
 }));
 
 import {
+  WEBHOOK_DISPATCH_CURSOR_KEY,
   WEBHOOK_MAX_DELIVERIES_PER_RUN,
   WEBHOOK_MAX_SNAPSHOTS_PER_RUN,
-  WEBHOOK_MAX_WEBHOOKS_PER_RUN,
   WEBHOOK_TIMEOUT_MS,
   dispatchContestWebhooks,
+  ensureWebhookDispatchCursor,
   getLatestContestSnapshotId,
 } from "./webhookDispatch";
 import { buildWebhookPayload, signWebhookPayload } from "./webhooks";
@@ -68,6 +69,7 @@ function installDatabase(options: {
   snapshots?: SnapshotRow[];
   webhooks?: WebhookRow[];
   latest?: string | null;
+  cursor?: string | null;
   insertResults?: Array<{ rows: unknown[] }>;
   insertError?: Error;
 }): QueryCall[] {
@@ -79,6 +81,21 @@ function installDatabase(options: {
 
     if (sql.includes("SELECT MAX(id)")) {
       return { rows: [{ max_id: options.latest ?? null }], rowCount: 1 };
+    }
+    if (sql.includes("INSERT INTO contest_change_cursor")) {
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes("SELECT last_snapshot_id")) {
+      return {
+        rows:
+          options.cursor === null || options.cursor === undefined
+            ? []
+            : [{ last_snapshot_id: options.cursor }],
+        rowCount: options.cursor === null || options.cursor === undefined ? 0 : 1,
+      };
+    }
+    if (sql.includes("UPDATE contest_change_cursor")) {
+      return { rows: [], rowCount: 1 };
     }
     if (sql.includes("FROM contest_snapshots")) {
       const rows = options.snapshots ?? [];
@@ -118,6 +135,12 @@ function findCall(calls: QueryCall[], fragment: string): QueryCall | undefined {
   return calls.find((call) => call.sql.includes(fragment));
 }
 
+function cursorUpdates(calls: QueryCall[]): unknown[][] {
+  return calls
+    .filter((call) => call.sql.includes("UPDATE contest_change_cursor"))
+    .map((call) => call.params ?? []);
+}
+
 describe("webhook dispatch", () => {
   beforeEach(() => {
     dbState.query.mockReset();
@@ -129,15 +152,16 @@ describe("webhook dispatch", () => {
     vi.restoreAllMocks();
   });
 
-  it("posts signed payloads and records successful deliveries", async () => {
+  it("posts signed payloads, records deliveries, and advances the cursor", async () => {
     const calls = installDatabase({
       snapshots: [makeSnapshot()],
       webhooks: [makeWebhook()],
     });
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
 
-    const summary = await dispatchContestWebhooks("10", {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
     });
 
     expect(summary).toEqual({
@@ -185,7 +209,6 @@ describe("webhook dispatch", () => {
     ]);
     expect(findCall(calls, "FROM user_webhooks")?.params).toEqual([
       ["contest.added"],
-      WEBHOOK_MAX_WEBHOOKS_PER_RUN,
     ]);
     expect(findCall(calls, "INSERT INTO webhook_deliveries")?.params).toEqual([
       "7",
@@ -200,6 +223,9 @@ describe("webhook dispatch", () => {
       "del-1",
     ]);
     expect(findCall(calls, "UPDATE user_webhooks")?.params).toEqual(["7", null]);
+    expect(cursorUpdates(calls)).toEqual([
+      [WEBHOOK_DISPATCH_CURSOR_KEY, "12"],
+    ]);
     expect(WEBHOOK_TIMEOUT_MS).toBe(8000);
     expect(WEBHOOK_MAX_DELIVERIES_PER_RUN).toBeGreaterThan(0);
   });
@@ -211,8 +237,9 @@ describe("webhook dispatch", () => {
     });
     const fetchImpl = vi.fn(async () => new Response("nope", { status: 500 }));
 
-    const summary = await dispatchContestWebhooks("10", {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
     });
 
     expect(summary).toMatchObject({ deliveries: 1, succeeded: 0, failed: 1 });
@@ -226,6 +253,7 @@ describe("webhook dispatch", () => {
       "7",
       "Endpoint responded with HTTP 500.",
     ]);
+    expect(cursorUpdates(calls)).toHaveLength(1);
   });
 
   it("sanitizes network errors and stores the failure", async () => {
@@ -239,8 +267,9 @@ describe("webhook dispatch", () => {
       );
     });
 
-    const summary = await dispatchContestWebhooks("10", {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
     });
 
     expect(summary).toMatchObject({ deliveries: 1, succeeded: 0, failed: 1 });
@@ -260,7 +289,7 @@ describe("webhook dispatch", () => {
     ]);
   });
 
-  it("dedupes snapshots already recorded for a webhook", async () => {
+  it("dedupes snapshots already recorded for a webhook and still advances", async () => {
     const calls = installDatabase({
       snapshots: [makeSnapshot()],
       webhooks: [makeWebhook()],
@@ -268,8 +297,9 @@ describe("webhook dispatch", () => {
     });
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
 
-    const summary = await dispatchContestWebhooks("10", {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
     });
 
     expect(summary).toEqual({
@@ -280,18 +310,22 @@ describe("webhook dispatch", () => {
       skipped: 1,
     });
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(calls.some((call) => call.sql.includes("UPDATE"))).toBe(false);
+    expect(findCall(calls, "UPDATE webhook_deliveries")).toBeUndefined();
+    expect(cursorUpdates(calls)).toEqual([
+      [WEBHOOK_DISPATCH_CURSOR_KEY, "12"],
+    ]);
   });
 
-  it("skips webhooks not subscribed to the snapshot event", async () => {
+  it("skips webhooks not subscribed to the snapshot event and advances", async () => {
     const calls = installDatabase({
       snapshots: [makeSnapshot({ change_type: "updated" })],
       webhooks: [makeWebhook({ events: ["contest.added"] })],
     });
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
 
-    const summary = await dispatchContestWebhooks("10", {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
     });
 
     expect(summary).toEqual({
@@ -304,11 +338,13 @@ describe("webhook dispatch", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(findCall(calls, "FROM user_webhooks")?.params).toEqual([
       ["contest.updated"],
-      WEBHOOK_MAX_WEBHOOKS_PER_RUN,
+    ]);
+    expect(cursorUpdates(calls)).toEqual([
+      [WEBHOOK_DISPATCH_CURSOR_KEY, "12"],
     ]);
   });
 
-  it("caps deliveries per run and uses the default snapshot cursor", async () => {
+  it("stops at the delivery cap without advancing past an incomplete snapshot", async () => {
     const calls = installDatabase({
       snapshots: [
         makeSnapshot({ id: "11" }),
@@ -322,8 +358,9 @@ describe("webhook dispatch", () => {
     });
     const fetchImpl = vi.fn(async () => new Response(null, { status: 200 }));
 
-    const summary = await dispatchContestWebhooks(null, {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
       maxDeliveries: 2,
       concurrency: 2,
     });
@@ -336,9 +373,10 @@ describe("webhook dispatch", () => {
       skipped: 0,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(findCall(calls, "FROM contest_snapshots")?.params).toEqual([
-      null,
-      WEBHOOK_MAX_SNAPSHOTS_PER_RUN,
+    // Snapshot 11 was fully delivered; snapshot 12 was not, so the cursor must
+    // stop at 11 and resume from 12 on the next run without losing events.
+    expect(cursorUpdates(calls)).toEqual([
+      [WEBHOOK_DISPATCH_CURSOR_KEY, "11"],
     ]);
   });
 
@@ -356,8 +394,9 @@ describe("webhook dispatch", () => {
         }),
     );
 
-    const summary = await dispatchContestWebhooks("10", {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
       timeoutMs: 15,
     });
 
@@ -369,15 +408,16 @@ describe("webhook dispatch", () => {
   });
 
   it("does not throw when recording a delivery fails", async () => {
-    installDatabase({
+    const calls = installDatabase({
       snapshots: [makeSnapshot()],
       webhooks: [makeWebhook()],
       insertError: new Error("database offline"),
     });
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
 
-    const summary = await dispatchContestWebhooks("10", {
+    const summary = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
     });
 
     expect(summary).toEqual({
@@ -388,12 +428,15 @@ describe("webhook dispatch", () => {
       skipped: 1,
     });
     expect(fetchImpl).not.toHaveBeenCalled();
+    expect(cursorUpdates(calls)).toEqual([
+      [WEBHOOK_DISPATCH_CURSOR_KEY, "12"],
+    ]);
   });
 
   it("returns early without a database or matching snapshots", async () => {
     dbState.configured = false;
     const fetchImpl = vi.fn();
-    const disabled = await dispatchContestWebhooks(null, {
+    const disabled = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(disabled).toEqual({
@@ -409,8 +452,9 @@ describe("webhook dispatch", () => {
 
     dbState.configured = true;
     installDatabase({ snapshots: [], webhooks: [makeWebhook()] });
-    const empty = await dispatchContestWebhooks("10", {
+    const empty = await dispatchContestWebhooks({
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      cursorOverride: "10",
     });
     expect(empty).toEqual({
       snapshots: 0,
@@ -422,9 +466,31 @@ describe("webhook dispatch", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("reads the latest snapshot id", async () => {
-    const calls = installDatabase({ latest: "42" });
+  it("reads the latest snapshot id and initializes the persistent cursor", async () => {
+    const calls = installDatabase({ latest: "42", cursor: "42" });
     await expect(getLatestContestSnapshotId()).resolves.toBe("42");
     expect(calls[0]?.sql).toContain("SELECT MAX(id)");
+
+    await expect(ensureWebhookDispatchCursor("42")).resolves.toBe("42");
+    const insert = findCall(calls, "INSERT INTO contest_change_cursor");
+    expect(insert?.params).toEqual([WEBHOOK_DISPATCH_CURSOR_KEY, "42"]);
+  });
+
+  it("reads the persisted cursor when no override is passed", async () => {
+    const calls = installDatabase({
+      snapshots: [makeSnapshot()],
+      webhooks: [],
+      cursor: "41",
+    });
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
+
+    await dispatchContestWebhooks({
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(findCall(calls, "FROM contest_snapshots")?.params).toEqual([
+      "41",
+      WEBHOOK_MAX_SNAPSHOTS_PER_RUN,
+    ]);
   });
 });

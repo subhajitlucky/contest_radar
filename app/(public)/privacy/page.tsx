@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Privacy - ContestRadar",
   description:
-    "ContestRadar privacy policy covering the website, alerts, accounts, and the browser extension.",
+    "ContestRadar privacy policy covering the website, accounts, alerts, teams, watch rooms, calendar sync, developer tools, and the browser extension.",
 };
 
 export default function PrivacyPage() {
@@ -22,17 +22,78 @@ export default function PrivacyPage() {
             <p className="mt-2">
               ContestRadar does not require an account to browse contests. We use Vercel Web
               Analytics for aggregate page views. We do not sell data or run third-party ad
-              trackers.
+              trackers. Local preferences (theme, timezone, saved filters, companions,
+              favorites before sync, and recent handles) stay in your browser storage.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-semibold text-ink">Accounts and alerts</h2>
+            <h2 className="text-base font-semibold text-ink">Accounts and identity</h2>
             <p className="mt-2">
-              If you sign in, we store your email, a hashed session token, favorites, and any
-              alert subscriptions you create. Email addresses are used only for sign-in links
-              and the alerts you request. Alert destinations are stored only to deliver those
-              alerts. You can sign out from the profile page.
+              When you create an account we store your email address, whether the email is
+              verified, a scrypt password hash if you set a password, an optional Google
+              OpenID subject identifier (never your Google password), hashed session tokens
+              with 30-day expiry, hashed one-time login/reset/verification tokens, and optional
+              linked platform handles with stored public rating history. Password signups must
+              verify their email before signing in.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-ink">Alerts and calendar tools</h2>
+            <p className="mt-2">
+              Alert subscriptions store your chosen destination (email address or Telegram chat
+              ID), Discord webhook URL, browser push endpoint and keys, platform/lead/snooze
+              preferences, and delivery logs. Calendar sync stores encrypted Google/Microsoft
+              OAuth tokens or CalDAV credentials, calendar metadata, and the IDs of events we
+              created so we can update or remove them. Push keys and calendar credentials are
+              used only to deliver the features you enable.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-ink">Community, teams, and watch rooms</h2>
+            <p className="mt-2">
+              Community contest submissions store the details you submit, an optional submitter
+              display name, and your account ID if signed in. Teams store team names,
+              descriptions, membership roles, invite codes, and member free-day availability.
+              Watch rooms store room titles, contest metadata, room membership, and linked
+              Codeforces handles for live standings. Emails are not shown to team members or
+              watch-room participants.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-ink">Developer and agent tools</h2>
+            <p className="mt-2">
+              API keys, webhook signing secrets, and agent tokens are shown once and stored as
+              hashes (webhook signing secrets are stored so deliveries can be signed). We keep
+              API usage counters, webhook delivery status/errors, and an audit log of agent
+              tool calls (arguments, status, error) so you can review automation activity.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-ink">Service providers</h2>
+            <p className="mt-2">
+              We rely on Vercel (hosting/analytics), our configured Postgres provider (Neon,
+              Supabase, or another Postgres host), Resend (transactional email), Google and
+              Microsoft (optional sign-in and calendar OAuth), Telegram and Discord (optional
+              alert delivery), and your browser&apos;s push service. AI coaching calls go to the
+              provider and key you choose; ContestRadar does not store your AI provider key
+              server-side (the browser keeps it in sessionStorage for the tab).
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-ink">Retention and your choices</h2>
+            <p className="mt-2">
+              Expired sessions, login/verification/reset tokens, rate-limit counters, old contest
+              snapshots, and stale alert claims are cleaned up by scheduled jobs. Signed-in users
+              can download a JSON export of their data from Profile → Export data and permanently
+              delete their account from Profile → Delete account; deletion removes sessions,
+              favorites, handles, alerts, push subscriptions, upsolve items, owned teams,
+              calendar connections, webhooks, API/agent tokens, and audit rows.
             </p>
           </section>
 
@@ -41,7 +102,8 @@ export default function PrivacyPage() {
             <p className="mt-2">
               The extension requests only the public ContestRadar API. It does not read
               browsing history, tabs, cookies, or page content, and it stores no personal
-              data. The optional storage permission is reserved for a local refresh timestamp.
+              data. The optional storage permission is used for local display preferences and
+              a refresh timestamp.
             </p>
           </section>
 
@@ -66,7 +128,7 @@ export default function PrivacyPage() {
               >
                 GitHub
               </a>{" "}
-              for privacy questions or deletion requests.
+              for privacy questions or if you need help accessing or deleting your data.
             </p>
           </section>
         </div>

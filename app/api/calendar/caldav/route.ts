@@ -5,6 +5,7 @@ import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
 import {
+  CALENDAR_SYNC_MAX_CONNECTIONS_PER_USER,
   encryptCalendarCredentials,
   getCalendarProviderConfig,
   isMissingCalendarSyncSchemaError,
@@ -129,39 +130,72 @@ export async function POST(request: NextRequest) {
     const id = randomUUID();
     const accountEmail =
       username.includes("@") && username.length <= 254 ? username : null;
-    const inserted = await getPool().query<CalendarConnectionRow>(
-      `INSERT INTO calendar_connections
-         (id, user_id, provider, label, account_email, encrypted_credentials,
-          calendar_id, calendar_url, sync_platforms, sync_days, active)
-       VALUES ($1, $2, 'caldav', $3, $4, $5, 'primary', $6, $7, $8, TRUE)
-       RETURNING ${CONNECTION_PUBLIC_COLUMNS}`,
-      [
-        id,
-        user.id,
-        label.value,
-        accountEmail,
-        encryptedCredentials,
-        calendarUrl.value,
-        syncPlatforms.value,
-        syncDays.value,
-      ],
-    );
-    const row = inserted.rows[0];
-    if (!row) throw new Error("CalDAV insert returned no row");
-
-    return jsonNoStore(
-      {
-        ok: true,
-        connection: serializeCalendarConnection(
+    const pool = getPool();
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const userLock = await client.query<{ id: string }>(
+        "SELECT id FROM users WHERE id = $1 FOR UPDATE",
+        [user.id],
+      );
+      if ((userLock.rowCount ?? 0) === 0) {
+        await client.query("ROLLBACK");
+        return signInRequired();
+      }
+      const countResult = await client.query<{ count: number }>(
+        "SELECT COUNT(*)::int AS count FROM calendar_connections WHERE user_id = $1",
+        [user.id],
+      );
+      if ((countResult.rows[0]?.count ?? 0) >= CALENDAR_SYNC_MAX_CONNECTIONS_PER_USER) {
+        await client.query("ROLLBACK");
+        return jsonNoStore(
           {
-            ...row,
-            provider: "caldav",
+            ok: false,
+            error: `You can connect at most ${CALENDAR_SYNC_MAX_CONNECTIONS_PER_USER} calendars. Remove one first.`,
           },
-          0,
-        ),
-      },
-      201,
-    );
+          409,
+        );
+      }
+      const inserted = await client.query<CalendarConnectionRow>(
+        `INSERT INTO calendar_connections
+           (id, user_id, provider, label, account_email, encrypted_credentials,
+            calendar_id, calendar_url, sync_platforms, sync_days, active)
+         VALUES ($1, $2, 'caldav', $3, $4, $5, 'primary', $6, $7, $8, TRUE)
+         RETURNING ${CONNECTION_PUBLIC_COLUMNS}`,
+        [
+          id,
+          user.id,
+          label.value,
+          accountEmail,
+          encryptedCredentials,
+          calendarUrl.value,
+          syncPlatforms.value,
+          syncDays.value,
+        ],
+      );
+      const row = inserted.rows[0];
+      if (!row) throw new Error("CalDAV insert returned no row");
+      await client.query("COMMIT");
+
+      return jsonNoStore(
+        {
+          ok: true,
+          connection: serializeCalendarConnection(
+            {
+              ...row,
+              provider: "caldav",
+            },
+            0,
+          ),
+        },
+        201,
+      );
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
   } catch (error) {
     if (isMissingCalendarSyncSchemaError(error)) {
       return serviceUnavailable(

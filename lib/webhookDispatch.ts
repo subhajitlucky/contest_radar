@@ -1,4 +1,5 @@
 import { getPool, isDatabaseConfigured } from "./db";
+import { safeHttpsFetch } from "./safeOutboundFetch";
 import {
   WEBHOOK_USER_AGENT,
   buildWebhookPayload,
@@ -12,9 +13,10 @@ import {
 
 export const WEBHOOK_TIMEOUT_MS = 8000;
 export const WEBHOOK_MAX_SNAPSHOTS_PER_RUN = 50;
-export const WEBHOOK_MAX_WEBHOOKS_PER_RUN = 20;
-export const WEBHOOK_MAX_DELIVERIES_PER_RUN = 20;
+export const WEBHOOK_MAX_DELIVERIES_PER_RUN = 200;
 export const WEBHOOK_MAX_CONCURRENCY = 4;
+export const WEBHOOK_DISPATCH_DEADLINE_MS = 45_000;
+export const WEBHOOK_DISPATCH_CURSOR_KEY = "contest-webhook-dispatch";
 
 export type WebhookDispatchSummary = {
   snapshots: number;
@@ -28,9 +30,11 @@ export type WebhookDispatchOptions = {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   maxSnapshots?: number;
-  maxWebhooks?: number;
   maxDeliveries?: number;
   concurrency?: number;
+  deadlineMs?: number;
+  /** Test/one-off override; production reads the persisted cursor. */
+  cursorOverride?: string | null;
 };
 
 type SnapshotRow = {
@@ -89,6 +93,42 @@ export async function getLatestContestSnapshotId(): Promise<string | null> {
     "SELECT MAX(id)::text AS max_id FROM contest_snapshots",
   );
   return result.rows[0]?.max_id ?? null;
+}
+
+/**
+ * Creates the webhook dispatch cursor if missing, anchored to the pre-refresh
+ * snapshot tip so historical snapshots are not replayed on first deploy while
+ * snapshots created by this refresh are still delivered.
+ */
+export async function ensureWebhookDispatchCursor(
+  initialSnapshotId: string | null,
+): Promise<string> {
+  if (!isDatabaseConfigured()) return "0";
+  const pool = getPool();
+  const initial =
+    typeof initialSnapshotId === "string" && /^\d+$/.test(initialSnapshotId)
+      ? initialSnapshotId
+      : "0";
+  await pool.query(
+    `INSERT INTO contest_change_cursor (key, last_snapshot_id, updated_at)
+     VALUES ($1, $2::bigint, NOW())
+     ON CONFLICT (key) DO NOTHING`,
+    [WEBHOOK_DISPATCH_CURSOR_KEY, initial],
+  );
+  const result = await pool.query<{ last_snapshot_id: string }>(
+    "SELECT last_snapshot_id::text AS last_snapshot_id FROM contest_change_cursor WHERE key = $1",
+    [WEBHOOK_DISPATCH_CURSOR_KEY],
+  );
+  return result.rows[0]?.last_snapshot_id ?? initial;
+}
+
+async function updateWebhookDispatchCursor(cursor: string): Promise<void> {
+  await getPool().query(
+    `UPDATE contest_change_cursor
+        SET last_snapshot_id = $2::bigint, updated_at = NOW()
+      WHERE key = $1`,
+    [WEBHOOK_DISPATCH_CURSOR_KEY, cursor],
+  );
 }
 
 async function deliverOne(
@@ -193,31 +233,43 @@ async function deliverOne(
 }
 
 export async function dispatchContestWebhooks(
-  lastSnapshotId: string | null,
   options: WebhookDispatchOptions = {},
 ): Promise<WebhookDispatchSummary> {
   const summary = emptySummary();
   if (!isDatabaseConfigured()) return summary;
 
   const pool = getPool();
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl =
+    options.fetchImpl ?? (safeHttpsFetch as unknown as typeof fetch);
   const timeoutMs = options.timeoutMs ?? WEBHOOK_TIMEOUT_MS;
   const maxSnapshots = options.maxSnapshots ?? WEBHOOK_MAX_SNAPSHOTS_PER_RUN;
-  const maxWebhooks = options.maxWebhooks ?? WEBHOOK_MAX_WEBHOOKS_PER_RUN;
   const maxDeliveries = options.maxDeliveries ?? WEBHOOK_MAX_DELIVERIES_PER_RUN;
   const concurrency = Math.max(
     1,
     Math.floor(options.concurrency ?? WEBHOOK_MAX_CONCURRENCY),
   );
+  const deadlineMs = options.deadlineMs ?? WEBHOOK_DISPATCH_DEADLINE_MS;
+  const startedAt = Date.now();
 
   try {
+    let cursor: string;
+    if (options.cursorOverride !== undefined) {
+      cursor = options.cursorOverride ?? "0";
+    } else {
+      const cursorResult = await pool.query<{ last_snapshot_id: string }>(
+        "SELECT last_snapshot_id::text AS last_snapshot_id FROM contest_change_cursor WHERE key = $1",
+        [WEBHOOK_DISPATCH_CURSOR_KEY],
+      );
+      cursor = cursorResult.rows[0]?.last_snapshot_id ?? "0";
+    }
+
     const snapshotsResult = await pool.query<SnapshotRow>(
       `SELECT id, platform, contest_id, change_type, snapshot_at, previous, current
        FROM contest_snapshots
        WHERE id > COALESCE($1::bigint, 0)
        ORDER BY id ASC
        LIMIT $2`,
-      [lastSnapshotId, maxSnapshots],
+      [cursor, maxSnapshots],
     );
 
     const prepared: PreparedSnapshot[] = [];
@@ -249,9 +301,8 @@ export async function dispatchContestWebhooks(
       `SELECT id, url, secret, events
        FROM user_webhooks
        WHERE active = TRUE AND events && $1::text[]
-       ORDER BY id ASC
-       LIMIT $2`,
-      [events, maxWebhooks],
+       ORDER BY id ASC`,
+      [events],
     );
 
     const webhooks: PreparedWebhook[] = webhooksResult.rows
@@ -265,39 +316,74 @@ export async function dispatchContestWebhooks(
       }))
       .filter((webhook) => webhook.events.length > 0);
 
-    const tasks: DeliveryTask[] = [];
-    outer: for (const snapshot of prepared) {
-      for (const webhook of webhooks) {
-        if (!webhook.events.includes(snapshot.event)) continue;
-        tasks.push({ snapshot, webhook });
-        if (tasks.length >= maxDeliveries) break outer;
-      }
-    }
-
-    if (tasks.length === 0) return summary;
-
     const context: DeliveryContext = { pool, fetchImpl, timeoutMs };
-    let nextIndex = 0;
+    let deliveriesAttempted = 0;
+    let cursorValue = cursor;
 
-    const worker = async () => {
-      while (nextIndex < tasks.length) {
-        const task = tasks[nextIndex];
-        nextIndex += 1;
-        const outcome = await deliverOne(task, context);
-        if (outcome === "skipped") {
-          summary.skipped += 1;
-        } else {
-          summary.deliveries += 1;
-          if (outcome === "succeeded") summary.succeeded += 1;
-          else summary.failed += 1;
-        }
+    const recordOutcome = (outcome: DeliveryOutcome): void => {
+      if (outcome === "skipped") summary.skipped += 1;
+      else {
+        summary.deliveries += 1;
+        if (outcome === "succeeded") summary.succeeded += 1;
+        else summary.failed += 1;
       }
     };
 
-    const workerCount = Math.min(concurrency, tasks.length);
-    await Promise.all(
-      Array.from({ length: workerCount }, () => worker()),
-    );
+    for (const snapshot of prepared) {
+      if (Date.now() - startedAt >= deadlineMs) break;
+
+      const snapshotTasks: DeliveryTask[] = [];
+      for (const webhook of webhooks) {
+        if (!webhook.events.includes(snapshot.event)) continue;
+        snapshotTasks.push({ snapshot, webhook });
+      }
+
+      if (snapshotTasks.length === 0) {
+        cursorValue = snapshot.id;
+        await updateWebhookDispatchCursor(cursorValue);
+        continue;
+      }
+
+      let nextIndex = 0;
+      let stoppedForDeadline = false;
+      let stoppedForBudget = false;
+
+      const worker = async () => {
+        for (;;) {
+          if (nextIndex >= snapshotTasks.length) return;
+          if (Date.now() - startedAt >= deadlineMs) {
+            stoppedForDeadline = true;
+            return;
+          }
+          if (deliveriesAttempted >= maxDeliveries) {
+            stoppedForBudget = true;
+            return;
+          }
+          const currentIndex = nextIndex;
+          nextIndex += 1;
+          const task = snapshotTasks[currentIndex];
+          if (!task) return;
+          deliveriesAttempted += 1;
+          const outcome = await deliverOne(task, context);
+          if (outcome === "skipped") deliveriesAttempted -= 1;
+          recordOutcome(outcome);
+        }
+      };
+
+      const workerCount = Math.min(concurrency, snapshotTasks.length);
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+      const completedWholeSnapshot =
+        !stoppedForDeadline && !stoppedForBudget && nextIndex >= snapshotTasks.length;
+      if (!completedWholeSnapshot) {
+        // Do not advance past a snapshot with unattempted deliveries; the next
+        // run resumes from this cursor and skips already-claimed deliveries.
+        break;
+      }
+
+      cursorValue = snapshot.id;
+      await updateWebhookDispatchCursor(cursorValue);
+    }
 
     return summary;
   } catch (error) {

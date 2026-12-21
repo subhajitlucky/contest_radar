@@ -85,7 +85,7 @@ export async function readJsonObject(
 
 export async function resolveRequestVoter(
   request: NextRequest,
-): Promise<{ voterKey: string; setCookieValue: string | null }> {
+): Promise<{ voterKey: string; setCookieValue: string | null; isAnon: boolean }> {
   let userId: string | null = null;
   try {
     const user = await getSessionUser();
@@ -103,6 +103,7 @@ export async function resolveRequestVoter(
   return {
     voterKey: identity.voterKey,
     setCookieValue: identity.setCookie ? identity.cookieValue : null,
+    isAnon: identity.isAnon,
   };
 }
 

@@ -36,7 +36,7 @@ type VerifyResult = {
 };
 
 function parseBundle(raw: string):
-  | { ok: true; credential: unknown; signature: string; publicKey: string }
+  | { ok: true; credential: unknown; signature: string }
   | { ok: false; error: string } {
   const trimmed = raw.trim();
   if (!trimmed) return { ok: false, error: "Paste a signed credential JSON first." };
@@ -53,20 +53,17 @@ function parseBundle(raw: string):
   if (
     !record.credential ||
     typeof record.credential !== "object" ||
-    typeof record.signature !== "string" ||
-    typeof record.publicKey !== "string"
+    typeof record.signature !== "string"
   ) {
     return {
       ok: false,
-      error:
-        "Expected { credential, signature, publicKey } from the Signed credential JSON export.",
+      error: "Expected { credential, signature } from the Signed credential JSON export.",
     };
   }
   return {
     ok: true,
     credential: record.credential,
     signature: record.signature,
-    publicKey: record.publicKey,
   };
 }
 
@@ -93,7 +90,6 @@ export default function CredentialVerifier() {
         body: JSON.stringify({
           credential: bundle.credential,
           signature: bundle.signature,
-          publicKey: bundle.publicKey,
         }),
       });
       const payload = (await response.json()) as {
@@ -148,7 +144,8 @@ export default function CredentialVerifier() {
           />
           <p className="mt-1.5 text-[11px] text-muted">
             Paste the entire JSON file downloaded from Profile → Skill graph → Signed
-            credential JSON.
+            credential JSON. The signature is checked against ContestRadar&apos;s published
+            verification key; keys embedded in the file are not trusted.
           </p>
         </div>
 
@@ -247,8 +244,9 @@ export default function CredentialVerifier() {
           )}
           {!result.valid && (
             <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              The credential JSON or signature was changed, or it was signed with a different
-              key.
+              The credential was not signed by ContestRadar&apos;s published verification key,
+              or its contents or signature were changed. Keys embedded in the pasted JSON are
+              not trusted.
             </p>
           )}
         </div>

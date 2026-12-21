@@ -75,105 +75,112 @@ async function handleDigest(request: NextRequest) {
 
   try {
     const pool = getPool();
-    const subscriptions = await pool.query<DigestSubscription>(
-      `SELECT id, destination, platforms, unsubscribe_token, snoozed_until
-       FROM alert_subscriptions
-       WHERE confirmed = TRUE
-         AND channel = 'email'
-         AND digest_enabled = TRUE
-         AND (paused_until IS NULL OR paused_until <= NOW())
-         AND (snoozed_until IS NULL OR snoozed_until <= NOW())
-       ORDER BY id
-       LIMIT $1`,
-      [DIGEST_BATCH_LIMIT]
-    );
-
-    const rows = subscriptions.rows;
-    if (rows.length === 0) {
-      return NextResponse.json({
-        ok: true,
-        weekStart,
-        subscriptions: 0,
-        sent: 0,
-        failed: 0,
-        skipped: 0,
-      });
-    }
-
-    const contests = await getUpcomingContests();
     const base = siteUrl(request.url);
+    let contests: Awaited<ReturnType<typeof getUpcomingContests>> | null = null;
     let sent = 0;
     let failed = 0;
     let skipped = 0;
+    let totalSubscriptions = 0;
+    let cursor = "0";
+    let batches = 0;
+    const startedAt = Date.now();
 
-    for (const subscription of rows) {
-      if (isSnoozed(subscription, now)) {
-        skipped += 1;
-        continue;
-      }
-
-      const digestContests = selectDigestContests(contests, {
-        platforms: subscription.platforms ?? [],
-        now,
-      });
-
-      if (digestContests.length === 0) {
-        skipped += 1;
-        continue;
-      }
-
-      const claim = await pool.query(
-        `INSERT INTO alert_digest_runs (subscription_id, week_start)
-         VALUES ($1, $2::date)
-         ON CONFLICT (subscription_id, week_start) DO NOTHING
-         RETURNING subscription_id`,
-        [subscription.id, weekStart]
+    while (batches < 50 && Date.now() - startedAt < 45_000) {
+      batches += 1;
+      const subscriptions = await pool.query<DigestSubscription>(
+        `SELECT id, destination, platforms, unsubscribe_token, snoozed_until
+         FROM alert_subscriptions
+         WHERE confirmed = TRUE
+           AND channel = 'email'
+           AND digest_enabled = TRUE
+           AND (paused_until IS NULL OR paused_until <= NOW())
+           AND (snoozed_until IS NULL OR snoozed_until <= NOW())
+           AND id > $1::bigint
+         ORDER BY id
+         LIMIT $2`,
+        [cursor, DIGEST_BATCH_LIMIT]
       );
 
-      if (claim.rowCount === 0) {
-        skipped += 1;
-        continue;
+      const rows = subscriptions.rows;
+      if (rows.length === 0) break;
+      totalSubscriptions += rows.length;
+      cursor = String(rows[rows.length - 1]?.id);
+
+      if (!contests) {
+        contests = await getUpcomingContests();
       }
 
-      try {
-        const unsubscribeUrl = `${base}/api/alerts/unsubscribe?token=${encodeURIComponent(
-          subscription.unsubscribe_token
-        )}`;
-        const message = buildWeeklyDigestEmail({
-          contests: digestContests,
-          unsubscribeUrl,
+      for (const subscription of rows) {
+        if (isSnoozed(subscription, now)) {
+          skipped += 1;
+          continue;
+        }
+
+        const digestContests = selectDigestContests(contests, {
+          platforms: subscription.platforms ?? [],
+          now,
         });
-        await sendAlertEmail(
-          subscription.destination,
-          message.subject,
-          message.text
+
+        if (digestContests.length === 0) {
+          skipped += 1;
+          continue;
+        }
+
+        const claim = await pool.query(
+          `INSERT INTO alert_digest_runs (subscription_id, week_start)
+           VALUES ($1, $2::date)
+           ON CONFLICT (subscription_id, week_start) DO NOTHING
+           RETURNING subscription_id`,
+          [subscription.id, weekStart]
         );
-        sent += 1;
-      } catch (error) {
-        failed += 1;
+
+        if (claim.rowCount === 0) {
+          skipped += 1;
+          continue;
+        }
+
         try {
-          await pool.query(
-            `DELETE FROM alert_digest_runs
-             WHERE subscription_id = $1 AND week_start = $2::date`,
-            [subscription.id, weekStart]
+          const unsubscribeUrl = `${base}/api/alerts/unsubscribe?token=${encodeURIComponent(
+            subscription.unsubscribe_token
+          )}`;
+          const message = buildWeeklyDigestEmail({
+            contests: digestContests,
+            unsubscribeUrl,
+          });
+          await sendAlertEmail(
+            subscription.destination,
+            message.subject,
+            message.text
           );
-        } catch (releaseError) {
+          sent += 1;
+        } catch (error) {
+          failed += 1;
+          try {
+            await pool.query(
+              `DELETE FROM alert_digest_runs
+               WHERE subscription_id = $1 AND week_start = $2::date`,
+              [subscription.id, weekStart]
+            );
+          } catch (releaseError) {
+            console.error(
+              "[alerts/digest] claim release failed:",
+              sanitizeDeliveryError(releaseError)
+            );
+          }
           console.error(
-            "[alerts/digest] claim release failed:",
-            sanitizeDeliveryError(releaseError)
+            `[alerts/digest] delivery failed for subscription ${subscription.id}:`,
+            sanitizeDeliveryError(error)
           );
         }
-        console.error(
-          `[alerts/digest] delivery failed for subscription ${subscription.id}:`,
-          sanitizeDeliveryError(error)
-        );
       }
+
+      if (rows.length < DIGEST_BATCH_LIMIT) break;
     }
 
     return NextResponse.json({
       ok: true,
       weekStart,
-      subscriptions: rows.length,
+      subscriptions: totalSubscriptions,
       sent,
       failed,
       skipped,

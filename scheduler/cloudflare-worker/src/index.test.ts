@@ -6,10 +6,11 @@ describe("scheduler dueJobs", () => {
     expect(dueJobs(new Date("2026-12-18T12:05:00.000Z"))).toEqual(["/api/alerts/cron"]);
   });
 
-  it("runs contest refresh every 15 minutes", () => {
+  it("runs contest refresh and calendar sync every 15 minutes", () => {
     expect(dueJobs(new Date("2026-12-18T12:15:00.000Z"))).toEqual([
       "/api/alerts/cron",
       "/api/cron/refresh-contests",
+      "/api/cron/calendar-sync",
     ]);
   });
 
@@ -17,6 +18,7 @@ describe("scheduler dueJobs", () => {
     expect(dueJobs(new Date("2026-12-18T12:00:00.000Z"))).toEqual([
       "/api/alerts/cron",
       "/api/cron/refresh-contests",
+      "/api/cron/calendar-sync",
       "/api/ratings/refresh",
     ]);
   });
@@ -25,6 +27,7 @@ describe("scheduler dueJobs", () => {
     expect(dueJobs(new Date("2026-12-21T04:00:00.000Z"))).toEqual([
       "/api/alerts/cron",
       "/api/cron/refresh-contests",
+      "/api/cron/calendar-sync",
       "/api/alerts/digest",
     ]);
   });

@@ -1,4 +1,6 @@
+import { generateKeyPairSync, sign } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
+import { canonicalJson } from "../lib/signing";
 import {
   authHeaders,
   createTestAccount,
@@ -223,6 +225,86 @@ test.describe("Agent tokens, MCP actions, upsolve, teams, and export", () => {
       true,
     );
     expect(exported.agentTokens).toEqual([]);
+    expect(Array.isArray(exported.pushSubscriptions)).toBe(true);
+    expect(Array.isArray(exported.calendarConnections)).toBe(true);
+    expect(Array.isArray(exported.apiKeys)).toBe(true);
+    expect(Array.isArray(exported.webhooks)).toBe(true);
+    expect(Array.isArray(exported.teamAvailability)).toBe(true);
+    expect(Array.isArray(exported.communitySubmissions)).toBe(true);
+    expect(Array.isArray(exported.deliveryEvents)).toBe(true);
+    expect(Array.isArray(exported.watchRooms)).toBe(true);
+    expect(Array.isArray(exported.agentActions)).toBe(true);
+  });
+
+  test("changing a verified handle clears its verification", async ({
+    request,
+    baseURL,
+  }) => {
+    await account.query(
+      `INSERT INTO user_platform_handles
+         (user_id, platform, handle, normalized_handle, rating, verified_at)
+       VALUES ($1, 'codeforces', 'tourist', 'tourist', 3408, NOW())`,
+      [account.userId],
+    );
+    const before = await request.get("/api/user/skill-graph", {
+      headers: { cookie: account.cookieHeader },
+    });
+    const beforeGraph = await before.json();
+    expect(beforeGraph.graph.platforms[0].verified).toBe(true);
+
+    const changed = await request.post("/api/user/handles", {
+      headers: authHeaders(account, baseURL),
+      data: { platform: "codeforces", handle: "Petr" },
+    });
+    expect(changed.status()).toBe(201);
+
+    const row = await account.query<{ handle: string; verified_at: Date | null }>(
+      "SELECT handle, verified_at FROM user_platform_handles WHERE user_id = $1 AND platform = 'codeforces'",
+      [account.userId],
+    );
+    expect(row.rows[0]?.handle.toLowerCase()).toBe("petr");
+    expect(row.rows[0]?.verified_at).toBeNull();
+
+    const after = await request.get("/api/user/skill-graph", {
+      headers: { cookie: account.cookieHeader },
+    });
+    const afterGraph = await after.json();
+    expect(afterGraph.graph.platforms[0].verified).toBe(false);
+    expect(afterGraph.graph.verifiedCount).toBe(0);
+  });
+
+  test("account deletion removes the user, related rows, and session", async ({
+    request,
+    baseURL,
+  }) => {
+    const added = await request.post("/api/upsolve", {
+      headers: authHeaders(account, baseURL),
+      data: { action: "add", problemName: "Deletion Test Problem", platform: "codeforces" },
+    });
+    expect(added.status()).toBe(201);
+
+    const wrongConfirm = await request.delete("/api/user/account", {
+      headers: authHeaders(account, baseURL),
+      data: { confirm: "yes" },
+    });
+    expect(wrongConfirm.status()).toBe(400);
+
+    const deleted = await request.delete("/api/user/account", {
+      headers: authHeaders(account, baseURL),
+      data: { confirm: "DELETE" },
+    });
+    expect(deleted.status()).toBe(200);
+    expect((await deleted.json()).deleted).toBe(true);
+
+    const me = await request.get("/api/auth/me", {
+      headers: { cookie: account.cookieHeader },
+    });
+    expect((await me.json()).user).toBeNull();
+
+    const remaining = await account.query("SELECT id FROM users WHERE id = $1", [
+      account.userId,
+    ]);
+    expect(remaining.rows).toHaveLength(0);
   });
 
   test("team availability saves dates, computes overlap, and suggests seeded contests", async ({
@@ -414,6 +496,29 @@ test.describe("Open data, AI policies, and signed snapshots", () => {
     });
     expect(tamperedResponse.status()).toBe(200);
     expect((await tamperedResponse.json()).valid).toBe(false);
+
+    const attackerKeys = generateKeyPairSync("ed25519");
+    const attackerPublicKey = Buffer.from(
+      attackerKeys.publicKey.export({ type: "spki", format: "der" }),
+    ).toString("base64");
+    const forgedCredential = { ...snapshot.payload, count: 999 };
+    const forgedSignature = sign(
+      null,
+      Buffer.from(canonicalJson(forgedCredential)),
+      attackerKeys.privateKey,
+    ).toString("base64");
+    const forgedResponse = await request.post("/api/credentials/verify", {
+      data: {
+        credential: forgedCredential,
+        signature: forgedSignature,
+        publicKey: attackerPublicKey,
+      },
+    });
+    expect(forgedResponse.status()).toBe(200);
+    const forgedBody = await forgedResponse.json();
+    expect(forgedBody.valid).toBe(false);
+    expect(forgedBody.keyId).toBe(snapshot.keyId);
+    expect(forgedBody.algorithm).toBe("Ed25519");
 
     await page.goto("/credentials");
     await expect(

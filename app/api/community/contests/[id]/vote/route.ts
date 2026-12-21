@@ -37,6 +37,15 @@ export async function POST(
   if (limited) return limited;
 
   const voter = await resolveRequestVoter(request);
+  if (voter.isAnon) {
+    const anonLimited = await enforceCommunityRateLimit(
+      "community-vote-anon",
+      clientKey(request),
+      10,
+      3600,
+    );
+    if (anonLimited) return anonLimited;
+  }
 
   try {
     const result = await toggleCommunityContestVote(id, voter.voterKey);

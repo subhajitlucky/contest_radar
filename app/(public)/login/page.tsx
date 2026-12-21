@@ -43,7 +43,7 @@ const UNLOCKS = [
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string }>;
 }) {
   const [user, params] = await Promise.all([getSessionUser(), searchParams]);
   if (user) redirect("/dashboard");
@@ -58,9 +58,15 @@ export default async function LoginPage({
             ? "Google did not return a verified email address."
             : params.error === "google_failed"
               ? "Could not complete Google sign-in. Try again."
-              : params.error
-                ? "That sign-in link is invalid."
-                : null;
+              : params.error === "signup_browser"
+                ? "Open the verification link in the same browser you used to sign up, or create the account again."
+                : params.error
+                  ? "That sign-in link is invalid."
+                  : null;
+  const notice =
+    params.reset === "1"
+      ? "Password updated. Sign in with your new password."
+      : null;
   const accountsEnabled = Boolean(process.env.DATABASE_URL);
   const magicLinkEnabled =
     accountsEnabled &&
@@ -106,6 +112,7 @@ export default async function LoginPage({
                 magicLinkEnabled={magicLinkEnabled}
                 googleEnabled={googleEnabled}
                 initialError={error}
+                initialNotice={notice}
               />
             ) : (
               <div className="space-y-5">
@@ -191,7 +198,7 @@ export default async function LoginPage({
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
                 {accountsEnabled
                   ? magicLinkEnabled
-                    ? "Passwords are hashed with scrypt and never stored in plain text. Prefer no password? A magic link expires in 15 minutes and works once."
+                    ? "Passwords are hashed with scrypt and never stored in plain text. New password accounts must verify their email before signing in. Prefer no password? A magic link expires in 15 minutes and works once."
                     : "Passwords are hashed with scrypt and never stored in plain text."
                   : "Sign-in will support email and password plus optional one-time email links."}
               </p>

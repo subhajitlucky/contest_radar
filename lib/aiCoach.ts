@@ -481,7 +481,7 @@ async function readBoundedResponseText(response: Response): Promise<string> {
  * Uses an AbortController timeout (45s default) and sends the API key only in
  * the Authorization header. Errors never include the response body or key.
  */
-export async function generateAiCoach(input: GenerateAiCoachInput): Promise<string> {
+export async function generateAiCoachDirect(input: GenerateAiCoachInput): Promise<string> {
   const validation = validateAiCoachSettings(input.settings);
   if (!validation.ok) {
     const message =
@@ -589,6 +589,149 @@ export async function generateAiCoach(input: GenerateAiCoachInput): Promise<stri
     throw new AiCoachError(
       "network",
       "Network error — could not reach the AI provider. Check your connection, base URL, or whether the provider allows browser (CORS) requests.",
+    );
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+function validationErrorForSettings(validation: {
+  errors: AiCoachSettingsErrors;
+}): AiCoachError {
+  const message =
+    validation.errors.baseUrl ??
+    validation.errors.model ??
+    validation.errors.apiKey ??
+    validation.errors.form ??
+    "Check your AI coach settings.";
+  return new AiCoachError("validation", message);
+}
+
+/**
+ * Browser entry point. Calls the same-origin `/api/ai/coach` proxy so the
+ * production CSP can keep `connect-src 'self'` without blocking user-chosen
+ * providers. Passing `fetchImpl` calls the provider directly (used by tests and
+ * server-side callers).
+ */
+export async function generateAiCoach(input: GenerateAiCoachInput): Promise<string> {
+  if (input.fetchImpl) {
+    return generateAiCoachDirect(input);
+  }
+
+  const validation = validateAiCoachSettings(input.settings);
+  if (!validation.ok) throw validationErrorForSettings(validation);
+  if (
+    !input.prompt ||
+    typeof input.prompt.system !== "string" ||
+    typeof input.prompt.user !== "string"
+  ) {
+    throw new AiCoachError(
+      "validation",
+      "Prompt data is missing. Rebuild the post-mortem and try again.",
+    );
+  }
+
+  const timeoutMs =
+    typeof input.timeoutMs === "number" &&
+    Number.isFinite(input.timeoutMs) &&
+    input.timeoutMs > 0
+      ? input.timeoutMs
+      : AI_COACH_TIMEOUT_MS;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(
+        new AiCoachError(
+          "timeout",
+          `The AI provider did not respond within ${Math.max(
+            1,
+            Math.round(timeoutMs / 1000),
+          )} seconds. Try again.`,
+        ),
+      );
+    }, timeoutMs);
+  });
+
+  const run = async (): Promise<string> => {
+    let response: Response;
+    try {
+      response = await fetch("/api/ai/coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ settings: validation.settings, prompt: input.prompt }),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) throw error;
+      throw new AiCoachError(
+        "network",
+        "Network error — could not reach the coaching service. Check your connection and try again.",
+      );
+    }
+
+    let payload: {
+      ok?: boolean;
+      text?: unknown;
+      code?: unknown;
+      error?: unknown;
+      status?: unknown;
+    };
+    try {
+      payload = (await response.json()) as typeof payload;
+    } catch {
+      throw new AiCoachError(
+        "invalid_response",
+        "The coaching service returned an unreadable response. Try again.",
+      );
+    }
+
+    if (!response.ok || !payload.ok) {
+      const code =
+        typeof payload.code === "string"
+          ? (payload.code as AiCoachErrorCode)
+          : response.status === 429
+            ? "rate_limited"
+            : "server_error";
+      const status =
+        typeof payload.status === "number" ? payload.status : undefined;
+      throw new AiCoachError(
+        code,
+        typeof payload.error === "string" && payload.error
+          ? payload.error
+          : "Could not generate AI coaching right now. Try again.",
+        status,
+      );
+    }
+    const text = extractAiCoachText({
+      choices: [{ message: { content: payload.text } }],
+    });
+    if (!text) {
+      throw new AiCoachError(
+        "invalid_response",
+        "The coaching service returned an empty response. Try again.",
+      );
+    }
+    return text;
+  };
+
+  try {
+    return await Promise.race([run(), timeoutPromise]);
+  } catch (error) {
+    if (error instanceof AiCoachError) throw error;
+    if (controller.signal.aborted) {
+      throw new AiCoachError(
+        "timeout",
+        `The AI provider did not respond within ${Math.max(
+          1,
+          Math.round(timeoutMs / 1000),
+        )} seconds. Try again.`,
+      );
+    }
+    throw new AiCoachError(
+      "network",
+      "Network error — could not reach the coaching service. Check your connection and try again.",
     );
   } finally {
     if (timer !== undefined) clearTimeout(timer);

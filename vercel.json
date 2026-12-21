@@ -11,6 +11,10 @@
       "schedule": "0 2 * * *"
     },
     {
+      "path": "/api/cron/calendar-sync",
+      "schedule": "0 5 * * *"
+    },
+    {
       "path": "/api/ratings/refresh",
       "schedule": "0 3 * * *"
     }

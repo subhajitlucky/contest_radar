@@ -269,13 +269,18 @@ export async function sendAlertEmail(
     throw new Error("RESEND_API_KEY and ALERT_FROM_EMAIL are required");
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
+  const baseUrl = (process.env.RESEND_API_BASE_URL?.trim() || "https://api.resend.com").replace(
+    /\/+$/,
+    ""
+  );
+  const response = await fetch(`${baseUrl}/emails`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ from, to: [to], subject, text }),
+    signal: AbortSignal.timeout(12_000),
   });
 
   if (!response.ok) {

@@ -25,7 +25,7 @@ function buildContentSecurityPolicy(pathname: string, nonce: string): string {
   ].join("; ");
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const contentSecurityPolicy = buildContentSecurityPolicy(
     request.nextUrl.pathname,

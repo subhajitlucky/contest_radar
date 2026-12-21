@@ -6,6 +6,7 @@ import {
   validateAiPolicyUpsert,
 } from "@/lib/aiPolicy";
 import { isDatabaseConfigured } from "@/lib/db";
+import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,9 @@ export async function POST(request: NextRequest) {
   }
   const guard = moderationGuard(request);
   if (guard) return guard;
+
+  const limit = await rateLimit("ai-policies-write", clientKey(request), 60, 60);
+  if (!limit.ok) return rateLimitResponse(limit);
 
   let body: unknown;
   try {

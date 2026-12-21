@@ -208,6 +208,21 @@ export async function saveSyncedUserHandle(
        tag_stats = EXCLUDED.tag_stats,
        last_synced_at = NOW(),
        last_error = NULL,
+       verified_at = CASE
+         WHEN user_platform_handles.normalized_handle = EXCLUDED.normalized_handle
+           THEN user_platform_handles.verified_at
+         ELSE NULL
+       END,
+       verification_code = CASE
+         WHEN user_platform_handles.normalized_handle = EXCLUDED.normalized_handle
+           THEN user_platform_handles.verification_code
+         ELSE NULL
+       END,
+       verification_started_at = CASE
+         WHEN user_platform_handles.normalized_handle = EXCLUDED.normalized_handle
+           THEN user_platform_handles.verification_started_at
+         ELSE NULL
+       END,
        updated_at = NOW()
      RETURNING ${HANDLE_COLUMNS}`,
     [
@@ -280,6 +295,21 @@ export async function saveUnsyncedUserHandle(
        last_synced_at = CASE
          WHEN user_platform_handles.normalized_handle = EXCLUDED.normalized_handle
            THEN user_platform_handles.last_synced_at
+         ELSE NULL
+       END,
+       verified_at = CASE
+         WHEN user_platform_handles.normalized_handle = EXCLUDED.normalized_handle
+           THEN user_platform_handles.verified_at
+         ELSE NULL
+       END,
+       verification_code = CASE
+         WHEN user_platform_handles.normalized_handle = EXCLUDED.normalized_handle
+           THEN user_platform_handles.verification_code
+         ELSE NULL
+       END,
+       verification_started_at = CASE
+         WHEN user_platform_handles.normalized_handle = EXCLUDED.normalized_handle
+           THEN user_platform_handles.verification_started_at
          ELSE NULL
        END,
        updated_at = NOW()

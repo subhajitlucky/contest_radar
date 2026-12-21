@@ -142,6 +142,79 @@ export function clientKey(request: NextRequest): string {
   return "unknown";
 }
 
+function memoryRateLimitStatus(
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowSeconds: number,
+): RateLimitResult {
+  const now = Date.now();
+  const key = `${scope}:${identifier}`;
+
+  pruneMemoryLimits(now);
+  const entry = memoryLimits.get(key);
+  if (!entry || entry.resetAt <= now) {
+    return {
+      ok: true,
+      limit,
+      remaining: limit,
+      resetAt: new Date(now + Math.max(1, Math.floor(windowSeconds * 1000))),
+    };
+  }
+
+  return {
+    ok: entry.count < limit,
+    limit,
+    remaining: Math.max(0, limit - entry.count),
+    resetAt: new Date(entry.resetAt),
+  };
+}
+
+export async function checkRateLimit(
+  scope: string,
+  identifier: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<RateLimitResult> {
+  if (!isDatabaseConfigured()) {
+    return memoryRateLimitStatus(scope, identifier, limit, windowSeconds);
+  }
+
+  const key = `${scope}:${identifier}`;
+  const result = await getPool().query<{ count: number; reset_at: Date }>(
+    "SELECT count, reset_at FROM rate_limits WHERE key = $1",
+    [key],
+  );
+  const row = result.rows[0];
+  const now = Date.now();
+  if (!row || new Date(row.reset_at).getTime() <= now) {
+    return {
+      ok: true,
+      limit,
+      remaining: limit,
+      resetAt: new Date(now + Math.max(1, Math.floor(windowSeconds * 1000))),
+    };
+  }
+
+  const count = Number(row.count) || 0;
+  return {
+    ok: count < limit,
+    limit,
+    remaining: Math.max(0, limit - count),
+    resetAt: new Date(row.reset_at),
+  };
+}
+
+export async function resetRateLimit(
+  scope: string,
+  identifier: string,
+): Promise<void> {
+  const key = `${scope}:${identifier}`;
+  memoryLimits.delete(key);
+  if (!isDatabaseConfigured()) return;
+  await getPool().query("DELETE FROM rate_limits WHERE key = $1", [key]);
+}
+
 export async function rateLimit(
   scope: string,
   identifier: string,

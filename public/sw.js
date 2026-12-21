@@ -37,7 +37,7 @@ self.addEventListener("notificationclick", (event) => {
 // --- PWA offline support ---------------------------------------------------
 // The push and notificationclick handlers above are intentionally unchanged.
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const PRECACHE_CACHE = `contestradar-precache-${CACHE_VERSION}`;
 const PAGES_CACHE = `contestradar-pages-${CACHE_VERSION}`;
 const API_CACHE = `contestradar-api-${CACHE_VERSION}`;
@@ -59,8 +59,14 @@ const CONTESTS_API_PATH = "/api/contests";
 const MAX_PAGE_ENTRIES = 40;
 const SENSITIVE_PATHS = [
   "/login",
+  "/reset-password",
   "/profile",
   "/dashboard",
+  "/teams",
+  "/watch",
+  "/upsolve",
+  "/community/submit",
+  "/community/moderation",
   "/api/auth",
   "/api/user",
   "/api/alerts",
@@ -133,6 +139,12 @@ self.addEventListener("activate", (event) => {
       )
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "CLEAR_PRIVATE_CACHES") {
+    event.waitUntil(caches.delete(PAGES_CACHE));
+  }
 });
 
 async function handleContestsRequest(request) {
@@ -225,11 +237,15 @@ async function handleNavigation(request) {
   try {
     const response = await fetch(request);
     const contentType = response.headers.get("content-type") || "";
+    const cacheControl = (response.headers.get("cache-control") || "").toLowerCase();
+    const privateResponse =
+      cacheControl.includes("no-store") || cacheControl.includes("private");
     if (
       response.status === 200 &&
       response.type === "basic" &&
       !response.redirected &&
       !response.headers.has("set-cookie") &&
+      !privateResponse &&
       contentType.includes("text/html")
     ) {
       try {

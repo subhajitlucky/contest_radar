@@ -178,6 +178,8 @@ function syncErrorReason(reason: string | null): string {
       return "your login session changed; sign in and try again";
     case "token_exchange_failed":
       return "the provider rejected the token exchange";
+    case "limit":
+      return "you already have the maximum of 5 connected calendars";
     case "invalid_provider":
       return "that provider is not supported";
     default:

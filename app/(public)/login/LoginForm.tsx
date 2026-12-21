@@ -32,10 +32,12 @@ export default function LoginForm({
   magicLinkEnabled,
   googleEnabled,
   initialError,
+  initialNotice,
 }: {
   magicLinkEnabled: boolean;
   googleEnabled: boolean;
   initialError?: string | null;
+  initialNotice?: string | null;
 }) {
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
@@ -43,9 +45,10 @@ export default function LoginForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [magicSubmitting, setMagicSubmitting] = useState(false);
-  const [message, setMessage] = useState(initialError ?? "");
+  const [forgotSubmitting, setForgotSubmitting] = useState(false);
+  const [message, setMessage] = useState(initialError || initialNotice || "");
   const [tone, setTone] = useState<"error" | "success" | "idle">(
-    initialError ? "error" : "idle",
+    initialError ? "error" : initialNotice ? "success" : "idle",
   );
 
   const switchMode = (next: Mode) => {
@@ -100,6 +103,7 @@ export default function LoginForm({
         ok?: boolean;
         error?: string;
         message?: string;
+        verificationRequired?: boolean;
       };
       if (!response.ok || !payload.ok) {
         showError(
@@ -110,6 +114,15 @@ export default function LoginForm({
         );
         return;
       }
+      if (payload.verificationRequired) {
+        showSuccess(
+          payload.message ||
+            "Check your inbox to verify your email address, then sign in.",
+        );
+        setPassword("");
+        setConfirmPassword("");
+        return;
+      }
       setSubmitting(false);
       window.location.assign("/dashboard");
       return;
@@ -117,6 +130,39 @@ export default function LoginForm({
       showError("Network error. Try again.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const sendPasswordReset = async () => {
+    setMessage("");
+    setTone("idle");
+    if (!email.trim()) {
+      showError("Enter your email address first, then request a password reset.");
+      return;
+    }
+    setForgotSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/password/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok || !payload.ok) {
+        showError(payload.error || "Could not start a password reset.");
+        return;
+      }
+      showSuccess(
+        payload.message || "Check your inbox for a password reset link.",
+      );
+    } catch {
+      showError("Network error. Try again.");
+    } finally {
+      setForgotSubmitting(false);
     }
   };
 
@@ -155,7 +201,7 @@ export default function LoginForm({
     }
   };
 
-  const busy = submitting || magicSubmitting;
+  const busy = submitting || magicSubmitting || forgotSubmitting;
   const hasMessage = Boolean(message);
   const messageId = "login-form-message";
   const activeTabId = mode === "signin" ? "auth-tab-signin" : "auth-tab-signup";
@@ -273,34 +319,52 @@ export default function LoginForm({
           </div>
 
           {mode === "signup" && (
-            <div>
-              <label htmlFor="login-confirm-password" className="eyebrow">
-                Confirm password
-              </label>
-              <input
-                id="login-confirm-password"
-                type="password"
-                required
-                minLength={8}
-                maxLength={200}
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                placeholder="Repeat your password"
-                className="field mt-2"
-                autoComplete="new-password"
-              />
-            </div>
+            <>
+              <div>
+                <label htmlFor="login-confirm-password" className="eyebrow">
+                  Confirm password
+                </label>
+                <input
+                  id="login-confirm-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  maxLength={200}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Repeat your password"
+                  className="field mt-2"
+                  autoComplete="new-password"
+                />
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted">
+                {magicLinkEnabled
+                  ? "We will email you a verification link. Your account is created and your password starts working only after you open that link."
+                  : "Account creation by password needs email verification, which is not configured on this deployment yet."}
+              </p>
+            </>
           )}
 
           <button type="submit" disabled={busy} className="btn btn-signal w-full">
             {submitting
               ? mode === "signup"
-                ? "Creating account…"
+                ? "Sending verification…"
                 : "Signing in…"
               : mode === "signup"
                 ? "Create account"
                 : "Sign in"}
           </button>
+
+          {mode === "signin" && magicLinkEnabled && (
+            <button
+              type="button"
+              onClick={() => void sendPasswordReset()}
+              disabled={busy}
+              className="btn btn-ghost w-full"
+            >
+              {forgotSubmitting ? "Sending reset link…" : "Forgot password?"}
+            </button>
+          )}
 
           {hasMessage && (
             <p
@@ -341,7 +405,7 @@ export default function LoginForm({
 
         <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-muted">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal" aria-hidden="true" />
-          Passwords are hashed with scrypt and never stored in plain text.
+          Passwords are hashed with scrypt and never stored in plain text. New password accounts must verify their email before signing in.
         </p>
       </div>
     </div>

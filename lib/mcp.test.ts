@@ -63,6 +63,20 @@ function handler() {
 }
 
 describe("MCP endpoint handler", () => {
+  it("rejects oversized JSON-RPC batches", async () => {
+    const handle = handler();
+    const batch = Array.from({ length: 21 }, (_, index) => ({
+      jsonrpc: "2.0",
+      id: index + 1,
+      method: "ping",
+    }));
+    const response = await handle(batch);
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: { code: -32600, message: expect.stringContaining("Batch too large") },
+    });
+  });
+
   it("handles initialize, ping, and notifications", async () => {
     const handle = handler();
     const init = await handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });

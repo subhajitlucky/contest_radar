@@ -13,7 +13,6 @@ import {
 
 export const CHANGE_ALERT_CURSOR_KEY = "contest-change-alerts";
 export const CHANGE_ALERT_MAX_SNAPSHOTS = 50;
-const CHANGE_ALERT_SUBSCRIBER_LIMIT = 300;
 
 export type ContestChangeKind = "moved" | "cancelled" | "updated";
 
@@ -379,9 +378,8 @@ export async function dispatchContestChangeNotifications(
           AND (platforms = '{}' OR $1 = ANY(platforms))
           AND (paused_until IS NULL OR paused_until <= NOW())
           AND (snoozed_until IS NULL OR snoozed_until <= NOW())
-        ORDER BY id
-        LIMIT $2`,
-      [change.platform, CHANGE_ALERT_SUBSCRIBER_LIMIT]
+        ORDER BY id`,
+      [change.platform]
     );
 
     for (const subscriber of subscribers.rows) {
@@ -442,9 +440,8 @@ export async function dispatchContestChangeNotifications(
           WHERE (platforms = '{}' OR $1 = ANY(platforms))
             AND (paused_until IS NULL OR paused_until <= NOW())
             AND (snoozed_until IS NULL OR snoozed_until <= NOW())
-          ORDER BY id
-          LIMIT $2`,
-        [change.platform, CHANGE_ALERT_SUBSCRIBER_LIMIT]
+          ORDER BY id`,
+        [change.platform]
       );
 
       for (const subscription of pushSubscriptions.rows) {

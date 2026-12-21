@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { MCP_PROTOCOL_VERSION, MCP_SERVER_INFO, MCP_TOOLS, handleMcpPayload } from "@/lib/mcp";
+import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +17,17 @@ export async function GET() {
   });
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const limit = await rateLimit("mcp", clientKey(request), 120, 60);
+  if (!limit.ok) return rateLimitResponse(limit);
+
   let payload: unknown;
   try {
     payload = await request.json();
   } catch {
     return NextResponse.json(
       { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } },
-      { status: 400 }
+      { status: 400, headers: { "Cache-Control": "no-store" } }
     );
   }
 
@@ -33,5 +37,8 @@ export async function POST(request: Request) {
   if (result.body === null) {
     return new Response(null, { status: result.status });
   }
-  return NextResponse.json(result.body, { status: result.status });
+  return NextResponse.json(result.body, {
+    status: result.status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }

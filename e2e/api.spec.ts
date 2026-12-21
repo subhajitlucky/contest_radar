@@ -43,14 +43,14 @@ test.describe("API and auth gates", () => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const response = await request.post("/api/auth/request", {
         headers,
-        data: { email: "e2e@example.com" },
+        data: { email: `e2e-rate-${attempt}-${Date.now()}@example.com` },
       });
-      expect(response.status()).toBe(503);
+      expect([200, 503]).toContain(response.status());
     }
 
     const limited = await request.post("/api/auth/request", {
       headers,
-      data: { email: "e2e@example.com" },
+      data: { email: `e2e-rate-limited-${Date.now()}@example.com` },
     });
 
     expect(limited.status()).toBe(429);

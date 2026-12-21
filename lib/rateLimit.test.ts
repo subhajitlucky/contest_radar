@@ -1,6 +1,12 @@
 import type { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanupRateLimits, clientKey, rateLimit } from "./rateLimit";
+import {
+  checkRateLimit,
+  cleanupRateLimits,
+  clientKey,
+  rateLimit,
+  resetRateLimit,
+} from "./rateLimit";
 
 function request(headers: Record<string, string>): NextRequest {
   return { headers: new Headers(headers) } as NextRequest;
@@ -140,6 +146,21 @@ describe("rateLimit in-memory fallback", () => {
     expect(afterReset.ok).toBe(true);
     expect(afterReset.remaining).toBe(1);
     expect(afterReset.resetAt.getTime()).toBe(Date.parse("2026-01-01T00:02:00.000Z"));
+  });
+
+  it("checks and resets failed-attempt counters without incrementing", async () => {
+    const scope = uniqueKey("memory-check");
+    const identifier = "192.0.2.40";
+    expect((await checkRateLimit(scope, identifier, 2, 60)).ok).toBe(true);
+    expect((await rateLimit(scope, identifier, 2, 60)).ok).toBe(true);
+    expect((await rateLimit(scope, identifier, 2, 60)).ok).toBe(true);
+    const blocked = await checkRateLimit(scope, identifier, 2, 60);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.remaining).toBe(0);
+    await resetRateLimit(scope, identifier);
+    const afterReset = await checkRateLimit(scope, identifier, 2, 60);
+    expect(afterReset.ok).toBe(true);
+    expect(afterReset.remaining).toBe(2);
   });
 
   it("treats cleanup as a no-op without a database", async () => {

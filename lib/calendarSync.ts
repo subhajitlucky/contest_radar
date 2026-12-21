@@ -21,6 +21,7 @@ import {
   isSafePushEndpointAsync,
   type DnsLookupAll,
 } from "./pushEndpoint";
+import { safeHttpsFetch } from "./safeOutboundFetch";
 
 export type CalendarEnv = Record<string, string | undefined>;
 
@@ -473,7 +474,7 @@ function getOAuthClientCredentials(
 }
 
 export function resolveCalendarBaseUrl(
-  requestUrl?: string | URL | null,
+  _requestUrl?: string | URL | null,
   env: CalendarEnv = process.env,
 ): string {
   const configured = env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -484,21 +485,12 @@ export function resolveCalendarBaseUrl(
         return configured.replace(/\/+$/, "");
       }
     } catch {
-      // Fall through to the request origin.
+      // Fall through to the canonical origin below.
     }
   }
 
-  if (requestUrl) {
-    try {
-      return new URL(requestUrl.toString()).origin;
-    } catch {
-      // Fall through to the config error below.
-    }
-  }
-
-  throw new CalendarConfigError(
-    "Calendar sync cannot determine the site URL. Set NEXT_PUBLIC_SITE_URL or provide a request URL.",
-  );
+  // Never derive OAuth redirect URIs from an untrusted request Host header.
+  return "https://contestradar.vercel.app";
 }
 
 export function buildCalendarRedirectUri(
@@ -553,7 +545,7 @@ export type FetchLike = (
 ) => Promise<Response>;
 
 function defaultFetch(input: string | URL | Request, init?: RequestInit) {
-  return fetch(input, init);
+  return safeHttpsFetch(input, init);
 }
 
 function maybeFetch(fetchImpl?: FetchLike): FetchLike {

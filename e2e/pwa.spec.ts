@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import {
+  createTestAccount,
+  signInContext,
+} from "./helpers";
 
 test.describe("PWA", () => {
   test("serves an installable manifest and valid icons", async ({ request }) => {
@@ -49,6 +53,38 @@ test.describe("PWA", () => {
     expect(body).toContain("/offline");
     expect(body).toContain("X-ContestRadar-Offline");
     expect(body).toContain("X-Cached-At");
+  });
+
+  test("does not cache signed-in HTML pages in the pages cache", async ({
+    context,
+    page,
+    baseURL,
+  }) => {
+    const account = await createTestAccount("swcache");
+    try {
+      await signInContext(context, account, baseURL);
+      await page.goto("/teams", { waitUntil: "networkidle" });
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+      });
+      await page.reload({ waitUntil: "networkidle" });
+      await page.waitForTimeout(500);
+      const cachedPaths = await page.evaluate(async () => {
+        const names = await caches.keys();
+        const paths: string[] = [];
+        for (const name of names) {
+          if (!name.startsWith("contestradar-pages-")) continue;
+          const cache = await caches.open(name);
+          for (const request of await cache.keys()) {
+            paths.push(new URL(request.url).pathname);
+          }
+        }
+        return paths;
+      });
+      expect(cachedPaths).not.toContain("/teams");
+    } finally {
+      await account.cleanup();
+    }
   });
 
   test("renders a noindex offline fallback page", async ({ page }) => {

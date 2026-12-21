@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { getWeekStreaks } from "@/lib/streak";
 import AgentTokens from "./AgentTokens";
+import DeleteAccount from "./DeleteAccount";
 import LinkCodeforces from "./LinkCodeforces";
 import LeaderboardOptIn from "./LeaderboardOptIn";
 import ManageAlerts from "./ManageAlerts";
@@ -353,6 +354,12 @@ export default async function ProfilePage() {
               </div>
             )}
           </div>
+        </section>
+      )}
+
+      {user && (
+        <section className="px-4 pb-4 sm:px-6 lg:px-8">
+          <DeleteAccount email={user.email} />
         </section>
       )}
 

@@ -1,0 +1,20 @@
+name: ContestRadar calendar sync
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger calendar sync
+        run: |
+          curl -fsS \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://contestradar.vercel.app/api/cron/calendar-sync"

@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { appUrl } from "@/lib/alerts";
 import { getSessionUser } from "@/lib/auth";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import {
+  CALENDAR_SYNC_MAX_CONNECTIONS_PER_USER,
   buildCalendarRedirectUri,
   encryptCalendarCredentials,
   exchangeCalendarOAuthCode,
@@ -34,10 +36,9 @@ function calendarRedirect(
   params: Record<string, string>,
   clearCookie = true,
 ) {
-  const url = new URL("/calendar", request.url);
-  for (const [key, value] of Object.entries(params)) {
-    url.searchParams.set(key, value);
-  }
+  void request;
+  const query = new URLSearchParams(params).toString();
+  const url = new URL(appUrl(query ? `/calendar?${query}` : "/calendar"));
   const response = NextResponse.redirect(url);
   response.headers.set("Cache-Control", "no-store");
   if (clearCookie) clearStateCookie(response);
@@ -141,7 +142,7 @@ export async function GET(
   }
 
   try {
-    const redirectUri = buildCalendarRedirectUri(provider, request.url);
+    const redirectUri = buildCalendarRedirectUri(provider);
     const tokens = await exchangeCalendarOAuthCode(provider, {
       code,
       redirectUri,
@@ -161,21 +162,55 @@ export async function GET(
     const id = randomUUID();
     const label =
       provider === "google" ? "Google Calendar" : "Microsoft Outlook";
-    await getPool().query(
-      `INSERT INTO calendar_connections
-         (id, user_id, provider, label, account_email, encrypted_credentials,
-          calendar_id, sync_platforms, sync_days, active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, '{}'::TEXT[], 30, TRUE)`,
-      [
-        id,
-        user.id,
-        provider,
-        label,
-        profile.accountEmail,
-        encryptedCredentials,
-        profile.calendarId || "primary",
-      ],
-    );
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      const userLock = await client.query<{ id: string }>(
+        "SELECT id FROM users WHERE id = $1 FOR UPDATE",
+        [user.id],
+      );
+      if ((userLock.rowCount ?? 0) === 0) {
+        await client.query("ROLLBACK");
+        return calendarRedirect(request, {
+          sync: "error",
+          provider,
+          reason: "session_mismatch",
+        });
+      }
+      const countResult = await client.query<{ count: number }>(
+        "SELECT COUNT(*)::int AS count FROM calendar_connections WHERE user_id = $1",
+        [user.id],
+      );
+      if ((countResult.rows[0]?.count ?? 0) >= CALENDAR_SYNC_MAX_CONNECTIONS_PER_USER) {
+        await client.query("ROLLBACK");
+        return calendarRedirect(request, {
+          sync: "error",
+          provider,
+          reason: "limit",
+        });
+      }
+      await client.query(
+        `INSERT INTO calendar_connections
+           (id, user_id, provider, label, account_email, encrypted_credentials,
+            calendar_id, sync_platforms, sync_days, active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, '{}'::TEXT[], 30, TRUE)`,
+        [
+          id,
+          user.id,
+          provider,
+          label,
+          profile.accountEmail,
+          encryptedCredentials,
+          profile.calendarId || "primary",
+        ],
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
     return calendarRedirect(request, {
       sync: "connected",
       provider,

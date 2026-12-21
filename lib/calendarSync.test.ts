@@ -400,7 +400,7 @@ describe("calendar provider config and OAuth URLs", () => {
     ).toEqual({ google: false, microsoft: false, caldav: true });
   });
 
-  it("prefers NEXT_PUBLIC_SITE_URL for redirect URIs and falls back to request origin", () => {
+  it("prefers NEXT_PUBLIC_SITE_URL for redirect URIs and falls back to the canonical origin", () => {
     expect(
       buildCalendarRedirectUri("google", "http://localhost:3000/x", ENV),
     ).toBe(
@@ -413,12 +413,12 @@ describe("calendar provider config and OAuth URLs", () => {
         {},
       ),
     ).toBe(
-      "http://localhost:3000/api/calendar/oauth/microsoft/callback",
+      "https://contestradar.vercel.app/api/calendar/oauth/microsoft/callback",
     );
     expect(resolveCalendarBaseUrl("https://proxy.example/app", {})).toBe(
-      "https://proxy.example",
+      "https://contestradar.vercel.app",
     );
-    expect(() => resolveCalendarBaseUrl(null, {})).toThrow(CalendarConfigError);
+    expect(() => resolveCalendarBaseUrl(null, {})).not.toThrow();
   });
 
   it("builds the Google authorization URL with offline access and consent", () => {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { appUrl } from "@/lib/alerts";
 import { getSessionUser } from "@/lib/auth";
 import {
   buildCalendarAuthorizationUrl,
@@ -32,19 +33,19 @@ export async function GET(
 
   const user = await getSessionUser();
   if (!user) {
-    return redirectNoStore(new URL("/login", request.url));
+    return redirectNoStore(new URL(appUrl("/login")));
   }
 
   const configured = getCalendarProviderConfig();
   if (!configured[provider]) {
     return redirectNoStore(
-      new URL(`/calendar?sync=unconfigured&provider=${provider}`, request.url),
+      new URL(appUrl(`/calendar?sync=unconfigured&provider=${provider}`)),
     );
   }
 
   try {
     const state = createOAuthStateToken({ userId: user.id, provider });
-    const redirectUri = buildCalendarRedirectUri(provider, request.url);
+    const redirectUri = buildCalendarRedirectUri(provider);
     const authorizationUrl = buildCalendarAuthorizationUrl(provider, {
       state,
       redirectUri,
@@ -67,8 +68,7 @@ export async function GET(
     );
     return redirectNoStore(
       new URL(
-        `/calendar?sync=error&provider=${provider}&reason=config`,
-        request.url,
+        appUrl(`/calendar?sync=error&provider=${provider}&reason=config`),
       ),
     );
   }

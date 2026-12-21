@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { appUrl } from "@/lib/alerts";
 import { createSession } from "@/lib/auth";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import {
@@ -11,7 +12,6 @@ import {
   parseGoogleUserInfo,
   statesMatch,
 } from "@/lib/googleAuth";
-import { requestOrigin } from "@/lib/requestOrigin";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +22,9 @@ function clearOAuthCookie(response: NextResponse): void {
   });
 }
 
-function loginError(request: NextRequest, code: string): NextResponse {
+function loginError(code: string): NextResponse {
   const response = NextResponse.redirect(
-    new URL(`/login?error=${encodeURIComponent(code)}`, requestOrigin(request)),
+    appUrl(`/login?error=${encodeURIComponent(code)}`),
     302,
   );
   clearOAuthCookie(response);
@@ -46,9 +46,10 @@ async function findOrCreateGoogleUser(
     [sub],
   );
   if (existingBySub.rows[0]) {
-    await pool.query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [
-      existingBySub.rows[0].id,
-    ]);
+    await pool.query(
+      "UPDATE users SET last_login_at = NOW(), email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = $1",
+      [existingBySub.rows[0].id],
+    );
     return existingBySub.rows[0];
   }
 
@@ -59,62 +60,79 @@ async function findOrCreateGoogleUser(
   }>("SELECT id, email, google_sub FROM users WHERE email = $1", [email]);
   if (existingByEmail.rows[0]) {
     const user = existingByEmail.rows[0];
-    if (!user.google_sub) {
-      await pool.query(
-        "UPDATE users SET google_sub = $2, last_login_at = NOW() WHERE id = $1",
-        [user.id, sub],
-      );
-    } else {
-      await pool.query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [user.id]);
+    if (user.google_sub && user.google_sub !== sub) {
+      // A different Google identity already owns this email. Never merge
+      // accounts across conflicting subjects.
+      console.error("[auth/google] existing account has a different Google subject");
+      return null;
     }
+    await pool.query(
+      `UPDATE users
+          SET google_sub = COALESCE(google_sub, $2),
+              last_login_at = NOW(),
+              email_verified_at = COALESCE(email_verified_at, NOW())
+        WHERE id = $1`,
+      [user.id, sub],
+    );
     return { id: user.id, email: user.email };
   }
 
   try {
     const inserted = await pool.query<{ id: string; email: string }>(
-      `INSERT INTO users (email, google_sub, last_login_at)
-       VALUES ($1, $2, NOW())
+      `INSERT INTO users (email, google_sub, last_login_at, email_verified_at)
+       VALUES ($1, $2, NOW(), NOW())
        RETURNING id, email`,
       [email, sub],
     );
     return inserted.rows[0];
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const retry = await pool.query<{ id: string; email: string }>(
-      `SELECT id, email FROM users
+    const retry = await pool.query<{
+      id: string;
+      email: string;
+      google_sub: string | null;
+    }>(
+      `SELECT id, email, google_sub FROM users
         WHERE google_sub = $1 OR email = $2
         ORDER BY (google_sub = $1) DESC
         LIMIT 1`,
       [sub, email],
     );
-    if (!retry.rows[0]) return null;
+    const user = retry.rows[0];
+    if (!user) return null;
+    if (user.google_sub && user.google_sub !== sub) {
+      console.error("[auth/google] retry found a conflicting Google subject");
+      return null;
+    }
     await pool.query(
       `UPDATE users
-          SET google_sub = COALESCE(google_sub, $2), last_login_at = NOW()
+          SET google_sub = COALESCE(google_sub, $2),
+              last_login_at = NOW(),
+              email_verified_at = COALESCE(email_verified_at, NOW())
         WHERE id = $1`,
-      [retry.rows[0].id, sub],
+      [user.id, sub],
     );
-    return retry.rows[0];
+    return { id: user.id, email: user.email };
   }
 }
 
 export async function GET(request: NextRequest) {
-  if (!googleAuthConfigured()) return loginError(request, "google_unavailable");
-  if (!isDatabaseConfigured()) return loginError(request, "google_failed");
+  if (!googleAuthConfigured()) return loginError("google_unavailable");
+  if (!isDatabaseConfigured()) return loginError("google_failed");
 
   const params = request.nextUrl.searchParams;
-  if (params.get("error")) return loginError(request, "google_cancelled");
+  if (params.get("error")) return loginError("google_cancelled");
 
   const code = params.get("code")?.trim() ?? "";
   const state = params.get("state");
   const context = decodeOAuthCookie(request.cookies.get(GOOGLE_OAUTH_COOKIE)?.value);
   if (!code || !context || !statesMatch(context.state, state)) {
-    return loginError(request, "google_failed");
+    return loginError("google_failed");
   }
 
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  if (!clientId || !clientSecret) return loginError(request, "google_unavailable");
+  if (!clientId || !clientSecret) return loginError("google_unavailable");
 
   let info: { sub: string; email: string };
   try {
@@ -136,11 +154,11 @@ export async function GET(request: NextRequest) {
     });
     if (!tokenResponse.ok) {
       console.error(`[auth/google] token exchange failed with HTTP ${tokenResponse.status}`);
-      return loginError(request, "google_failed");
+      return loginError("google_failed");
     }
     const tokenPayload = (await tokenResponse.json()) as { access_token?: unknown };
     if (typeof tokenPayload.access_token !== "string" || !tokenPayload.access_token) {
-      return loginError(request, "google_failed");
+      return loginError("google_failed");
     }
 
     const userInfoResponse = await fetch(GOOGLE_USERINFO_ENDPOINT, {
@@ -152,12 +170,11 @@ export async function GET(request: NextRequest) {
     });
     if (!userInfoResponse.ok) {
       console.error(`[auth/google] userinfo failed with HTTP ${userInfoResponse.status}`);
-      return loginError(request, "google_failed");
+      return loginError("google_failed");
     }
     const parsed = parseGoogleUserInfo(await userInfoResponse.json());
     if (!parsed.ok) {
       return loginError(
-        request,
         parsed.reason === "unverified" ? "google_email_unverified" : "google_failed",
       );
     }
@@ -167,18 +184,15 @@ export async function GET(request: NextRequest) {
       "[auth/google] exchange failed:",
       error instanceof Error ? error.message : error,
     );
-    return loginError(request, "google_failed");
+    return loginError("google_failed");
   }
 
   try {
     const user = await findOrCreateGoogleUser(info.sub, info.email);
-    if (!user) return loginError(request, "google_failed");
+    if (!user) return loginError("google_failed");
     await createSession(String(user.id));
 
-    const response = NextResponse.redirect(
-      new URL("/dashboard?login=google", requestOrigin(request)),
-      302,
-    );
+    const response = NextResponse.redirect(appUrl("/dashboard?login=google"), 302);
     clearOAuthCookie(response);
     return response;
   } catch (error) {
@@ -186,6 +200,6 @@ export async function GET(request: NextRequest) {
       "[auth/google] account link failed:",
       error instanceof Error ? error.message : error,
     );
-    return loginError(request, "google_failed");
+    return loginError("google_failed");
   }
 }

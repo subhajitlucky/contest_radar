@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { appUrl, siteUrl } from "@/lib/alerts";
 import {
   GOOGLE_OAUTH_COOKIE,
   GOOGLE_OAUTH_COOKIE_MAX_AGE_SECONDS,
@@ -10,18 +11,16 @@ import {
   googleAuthConfigured,
   resolveGoogleRedirectUri,
 } from "@/lib/googleAuth";
-import { requestOrigin } from "@/lib/requestOrigin";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
-  const origin = requestOrigin(request);
+export async function GET() {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   if (!googleAuthConfigured() || !clientId) {
-    return NextResponse.redirect(new URL("/login?error=google_unavailable", origin), 302);
+    return NextResponse.redirect(appUrl("/login?error=google_unavailable"), 302);
   }
 
-  const redirectUri = resolveGoogleRedirectUri(origin);
+  const redirectUri = resolveGoogleRedirectUri(siteUrl());
   const state = createOAuthState();
   const { verifier, challenge } = createPkcePair();
 

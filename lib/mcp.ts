@@ -22,6 +22,7 @@ export const MCP_SERVER_INFO = {
   name: "contestradar",
   version: "1.0.0",
 } as const;
+export const MCP_MAX_BATCH_SIZE = 20;
 
 const PLATFORM_KEYS = Object.keys(PLATFORM_META) as PlatformKey[];
 const DEFAULT_DAYS = 7;
@@ -696,6 +697,16 @@ export function createMcpHandler(dependencies: McpDependencies = {}) {
         return {
           status: 400,
           body: errorResponse(null, -32600, "Invalid Request"),
+        };
+      }
+      if (payload.length > MCP_MAX_BATCH_SIZE) {
+        return {
+          status: 400,
+          body: errorResponse(
+            null,
+            -32600,
+            `Batch too large: at most ${MCP_MAX_BATCH_SIZE} requests per call`
+          ),
         };
       }
       const responses: JsonRpcResponse[] = [];

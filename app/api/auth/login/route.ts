@@ -7,7 +7,13 @@ import {
   normalizeAuthEmail,
   verifyPassword,
 } from "@/lib/passwordAuth";
-import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import {
+  checkRateLimit,
+  clientKey,
+  rateLimit,
+  rateLimitResponse,
+  resetRateLimit,
+} from "@/lib/rateLimit";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +34,8 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: "Accounts are not configured yet." }, 503);
   }
 
-  const ipLimit = await rateLimit("auth-login-ip", clientKey(request), 30, 600);
+  const ip = clientKey(request);
+  const ipLimit = await rateLimit("auth-login-ip", ip, 30, 600);
   if (!ipLimit.ok) return rateLimitResponse(ipLimit);
 
   let body: unknown;
@@ -51,8 +58,20 @@ export async function POST(request: NextRequest) {
 
   const email = emailResult.value;
   const emailKey = createHash("sha256").update(email).digest("hex");
-  const accountLimit = await rateLimit("auth-login-account", emailKey, 10, 600);
-  if (!accountLimit.ok) return rateLimitResponse(accountLimit);
+  const ipFailureKey = `${emailKey}:${ip}`;
+  const [ipFailure, emailFailure] = await Promise.all([
+    checkRateLimit("auth-login-failed", ipFailureKey, 10, 600),
+    checkRateLimit("auth-login-failed-email", emailKey, 30, 900),
+  ]);
+  if (!ipFailure.ok) return rateLimitResponse(ipFailure);
+  if (!emailFailure.ok) return rateLimitResponse(emailFailure);
+
+  const recordFailure = async (): Promise<void> => {
+    await Promise.all([
+      rateLimit("auth-login-failed", ipFailureKey, 10, 600),
+      rateLimit("auth-login-failed-email", emailKey, 30, 900),
+    ]);
+  };
 
   try {
     const pool = getPool();
@@ -60,21 +79,31 @@ export async function POST(request: NextRequest) {
       id: string;
       email: string;
       password_hash: string | null;
-    }>("SELECT id, email, password_hash FROM users WHERE email = $1", [email]);
+      email_verified_at: Date | string | null;
+    }>(
+      "SELECT id, email, password_hash, email_verified_at FROM users WHERE email = $1",
+      [email]
+    );
     const user = result.rows[0];
 
-    if (!user?.password_hash) {
-      // Spend comparable time on unknown accounts to reduce timing signals.
+    if (!user?.password_hash || !user.email_verified_at) {
+      // Spend comparable time on unknown/unverified accounts to reduce timing signals.
       await hashPassword(password).catch(() => {});
+      await recordFailure();
       return json({ ok: false, error: INVALID_CREDENTIALS }, 401);
     }
 
     const valid = await verifyPassword(password, user.password_hash);
     if (!valid) {
+      await recordFailure();
       return json({ ok: false, error: INVALID_CREDENTIALS }, 401);
     }
 
     await pool.query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [user.id]);
+    await Promise.all([
+      resetRateLimit("auth-login-failed", ipFailureKey),
+      resetRateLimit("auth-login-failed-email", emailKey),
+    ]);
     await createSession(String(user.id));
 
     return json({

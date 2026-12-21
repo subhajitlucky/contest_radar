@@ -19,7 +19,10 @@ export function dueJobs(date: Date): string[] {
   const hour = date.getUTCHours();
   const day = date.getUTCDay();
 
-  if (minute % 15 === 0) jobs.push("/api/cron/refresh-contests");
+  if (minute % 15 === 0) {
+    jobs.push("/api/cron/refresh-contests");
+    jobs.push("/api/cron/calendar-sync");
+  }
   if (minute === 0 && hour % 6 === 0) jobs.push("/api/ratings/refresh");
   if (minute === 0 && hour === 4 && day === 1) jobs.push("/api/alerts/digest");
 

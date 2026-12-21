@@ -7,6 +7,7 @@ import { cleanupRateLimits } from "@/lib/rateLimit";
 import { hasValidBearerToken } from "@/lib/secureCompare";
 import {
   dispatchContestWebhooks,
+  ensureWebhookDispatchCursor,
   getLatestContestSnapshotId,
 } from "@/lib/webhookDispatch";
 
@@ -33,19 +34,20 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  let lastSnapshotId: string | null | undefined;
+  let cursorReady = true;
   try {
-    lastSnapshotId = await getLatestContestSnapshotId();
+    const preRefreshSnapshotId = await getLatestContestSnapshotId();
+    await ensureWebhookDispatchCursor(preRefreshSnapshotId);
   } catch (error) {
-    console.error("[cron/refresh-contests] could not read latest snapshot id:", error);
-    lastSnapshotId = undefined;
+    console.error("[cron/refresh-contests] could not prepare webhook cursor:", error);
+    cursorReady = false;
   }
 
   const results = await refreshContests();
 
-  if (lastSnapshotId !== undefined) {
+  if (cursorReady) {
     try {
-      await dispatchContestWebhooks(lastSnapshotId);
+      await dispatchContestWebhooks();
     } catch (error) {
       console.error("[cron/refresh-contests] webhook dispatch failed:", error);
     }

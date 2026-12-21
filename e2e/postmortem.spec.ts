@@ -487,6 +487,26 @@ test.describe("AI post-mortem & upsolve coach", () => {
     expect(apiCalls).toHaveLength(1);
   });
 
+  test("generates AI coaching through the same-origin proxy under the production CSP", async ({
+    page,
+  }) => {
+    const mockBase = process.env.RESEND_API_BASE_URL?.trim().replace(/\/+$/, "");
+    test.skip(!mockBase, "mock provider is not configured");
+    const { externalCalls } = await installMocks(page);
+    await loadMockReport(page);
+    await expect(page.getByRole("heading", { name: "AI Coach" })).toBeVisible();
+
+    await page.getByLabel("Base URL").fill(`${mockBase}/v1`);
+    await page.getByLabel("API key").fill("sk-e2e-test-key");
+    await page.getByRole("button", { name: "Save for this browser session" }).click();
+    await expect(page.getByText("Key saved for this session")).toBeVisible();
+    await page.getByRole("button", { name: "Generate AI coaching" }).click();
+    await expect(
+      page.getByText("Mock AI coach response from the local test provider."),
+    ).toBeVisible();
+    expect(externalCalls).toHaveLength(0);
+  });
+
   test("fits a 390px viewport without horizontal overflow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { apiCalls } = await installMocks(page);

@@ -37,7 +37,7 @@ export async function createTestAccount(prefix = "e2e"): Promise<TestAccount> {
     const sessionToken = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(sessionToken).digest("hex");
     const inserted = await client.query<{ id: string }>(
-      "INSERT INTO users (email) VALUES ($1) RETURNING id",
+      "INSERT INTO users (email, email_verified_at) VALUES ($1, NOW()) RETURNING id",
       [email],
     );
     const userId = String(inserted.rows[0].id);
