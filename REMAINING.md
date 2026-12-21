@@ -19,6 +19,16 @@ external credentials and optional depth; historical notes are retained below.
   scheduled calendar sync, PWA cache privacy, cursor/queue-safe scheduled delivery,
   calendar connection cap, complete export + self-serve account deletion, and
   full-rate-limit/RLS sequence hardening (see `docs/audit-2026-12-21.md`).
+- **Done (2026-12-21):** agent-era 2030 feature layer — Contest Agent Core with
+  persistent memory and approved plans, A2A/WebMCP/signed change graph, Integrity &
+  AI-Use Passport, Calendar Negotiation Autopilot, adaptive daily curriculum, Ghost
+  Coach replay, policy-aware Copilot guardrails + ambient mode, team/coach agent rooms,
+  scoped fee mandates + registration drafts (no fake payments/submissions), and
+  selective-disclosure portable passport shares. New migration
+  `zzzzzzzzzzzzzzzzzzzzzzzz-agent-era-2030.sql` enables RLS and revokes API-role grants.
+- **Open (external integrations):** actual contest-platform registration submission,
+  agentic payment capture (AP2/ACP/x402), push notifications from proactive agent
+  plans, and real WebMCP browser coverage beyond progressive enhancement.
 - **Open:** dynamic OG images, performance budget, and legal/API-terms attribution review.
 - **Open:** Chrome Web Store publication for the extension.
 
@@ -49,10 +59,11 @@ external credentials and optional depth; historical notes are retained below.
 
 ## Platform improvements
 
-- **Tests:** [x] 843 unit tests across adapters, date/time helpers, ICS, alerts, rate
-  limits, circuit breaking, auth, calendar sync, webhooks, MCP, and the practice-set
-  catalog; [x] 97 Playwright browser/API E2E tests in CI (including mock-email
-  verification/reset, AI proxy, practice progress, and private-cache checks).
+- **Tests:** [x] 860 unit tests across adapters, date/time helpers, ICS, alerts, rate
+  limits, circuit breaking, auth, calendar sync, webhooks, MCP, the practice-set
+  catalog, and agent-era pure logic; [x] 107 Playwright browser/API E2E tests in CI
+  (including mock-email verification/reset, AI proxy, practice progress, private-cache
+  checks, and the agent-era feature slice).
 - **Reliability:** [x] source health, retry/backoff, circuit breaker, last-known
   snapshots, self-healing stale refreshes, advisory lock, and retention cleanup.
 - **SEO:** [x] JSON-LD and sitemap; [ ] dynamic OG images.

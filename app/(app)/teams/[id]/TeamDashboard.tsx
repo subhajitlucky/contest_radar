@@ -40,6 +40,7 @@ import {
   useBrowserOrigin,
 } from "../shared";
 import TeamAvailability from "./TeamAvailability";
+import TeamAgentRoom from "./TeamAgentRoom";
 
 interface TeamInfo {
   id: string;
@@ -954,6 +955,8 @@ export default function TeamDashboard({
       </div>
 
       <TeamAvailability teamId={team.id} timeZone={timeZone} />
+
+      <TeamAgentRoom teamId={team.id} />
 
       <section
         className="panel overflow-hidden"

@@ -38,6 +38,18 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - **Weekly agent brief** on the dashboard: rating-aware contest picks, clash radar, clash-free options, upsolve focus tag, and next-step advice; available to signed-in users and MCP agents at `/api/agent/brief`.
 - **AI policy registry**: per-contest and platform-default AI-use policies on contest detail pages and via `/api/contests/ai-policies`. Seeded platform defaults cover Codeforces, LeetCode, CodeChef, and AtCoder with official source links and a `limited-ai` classification; HackerRank stays unknown because contest organizers set their own rules.
 
+### Agent-era 2030 layer
+- **Contest Agent Core** at `/agent`: persistent goals/memories, guardrailed profile, and a proactive 7-day plan that must be explicitly approved before it saves favorites (`/api/agent/core`).
+- **Agent-native contest graph:** A2A discovery at `/.well-known/agent-card.json` + `/.well-known/agent.json`, JSON-RPC `POST /api/a2a`, WebMCP in-page tools registered when `navigator.modelContext` exists, and a signed cursor feed at `/api/agent/changes` plus MCP `contest_changes`.
+- **Integrity & AI-Use Passport** at `/integrity`: policy-checked AI-use attestations (human-only, limited, assisted, agent-allowed), Ed25519-signed credentials, and public verification at `/api/integrity/verify`.
+- **Calendar Negotiation Autopilot** at `/autopilot`: Timefold rounds plus prep/upsolve blocks, sleep guard, team-common days, schedule-change notices, `.ics` export (`/api/calendar/autopilot.ics`), and an explicit apply action (`/api/calendar/autopilot/apply`).
+- **Adaptive Skill Graph & Daily Curriculum** at `/curriculum`: rating band, upsolve focus tags, local practice progress, spaced review, readiness signal, and a contest-aligned 7-day plan (`/api/curriculum`).
+- **Ghost Coach & Contest Replay** in `/postmortem`: replay timeline, time sinks, alternative-strategy simulation, and practice drills (`GET /api/ghost-coach`).
+- **Policy-Aware Contest Copilot + Ambient Mode** on `/copilot`: per-contest guardrails block solution help for human-only/limited policies, expose allowed actions (`/api/copilot/guardrails`, `/api/copilot/ambient`), and provide no-spoiler countdown briefs with optional browser speech.
+- **Team & Coach Agent Rooms** on `/teams/[id]`: deterministic coach summary (roles, coverage gaps, team-common scrims) and shared strategy/goal notes (`/api/teams/[id]/agent`).
+- **Registration & Entry-Fee Agent** at `/registrations`: signed scoped fee mandates, fee eligibility checks, checklist drafts, and a status tracker (`/api/agent/mandates`, `/api/agent/registrations`). ContestRadar never submits an external registration or charges a fee for you.
+- **Portable Skill & Reputation Passport** on `/profile`: signed full passport with selective-disclosure share links (`/api/user/passport`), public bundles (`/api/passport/[token]`), and a verifier page at `/passport/[token]`.
+
 ### Alerts
 - Email alerts with double opt-in and unsubscribe (Resend).
 - Telegram bot commands: `/upcoming`, `/platforms`, `/subscribe`, `/status`, `/unsubscribe`.
@@ -57,14 +69,14 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - API docs at `/developers`; per-user API keys managed through `/api/user/api-keys`.
 - Account webhooks and preferences under `/api/user/webhooks` and `/api/user/alerts`.
 - Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/contests/changes`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
-- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `timefold_plan`, `platform_status`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`. Every call is written to an audit log (`agent_action_log`).
+- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `timefold_plan`, `platform_status`, `contest_changes`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`. Every call is written to an audit log (`agent_action_log`).
 - **Open data & trust:** Ed25519-signed snapshots at `/api/contests/snapshot` with public key at `/api/contests/snapshot/key`, JSON Feed at `/api/contests/feed`, RSS at `/feed.xml`, embeddable next-contest SVG badge at `/api/embed/next`, signed portable skill credentials verified against ContestRadar's published key at `POST /api/credentials/verify`, and signed-in user data export at `/api/user/export`.
 - **AI policy API:** `GET /api/contests/ai-policies` is public; `POST` requires `Authorization: Bearer <COMMUNITY_MODERATION_TOKEN>`.
 
 ## Public site and dashboard
 
-- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/performance`, `/postmortem`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
-- **Signed in** — `/dashboard`, `/profile`, `/upsolve`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation). The same app shell wraps all signed-in public feature routes as well, so navigating from the sidebar keeps the sidebar/top bar instead of dropping back to the public header.
+- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/autopilot`, `/curriculum`, `/integrity`, `/postmortem`, `/passport/[token]`, `/performance`, `/leaderboard`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
+- **Signed in** — `/dashboard`, `/agent`, `/profile`, `/upsolve`, `/registrations`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation). The same app shell wraps all signed-in public feature routes as well, so navigating from the sidebar keeps the sidebar/top bar instead of dropping back to the public header.
 - **Embeds** — `/embed/calendar` stays shell-free for iframe use.
 
 ## Stack
@@ -138,7 +150,7 @@ Copy `.env.example` to `.env.local` and fill only what you need.
 | `COMMUNITY_MODERATION_TOKEN` | Unlocks `/community/moderation`, the moderation API, and AI policy updates |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth 2.0 client for **Continue with Google**; button is hidden until both are configured |
 | `GOOGLE_REDIRECT_URI` | Optional fixed Google OAuth callback URL; defaults to `<request origin>/api/auth/google/callback` |
-| `SIGNING_PRIVATE_KEY` | Ed25519 PKCS8 DER base64 private key for signed snapshots and skill credentials; generate with `node -e "const c=require('node:crypto');const k=c.generateKeyPairSync('ed25519');console.log(Buffer.from(k.privateKey.export({type:'pkcs8',format:'der'})).toString('base64'))"` |
+| `SIGNING_PRIVATE_KEY` | Ed25519 PKCS8 DER base64 private key for signed snapshots, skill/integrity/mandate/passport credentials, and signed change feeds; generate with `node -e "const c=require('node:crypto');const k=c.generateKeyPairSync('ed25519');console.log(Buffer.from(k.privateKey.export({type:'pkcs8',format:'der'})).toString('base64'))"` |
 | `NEXT_PUBLIC_GITHUB_SPONSORS` | GitHub Sponsors support link (defaults to `https://github.com/sponsors/subhajitlucky`) |
 
 ## Database setup
@@ -166,6 +178,7 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzzzzzzz-password-auth.sql` — scrypt password hash columns for normal email + password sign-in.
 - `zzzzzzzzzzzzzzzzzzzz-google-auth.sql` — `google_sub` column and unique index for Google OAuth account linking.
 - `zzzzzzzzzzzzzzzzzzzzz-auth-hardening.sql` — email verification state, pending password signup tokens, password reset tokens, and sequence privilege sweep.
+- `zzzzzzzzzzzzzzzzzzzzzzzz-agent-era-2030.sql` — agent profiles/memories/runs, integrity attestations, calendar autopilot runs, team agent notes, scoped mandates, registrations, and passport shares (RLS + revoked API-role grants).
 - `zz-security-lockdown.sql` — database security hardening.
 
 ## Contest schedule storage
@@ -234,7 +247,7 @@ Accounts support normal email + password sign-up/sign-in, optional Google OAuth,
 - **Skill graph & verification:** Profile shows a unified skill graph across linked handles. Codeforces ownership verification uses a temporary `CR-XXXXXX` code in the user's Codeforces first/last name (`POST /api/user/handles/codeforces/verify` with `action: "start"` then `"check"`). Signed credentials are issued by `GET /api/user/credential`.
 - **Signed snapshots:** `SIGNING_PRIVATE_KEY` signs the canonical JSON snapshot and skill credentials. The public key and key id are exposed at `/api/contests/snapshot/key`; the verify endpoint is `POST /api/credentials/verify` and the public verifier UI lives at `/credentials`.
 - **Team availability:** `GET/POST /api/teams/[id]/availability` stores free days in `team_availability`, computes common dates, and suggests upcoming contests on those days inside `/teams/[id]`.
-- **User export:** `GET /api/user/export` downloads account metadata, handles, alerts, favorites, upsolve items, teams, team availability, community submissions, calendar connection metadata, push subscriptions, API keys, webhooks (masked secrets), delivery events, watch rooms, agent token metadata, and agent action logs as JSON.
+- **User export:** `GET /api/user/export` downloads account metadata, handles, alerts, favorites, upsolve items, teams, team availability, community submissions, calendar connection metadata, push subscriptions, API keys, webhooks (masked secrets), delivery events, watch rooms, agent token metadata, agent action logs, agent profiles/memories/runs, integrity attestations, autopilot runs, team agent notes, mandates, registrations, and passport share metadata as JSON.
 
 ## Calendar Studio and sync
 
@@ -266,8 +279,8 @@ The webhook is stateless and answers commands on demand. Scheduled reminders are
 
 ## Testing
 
-- `npm run test` runs Vitest unit tests (adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, and more).
-- Playwright E2E tests cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, and signed-in flows against a seeded Postgres database.
+- `npm run test` runs Vitest unit tests (860 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
+- Playwright E2E tests (107 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
 
 ## Free pledge
 

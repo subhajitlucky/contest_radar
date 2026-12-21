@@ -14,6 +14,7 @@ import {
   type AgentContext,
 } from "./agentTokens";
 import { PERSONAL_TOOL_NAMES, runPersonalTool } from "./agentTools";
+import { readRecentContestChanges } from "./contestChangeAlerts";
 import { buildTimefoldPlan, normalizeTimefoldOptions } from "./timefold";
 import { isValidTimeZone } from "./timezone";
 
@@ -127,6 +128,24 @@ export const MCP_TOOLS: ToolDefinition[] = [
           maximum: MAX_DAYS,
           default: DEFAULT_DAYS,
           description: "Look-ahead window in days (1-30, default 7).",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "contest_changes",
+    description:
+      "Read recent contest schedule changes (moves, updates, cancellations) recorded in the last 14 days, newest first. Pair with /api/agent/changes for a signed cursor feed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          default: 20,
+          description: "Maximum changes to return (1-50, default 20).",
         },
       },
       additionalProperties: false,
@@ -414,6 +433,33 @@ async function runTool(
         lastContestCount: source.lastContestCount,
         consecutiveFailures: source.consecutiveFailures,
         lastError: source.lastError,
+      })),
+    });
+  }
+
+  if (name === "contest_changes") {
+    const changeLimit = parseInteger(args.limit, 20, 1, 50);
+    if (changeLimit === null) {
+      return toolResult("limit must be an integer between 1 and 50.", true);
+    }
+    const recent = await readRecentContestChanges(changeLimit, deps.now());
+    return toolResult({
+      generatedAt: new Date(deps.now()).toISOString(),
+      windowDays: 14,
+      count: recent.length,
+      changes: recent.map((change) => ({
+        snapshotId: change.snapshotId,
+        snapshotAt: change.snapshotAt,
+        platform: change.platform,
+        platformName: change.platformName,
+        contestId: change.contestId,
+        kind: change.kind,
+        title: change.title,
+        url: change.url,
+        previousStart: change.previousStart,
+        nextStart: change.nextStart,
+        previousEnd: change.previousEnd,
+        nextEnd: change.nextEnd,
       })),
     });
   }

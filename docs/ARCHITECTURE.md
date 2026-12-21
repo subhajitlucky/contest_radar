@@ -25,6 +25,9 @@ Postgres
   ├─ user_contest_history / api_keys / agent_tokens / user_webhooks
   ├─ calendar_connections / calendar_synced_events / community_contests
   ├─ teams / team_members / team_availability / watch_rooms
+  ├─ agent_profiles / agent_memories / agent_runs / integrity_attestations
+  ├─ calendar_autopilot_runs / team_agent_notes
+  ├─ agent_mandates / contest_registrations / passport_shares
   └─ contest change cursor/deliveries + cron heartbeats
 
 Cloudflare Worker scheduler (GitHub Actions + Vercel Cron fallbacks)
@@ -58,11 +61,12 @@ The site uses two route groups with different shells:
 - **Public** (`app/(public)`) — signed-out visitors get the public header and footer.
   Routes: `/`, `/contests`, `/contests/[platform]/[id]`, `/practice`, `/alerts`,
   `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
-  `/timefold`, and `/login`. When a session cookie is present, the public layout
-  mounts the app shell instead, so signed-in navigation never drops the sidebar.
+  `/timefold`, `/autopilot`, `/curriculum`, `/integrity`, `/passport/[token]`,
+  and `/login`. When a session cookie is present, the public layout mounts the app
+  shell instead, so signed-in navigation never drops the sidebar.
 - **App** (`app/(app)`) — sidebar, top bar, mobile navigation, and an auth gate.
-  Routes: `/dashboard` (the command center), `/profile`, `/upsolve`, `/teams`,
-  and `/watch`.
+  Routes: `/dashboard` (the command center), `/agent`, `/profile`, `/upsolve`,
+  `/registrations`, `/teams`, and `/watch`.
 
 `/` is the public homepage: live next contest, platform coverage, product overview,
 and FAQ. `/dashboard` is the signed-in command center with the next contest, next 24h,
@@ -92,6 +96,12 @@ idempotent.
 | `user_favorites` | Account-synced saved contests |
 | `user_contest_history` | Stored Codeforces rating changes for streaks and leaderboards |
 | `rate_limits` | Per-IP request counters for browser-facing mutation routes |
+| `agent_profiles` / `agent_memories` / `agent_runs` | Agent Core guardrails, persistent memory, and proposed/approved plans |
+| `integrity_attestations` | Policy-checked AI-use attestations (signed on read) |
+| `calendar_autopilot_runs` | Applied autopilot plan history |
+| `team_agent_notes` | Shared team goals, roles, strategy, and notes |
+| `agent_mandates` / `contest_registrations` | Scoped fee mandates and local registration drafts/status |
+| `passport_shares` | Hashed selective-disclosure passport share tokens and signed credential snapshots |
 
 ## Contest schedule storage
 
@@ -129,6 +139,41 @@ Page and API reads go through `getUpcomingContests()`:
   clears the session; `GET /api/user/export` exports the full account data set.
 - **OAuth origins:** redirect URIs and auth redirects use the canonical site URL,
   not the request Host header.
+
+## Agent-era layer
+
+- **Agent Core (`/agent`, `/api/agent/core`):** deterministic `lib/agentCore.ts` plan
+  builder wraps Timefold. Profile/memory/runs are persisted per user; plan generation
+  only creates a `proposed` run and favorites change only after explicit approval.
+- **Agent protocol surfaces:** `/.well-known/agent-card.json` and `/.well-known/agent.json`
+  expose an A2A agent card; `POST /api/a2a` maps `message/send` onto MCP tools;
+  `WebMcpBridge` registers read-only tools via `navigator.modelContext` when present;
+  `/api/agent/changes` returns recent snapshots with an Ed25519 signature when
+  `SIGNING_PRIVATE_KEY` is set. MCP exposes `contest_changes`.
+- **Integrity (`/integrity`, `/api/integrity/*`):** attestations validate against
+  `effectiveAiPolicy` (human-only blocks AI claims, limited-ai restricts, unknown fails
+  closed for AI claims) and produce W3C-style credentials signed on read.
+- **Autopilot (`/autopilot`, `/api/calendar/autopilot*`):** combines Timefold, team
+  common availability, and recent change alerts into non-overlapping contest/prep/
+  upsolve blocks; `.ics` export; apply records a run and adds selected favorites.
+- **Curriculum (`/curriculum`, `/api/curriculum`):** pure `lib/curriculumPlan.ts`
+  combines rating band, focus tags, local practice progress, spaced review, and the
+  next selected contest into seven concrete days.
+- **Ghost Coach (`/postmortem`, `/api/ghost-coach`):** pure `lib/ghostCoach.ts` turns
+  post-mortem analytics into a replay timeline, time sinks, counterfactuals, and drills.
+- **Copilot guardrails (`/copilot`, `/api/copilot/*`):** resolver blocks solution help
+  for human-only/limited/unknown policies, allows disclosed AI where policy permits,
+  and generates no-spoiler ambient briefs (optional browser speech synthesis).
+- **Team rooms (`/teams/[id]`, `/api/teams/[id]/agent`):** membership-gated coach
+  summary (roles, coverage gaps, common-day scrims) plus shared notes.
+- **Registrations (`/registrations`, `/api/agent/mandates`, `/api/agent/registrations`):**
+  signed fee mandates; drafts become `ready` only when free or covered, otherwise
+  `awaiting_approval`; status changes are user confirmations, never external submissions
+  or payment capture.
+- **Passport (`/profile`, `/passport/[token]`, `/api/user/passport`, `/api/passport/[token]`):**
+  aggregates handles, streaks, upsolve, teams, and integrity attestations into a signed
+  credential; each share stores only a token hash, selected fields, and the signed
+  snapshot, and can be revoked or expired.
 
 ## Alerts
 
@@ -188,9 +233,9 @@ Environment variables are documented in `.env.example` and `README.md`.
 ## Testing
 
 - Vitest covers adapters, formatting, IST dates, favorites, streaks, alert
-  normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, and security
-  helpers (837 tests).
-- CI runs lint, tests, production build, and 92 Playwright E2E tests against a
+  normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, agent-era pure
+  logic, and security helpers (860 tests).
+- CI runs lint, tests, production build, and 107 Playwright E2E tests against a
   migrated/seeded Postgres service plus a mock Resend endpoint.
 
 ## Tradeoffs

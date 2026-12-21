@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
 import OfflineIndicator from "@/app/components/OfflineIndicator";
 import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
+import WebMcpBridge from "@/app/components/WebMcpBridge";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -86,6 +87,7 @@ export default async function RootLayout({
         <OfflineIndicator />
         {children}
         <ServiceWorkerRegister />
+        <WebMcpBridge />
         <Analytics />
       </body>
     </html>

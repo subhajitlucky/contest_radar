@@ -26,6 +26,7 @@ import {
   type TagInsight,
 } from "@/lib/postmortem";
 import AiCoachCard from "./AiCoachCard";
+import GhostCoachPanel from "./GhostCoachPanel";
 import UpsolveQueuePanel from "./UpsolveQueuePanel";
 import { copyTextToClipboard } from "./clipboard";
 
@@ -577,6 +578,8 @@ export default function PostmortemReport({
       </section>
 
       <AiCoachCard key={`${handle}:${contest.contestId}`} selection={selected} />
+
+      <GhostCoachPanel key={`ghost:${handle}:${contest.contestId}`} selection={selected} />
 
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}

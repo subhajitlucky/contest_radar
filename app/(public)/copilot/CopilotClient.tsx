@@ -32,6 +32,7 @@ import {
   parseFavorites,
   subscribeFavorites,
 } from "@/lib/favorites";
+import CopilotGuardrailsPanel from "./CopilotGuardrailsPanel";
 import RecommendationsPanel from "./RecommendationsPanel";
 import WeeklyPlanPanel from "./WeeklyPlanPanel";
 import RecapPanel from "./RecapPanel";
@@ -421,6 +422,10 @@ export default function CopilotClient({
           </p>
         </form>
       </header>
+
+      <section className="pt-8">
+        <CopilotGuardrailsPanel contests={contests} />
+      </section>
 
       {loading && (
         <section className="pt-8" aria-busy="true">

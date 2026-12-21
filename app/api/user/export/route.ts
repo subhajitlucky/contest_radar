@@ -119,6 +119,58 @@ export async function GET() {
          FROM agent_action_log WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
       [user.id]
     ),
+    pool.query(
+      `SELECT goals, timezone, daily_minutes, weekly_cap, max_per_day, upsolve_minutes,
+              sleep_guard, sleep_start, sleep_end, rest_day, auto_plan, updated_at
+         FROM agent_profiles WHERE user_id = $1`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, kind, content, created_at
+         FROM agent_memories WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, kind, status, summary, plan, created_at, decided_at
+         FROM agent_runs WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, platform, contest_id, contest_name, ai_use, tools_used,
+              policy, policy_source_url, declaration, created_at, revoked_at
+         FROM integrity_attestations WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, plan, applied_at, created_at
+         FROM calendar_autopilot_runs WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT n.id::text, n.team_id::text, n.kind, n.content, n.created_at
+         FROM team_agent_notes n
+         JOIN team_members tm ON tm.team_id = n.team_id AND tm.user_id = $1
+        ORDER BY n.created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, name, max_amount_cents, currency, allowed_platforms,
+              expires_at, active, revoked_at, created_at
+         FROM agent_mandates WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, contest_key, platform, contest_id, contest_name, contest_url,
+              starts_at, fee_cents, currency, status, mandate_id::text, checklist,
+              notes, cancelled_at, created_at, updated_at
+         FROM contest_registrations WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, label, fields, credential, created_at, expires_at, revoked_at
+         FROM passport_shares WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
   ]);
 
   const webhooks = rowsOf(results[10] as PromiseSettledResult<{ rows: WebhookExportRow[] }>).map(
@@ -155,6 +207,15 @@ export async function GET() {
       deliveryEvents: rowsOf(results[13]),
       watchRooms: rowsOf(results[14]),
       agentActions: rowsOf(results[15]),
+      agentProfile: rowsOf(results[16])[0] ?? null,
+      agentMemories: rowsOf(results[17]),
+      agentRuns: rowsOf(results[18]),
+      integrityAttestations: rowsOf(results[19]),
+      calendarAutopilotRuns: rowsOf(results[20]),
+      teamAgentNotes: rowsOf(results[21]),
+      agentMandates: rowsOf(results[22]),
+      contestRegistrations: rowsOf(results[23]),
+      passportShares: rowsOf(results[24]),
     },
     {
       headers: {
