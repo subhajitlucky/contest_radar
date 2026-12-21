@@ -61,9 +61,10 @@ The site uses two route groups with different shells:
 - **Public** (`app/(public)`) — signed-out visitors get the public header and footer.
   Routes: `/`, `/contests`, `/contests/[platform]/[id]`, `/practice`, `/alerts`,
   `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
-  `/timefold`, `/autopilot`, `/curriculum`, `/gym`, `/integrity`, `/passport/[token]`,
-  `/guide`, `/guide.md`, and `/login`. When a session cookie is present, the public
-  layout mounts the app shell instead, so signed-in navigation never drops the sidebar.
+  `/timefold`, `/autopilot`, `/curriculum`, `/gym`, `/arena`, `/arena/[slug]`,
+  `/integrity`, `/passport/[token]`, `/guide`, `/guide.md`, and `/login`. When a session
+  cookie is present, the public layout mounts the app shell instead, so signed-in
+  navigation never drops the sidebar.
 - **App** (`app/(app)`) — sidebar, top bar, mobile navigation, and an auth gate.
   Routes: `/dashboard` (the command center), `/agent`, `/profile`, `/upsolve`,
   `/registrations`, `/teams`, and `/watch`.
@@ -103,6 +104,7 @@ idempotent.
 | `agent_mandates` / `contest_registrations` | Scoped fee mandates and local registration drafts/status |
 | `passport_shares` | Hashed selective-disclosure passport share tokens and signed credential snapshots |
 | `gym_exercises` / `gym_daily_sets` / `gym_attempts` | Owned Mastery Gym exercise library, frozen daily sets, and signed-in attempt ledger (with timezone) |
+| `arena_contests` / `arena_contest_exercises` / `arena_participants` / `arena_submissions` | Radar Arena daily/club contests, frozen exercise sets with points, participants, and server-timestamped submissions |
 
 ## Contest schedule storage
 
@@ -148,6 +150,14 @@ Page and API reads go through `getUpcomingContests()`:
 - **Frozen days:** the first request for a `dayKey` persists the selected trio in `gym_daily_sets`; daily, progress, and receipt requests reuse it so seed updates cannot alter past sets or invalidate receipts.
 - **Attempts & receipts:** signed-in attempts are stored in `gym_attempts` with `day_key` and the client's validated `time_zone`; guest attempts evaluate without persisting. Daily completion requires a correct attempt on all three frozen exercises for that `day_key`. `GET /api/gym/receipt` issues an Ed25519-signed `ContestRadarDailyRadarReceipt` (or 503 when `SIGNING_PRIVATE_KEY` is not configured).
 - **Reuse:** Radar Arena will reuse the same exercise model, evaluator, and attempt ledger for contests and sandboxed judging.
+
+## Radar Arena
+
+- **Owned contests on owned exercises:** `/arena` lists live/upcoming/ended contests and hosts club creation. A `daily-YYYY-MM-DD` (UTC) contest is lazily created from the frozen `gym_daily_sets` trio; club hosts choose 3–6 active exercises by auto mix (`balanced`, `beginner`, `advanced`) or explicit IDs, with a start/end window (starts up to 30 minutes in the past, 5 minutes–14 days long) and a policy label.
+- **Server-authoritative play:** joining is signed-in and idempotent; submissions require an active participant and a live contest. `lib/arena.ts` evaluates answers with the Gym evaluator and computes score/penalty/rank purely from server timestamps and stored submissions: first correct per exercise counts, wrong answers add 60 seconds, rank sorts by score → solved → penalty → join time → name. Public views strip hints/answers/explanations permanently.
+- **Leaderboards and receipts:** detail/leaderboard endpoints include participants with Codeforces handle or privacy alias (never email). After a contest ends (and is not cancelled), joined participants can fetch an Ed25519-signed `ContestRadarArenaResultReceipt` (503 when signing is unconfigured).
+- **Part 2 boundary:** no arbitrary user code execution or hidden test judging yet; that requires a separate container/worker host and will add code problems on top of these contest/participant/submission primitives.
+- **Schema:** `arena_contests`, `arena_contest_exercises`, `arena_participants`, `arena_submissions` (RLS enabled, API-role grants revoked).
 
 ## Agent-era layer
 
@@ -254,8 +264,9 @@ Environment variables are documented in `.env.example` and `README.md`.
 - Vitest covers adapters, formatting, IST dates, favorites, streaks, alert
   normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, agent-era pure
   logic, activation/guide content, Codeforces link parsing, Mastery Gym evaluation,
-  daily selection, streaks, seed validation, and security helpers (888 tests).
-- CI runs lint, tests, production build, and 120 Playwright E2E tests against a
+  daily selection, streaks, seed validation, Arena validation/scoring/leaderboards,
+  and security helpers (898 tests).
+- CI runs lint, tests, production build, and 124 Playwright E2E tests against a
   migrated/seeded Postgres service plus a mock Resend endpoint.
 
 ## Tradeoffs

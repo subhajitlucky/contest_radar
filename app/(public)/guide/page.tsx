@@ -50,6 +50,7 @@ const TOC = [
 
 const GROUP_ICONS: Record<string, typeof BookOpen> = {
   plan: Waypoints,
+  arena: Flag,
   "contest-day": Flag,
   improve: BookOpen,
   agent: Sparkles,

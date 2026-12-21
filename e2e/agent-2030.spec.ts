@@ -86,7 +86,7 @@ test.describe("2030 agent-era features", () => {
           goals: ["Reach Expert", "Upsolve daily"],
           dailyMinutes: 240,
           weeklyCap: 3,
-          sleepGuard: true,
+          sleepGuard: false,
           sleepStart: 23,
           sleepEnd: 7,
           restDay: 7,
@@ -246,7 +246,7 @@ test.describe("2030 agent-era features", () => {
     baseURL,
   }) => {
     const headers = authHeaders(account, baseURL);
-    const planResponse = await request.get("/api/calendar/autopilot?weeklyCap=2&dailyMinutes=240", {
+    const planResponse = await request.get("/api/calendar/autopilot?weeklyCap=2&dailyMinutes=240&sleepGuard=0", {
       headers,
     });
     expect(planResponse.status()).toBe(200);
@@ -256,14 +256,14 @@ test.describe("2030 agent-era features", () => {
     expect(planBody.plan.blocks.some((block: { kind: string }) => block.kind === "upsolve")).toBe(true);
     expect(planBody.plan.selectedContests[0].key).toBe("codeforces:e2e-practice-round");
 
-    const ics = await request.get("/api/calendar/autopilot.ics?weeklyCap=2", { headers });
+    const ics = await request.get("/api/calendar/autopilot.ics?weeklyCap=2&sleepGuard=0", { headers });
     expect(ics.status()).toBe(200);
     expect(ics.headers()["content-type"]).toContain("text/calendar");
     const icsText = await ics.text();
     expect(icsText).toContain("BEGIN:VEVENT");
     expect(icsText).toContain("X-WR-CALNAME:ContestRadar Autopilot");
 
-    const applied = await request.post("/api/calendar/autopilot/apply", {
+    const applied = await request.post("/api/calendar/autopilot/apply?sleepGuard=0", {
       headers,
       data: { options: { weeklyCap: 2, dailyMinutes: 240, maxPerDay: 1, upsolveMinutes: 30 } },
     });

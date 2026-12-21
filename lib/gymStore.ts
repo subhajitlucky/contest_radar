@@ -54,7 +54,7 @@ function toStringArray(value: unknown): string[] {
     : [];
 }
 
-function mapGymExerciseRow(row: GymExerciseRow): GymExercise | null {
+export function gymExerciseFromRow(row: GymExerciseRow): GymExercise | null {
   const kind = row.kind;
   const difficulty = row.difficulty;
   const responseMode = row.response_mode;
@@ -205,7 +205,7 @@ export async function loadGymExercises(
       ORDER BY id ASC`
   );
   return result.rows
-    .map(mapGymExerciseRow)
+    .map(gymExerciseFromRow)
     .filter((exercise): exercise is GymExercise => exercise !== null);
 }
 
@@ -216,7 +216,7 @@ export async function loadGymExerciseById(id: string): Promise<GymExercise | nul
     [id]
   );
   const row = result.rows[0];
-  return row ? mapGymExerciseRow(row) : null;
+  return row ? gymExerciseFromRow(row) : null;
 }
 
 export async function loadGymExercisesByIds(ids: readonly string[]): Promise<GymExercise[]> {
@@ -228,7 +228,7 @@ export async function loadGymExercisesByIds(ids: readonly string[]): Promise<Gym
   );
   const byId = new Map(
     result.rows
-      .map(mapGymExerciseRow)
+      .map(gymExerciseFromRow)
       .filter((exercise): exercise is GymExercise => exercise !== null)
       .map((exercise) => [exercise.id, exercise])
   );

@@ -84,6 +84,7 @@ export const GUIDE_CHEAT_SHEET: GuideCheatRow[] = [
   { goal: "Get in-contest help that respects the rules", start: "Copilot", href: "/copilot" },
   { goal: "Turn a finished contest into practice", start: "Post-Mortem", href: "/postmortem" },
   { goal: "Solve ContestRadar's own Daily Radar exercises", start: "Mastery Gym", href: "/gym" },
+  { goal: "Compete in or host an owned contest", start: "Radar Arena", href: "/arena" },
   { goal: "Follow a 7-day practice plan", start: "Daily Curriculum", href: "/curriculum" },
   { goal: "Run a contest-like timed session", start: "Virtual Contest", href: "/virtual" },
   { goal: "Link teammates and plan together", start: "Teams", href: "/teams" },
@@ -239,6 +240,29 @@ export const GUIDE_GROUPS: GuideGroup[] = [
         ],
         limit:
           "Watch Rooms coordinate viewing; they do not stream video or provide private contest feeds.",
+      },
+    ],
+  },
+  {
+    id: "arena",
+    title: "Radar Arena — own contests and club rounds",
+    intro:
+      "When you are ready to compete, Radar Arena runs timed contests on ContestRadar's own exercises with server-side scoring and signed results.",
+    features: [
+      {
+        id: "arena-contests",
+        name: "Radar Arena Contests & Club Hosting",
+        href: "/arena",
+        hrefLabel: "Open Arena",
+        what: "A Daily Arena Sprint opens automatically every UTC day using the frozen Daily Radar trio. Any signed-in user can also host a club contest: pick 3–6 owned exercises (auto-balanced, beginner, or advanced mix), set a start/end window, policy label (human-only, AI-assisted, or agent-allowed), share the link, and watch the live leaderboard. Points by difficulty, first correct only, +60s penalty per wrong answer, and Ed25519-signed result receipts after the round ends.",
+        who: "Friends, college clubs, classes, and competitive programmers who want a scheduled reason to solve under pressure.",
+        steps: [
+          "Open Arena, browse Live / Upcoming / Ended rounds, and open a contest.",
+          "Sign in and click Join contest; during the live window open an exercise, submit your answer, and retry if you get a wrong verdict.",
+          "After the contest ends, fetch your signed result receipt; hosts can cancel an active club contest from its page.",
+        ],
+        limit:
+          "This phase uses owned interactive exercises and never reveals hints, answers, or explanations during or after a contest. Sandboxed code execution (running user programs against hidden tests) is Arena Part 2 and needs a separate isolated worker host outside Vercel. Only today's Daily Arena is auto-created; old daily links return 404 if that day was never opened.",
       },
     ],
   },

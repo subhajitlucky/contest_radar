@@ -13,6 +13,7 @@ import {
   Code2,
   Command,
   Dumbbell,
+  Flag,
   GraduationCap,
   Info,
   Sparkles,
@@ -38,6 +39,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/contests", label: "Schedule", icon: CalendarDays },
+      { href: "/arena", label: "Arena", icon: Flag },
       { href: "/companion", label: "Companion", icon: Command },
       { href: "/alerts", label: "Alerts", icon: Bell },
       { href: "/calendar", label: "Calendar Studio", icon: CalendarDays },

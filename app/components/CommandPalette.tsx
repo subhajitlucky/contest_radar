@@ -9,6 +9,7 @@ import {
   Code2,
   Command,
   Dumbbell,
+  Flag,
   Info,
   LayoutGrid,
   LifeBuoy,
@@ -46,6 +47,7 @@ export default function CommandPalette() {
     return [
       { id: "overview", label: "Overview", hint: "Your radar", keywords: "home start radar overview", icon: LayoutGrid, run: go("/dashboard") },
       { id: "contests", label: "All contests", hint: "Browse the schedule", keywords: "contests schedule upcoming", icon: CalendarDays, run: go("/contests") },
+      { id: "arena", label: "Radar Arena", hint: "Owned contests & club rounds", keywords: "arena contest compete leaderboard club host daily", icon: Flag, run: go("/arena") },
       { id: "alerts", label: "Set up alerts", hint: "Telegram and email", keywords: "alerts reminders notify telegram email", icon: Bell, run: go("/alerts") },
       { id: "practice", label: "Practice", hint: "Curated practice links", keywords: "practice problems dsa", icon: BookOpen, run: go("/practice") },
       { id: "gym", label: "Mastery Gym", hint: "Daily Radar + owned drills", keywords: "gym daily radar debug predict complexity exercises practice", icon: Dumbbell, run: go("/gym") },

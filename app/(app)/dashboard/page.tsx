@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Flag, Sparkles } from "lucide-react";
 import {
   PLATFORM_META,
   dayKey,
@@ -76,6 +76,10 @@ export default async function Home() {
               <Link href="/alerts" className="btn btn-signal">
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 Set up alerts
+              </Link>
+              <Link href="/arena" className="btn btn-outline">
+                <Flag className="h-4 w-4" aria-hidden="true" />
+                Arena
               </Link>
               <Link href="/contests" className="btn btn-outline">
                 <CalendarDays className="h-4 w-4" aria-hidden="true" />

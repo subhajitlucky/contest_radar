@@ -43,6 +43,11 @@ external credentials and optional depth; historical notes are retained below.
 - **Done (2026-12-21):** Mastery Gym + Daily Radar (48 original exercises, frozen
   daily sets, guest/signed-in attempts, streaks/topic mastery, signed receipts) with
   migration `...-mastery-gym.sql`; first owned-content pillar before Radar Arena.
+- **Done (2026-12-21):** Radar Arena Part 1 (Daily Arena Sprint, club-hosted
+  contests, server-side scoring, leaderboards, host cancel, signed result receipts)
+  with migration `...-arena.sql`; built on the owned Mastery Gym exercise bank.
+- **Next (Radar Arena Part 2):** sandboxed code judging (container worker + hidden
+  tests + problem format) — requires a separate worker host outside Vercel.
 - **Open (external integrations):** actual contest-platform registration submission,
   agentic payment capture (AP2/ACP/x402), push notifications from proactive agent
   plans, and real WebMCP browser coverage beyond progressive enhancement.
@@ -76,13 +81,14 @@ external credentials and optional depth; historical notes are retained below.
 
 ## Platform improvements
 
-- **Tests:** [x] 888 unit tests across adapters, date/time helpers, ICS, alerts, rate
+- **Tests:** [x] 898 unit tests across adapters, date/time helpers, ICS, alerts, rate
   limits, circuit breaking, auth, calendar sync, webhooks, MCP, the practice-set
-  catalog, agent-era pure logic, activation/guide content, Codeforces linking, and
-  Mastery Gym evaluation/selection/seed validation; [x] 120 Playwright browser/API E2E
-  tests in CI (including mock-email verification/reset, AI proxy, practice progress,
-  private-cache checks, the agent-era feature slice, activation onboarding, guide,
-  Codeforces link sync, and Mastery Gym/Daily Radar flows).
+  catalog, agent-era pure logic, activation/guide content, Codeforces linking,
+  Mastery Gym evaluation/selection/seed validation, and Radar Arena validation,
+  scoring, and leaderboard rules; [x] 124 Playwright browser/API E2E tests in CI
+  (including mock-email verification/reset, AI proxy, practice progress, private-cache
+  checks, the agent-era feature slice, activation onboarding, guide, Codeforces link
+  sync, Mastery Gym/Daily Radar, and Radar Arena contest flows).
 - **Reliability:** [x] source health, retry/backoff, circuit breaker, last-known
   snapshots, self-healing stale refreshes, advisory lock, and retention cleanup.
 - **SEO:** [x] JSON-LD and sitemap; [ ] dynamic OG images.

@@ -96,6 +96,13 @@ All JSON no-store; mutations same-origin + rate-limited.
   - Mobile-first at 360px, accessible headings/labels/status live region.
 - **Navigation & guide**: "Arena" in sidebar Radar group, public header menu, footer, command palette, dashboard link/card, new Guide group/feature.
 
+## Builder check resolutions
+
+1. **Auto mix slots are fixed and deterministic.** Slots by index: `balanced` = `[beginner|easy, easy|medium, hard|elite, beginner|easy, medium, hard|elite]`; `beginner` = `[beginner, easy, beginner|easy, easy, beginner, easy|medium]`; `advanced` = `[medium, hard, medium|hard, hard, elite, medium|hard|elite]`. Within each slot, active exercises are sorted by FNV-1a hash of `${seed}:${slot}:${exerciseId}`; the seed is `${hostUserId}:${title}:${now}:${randomBytes(6).hex}` generated once at creation. Picks prefer distinct topics, then distinct kinds, then deterministic order. If a band is empty, the pool falls back to remaining active exercises; if fewer than 3 exercises exist, creation fails with `invalid_exercises`.
+2. **Cancelled contests are visible**: they sort last in `all` lists with a `cancelled` badge, are excluded from `live`/`upcoming`/`ended` filters, and direct links still render their detail/leaderboard read-only; joins/submissions/receipts reject them.
+3. **Contest answers/explanations/hints stay hidden permanently in this slice** (no post-contest review mode yet). Detail/submit payloads never include answer keys or explanations; this is asserted in tests after contests end.
+4. **Only today's Daily Arena is auto-created.** A past `daily-YYYY-MM-DD` slug that was never created returns 404; if it existed, its detail/leaderboard remains viewable as an ended contest. No on-demand backfill of historical daily contests.
+
 ## Testing and rollout
 
 - Unit: `lib/arena.test.ts` — validation boundaries, slugify, auto mix selection determinism/range, status derivation, points map, leaderboard first-correct/penalty/ranking/tie-breaks/display alias.

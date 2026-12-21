@@ -14,6 +14,7 @@ type FooterLink = {
 
 const EXPLORE: FooterLink[] = [
   { href: "/contests", label: "Contests" },
+  { href: "/arena", label: "Radar Arena" },
   { href: "/companion", label: "Contest Day Companion" },
   { href: "/copilot", label: "Copilot" },
   { href: "/postmortem", label: "Post-Mortem Coach" },

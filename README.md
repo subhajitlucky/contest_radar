@@ -46,6 +46,11 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - **Gym APIs:** `GET /api/gym/daily`, `GET /api/gym/exercises`, `GET /api/gym/exercises/[id]`, `POST /api/gym/attempts`, `GET /api/gym/progress`, `GET /api/gym/receipt`. Public GET payloads omit answers and explanations until submission; signed-in attempts persist in `gym_attempts`.
 - **Dashboard + navigation:** Daily Radar card on `/dashboard`, Mastery Gym in the sidebar/public header/footer/command palette, and a guide feature card.
 
+### Radar Arena — owned contests
+- **Radar Arena** at `/arena`: ContestRadar's own contest surface built on the Mastery Gym exercise bank. **Daily Arena Sprint** opens automatically every UTC day using the frozen Daily Radar trio; signed-in users can also **host club contests** with 3–6 exercises, a start/end window, difficulty mix, and policy label.
+- **Contest mechanics:** server-side join/submit only while live, points by difficulty (100/200/350/500/700), first-correct only scoring, +60s tie-break penalty per wrong answer, live leaderboard (`/api/arena/contests/[slug]/leaderboard`), host cancel, and **Ed25519-signed result receipts** for joined participants after the contest ends. Hints, answers, and explanations stay hidden during and after contests.
+- **Arena APIs:** `GET/POST /api/arena/contests`, `GET/PATCH /api/arena/contests/[slug]`, `POST .../join`, `POST .../submit`, `GET .../leaderboard`, `GET .../receipt`. Sandboxed code execution (running user programs) is deliberately Arena Part 2 because it requires a separate isolated worker host outside Vercel.
+
 ### Guide and onboarding
 - **ContestRadar Guide** at `/guide`: a beginner-first, task-based walkthrough of every feature (what it is, who it is for, how to use it, and honest limits), a 5-minute quick start, cheat sheet, contest-week playbook, FAQ, print/Save-as-PDF button, and downloadable Markdown at `/guide.md`.
 - **First-run activation checklist** on `/dashboard`: live progress for linking a handle, adding platform handles, enabling alerts, and generating an Agent Core plan, with a handle-first empty state for new accounts.
@@ -87,7 +92,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 
 ## Public site and dashboard
 
-- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/autopilot`, `/curriculum`, `/gym`, `/integrity`, `/postmortem`, `/passport/[token]`, `/performance`, `/leaderboard`, `/guide`, `/guide.md`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
+- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/autopilot`, `/curriculum`, `/gym`, `/arena`, `/arena/[slug]`, `/integrity`, `/postmortem`, `/passport/[token]`, `/performance`, `/leaderboard`, `/guide`, `/guide.md`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
 - **Signed in** — `/dashboard`, `/agent`, `/profile`, `/upsolve`, `/registrations`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation). The same app shell wraps all signed-in public feature routes as well, so navigating from the sidebar keeps the sidebar/top bar instead of dropping back to the public header.
 - **Embeds** — `/embed/calendar` stays shell-free for iframe use.
 
@@ -193,6 +198,7 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzzzzzzzzzzzzz-agent-era-2030.sql` — agent profiles/memories/runs, integrity attestations, calendar autopilot runs, team agent notes, scoped mandates, registrations, and passport shares (RLS + revoked API-role grants).
 - `zzzzzzzzzzzzzzzzzzzzzzzzzz-codeforces-link-sync.sql` — backfills the legacy `users.cf_handle`/`cf_rating` and `user_platform_handles` Codeforces link storages so existing rows stay in sync.
 - `zzzzzzzzzzzzzzzzzzzzzzzzzzz-mastery-gym.sql` — Mastery Gym exercise library, frozen daily sets, attempt ledger with timezone, RLS, and revoked API-role grants.
+- `zzzzzzzzzzzzzzzzzzzzzzzzzzzz-arena.sql` — Arena contests, contest exercises, participants, submissions, RLS, and revoked API-role grants.
 - `zz-security-lockdown.sql` — database security hardening.
 
 Production migrations are a manual pre-deploy step, not part of the Vercel build. Trigger **Actions → Migrate production database** (`.github/workflows/migrate-production.yml`, `workflow_dispatch` only) and approve the protected `production` environment; configure a `PROD_DATABASE_URL` environment secret there. The job runs `npm ci` then `npm run db:migrate` with `DATABASE_SSL=require`. See [docs/RELEASES.md](./docs/RELEASES.md) for backup, ordering relative to Vercel deploys, verification queries (`schema_migrations`, RLS/grants), and smoke tests.
@@ -295,8 +301,8 @@ The webhook is stateless and answers commands on demand. Scheduled reminders are
 
 ## Testing
 
-- `npm run test` runs Vitest unit tests (888 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
-- Playwright E2E tests (120 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
+- `npm run test` runs Vitest unit tests (898 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
+- Playwright E2E tests (124 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
 
 ## Free pledge
 
