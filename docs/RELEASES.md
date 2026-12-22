@@ -66,7 +66,10 @@ SELECT
   to_regclass('public.contest_registrations') IS NOT NULL AS contest_registrations,
   to_regclass('public.passport_shares') IS NOT NULL AS passport_shares,
   to_regclass('public.verifiable_credentials') IS NOT NULL AS verifiable_credentials,
-  to_regclass('public.passport_verification_requests') IS NOT NULL AS passport_verification_requests;
+  to_regclass('public.passport_verification_requests') IS NOT NULL AS passport_verification_requests,
+  to_regclass('public.agent_arena_agents') IS NOT NULL AS agent_arena_agents,
+  to_regclass('public.agent_arena_tasks') IS NOT NULL AS agent_arena_tasks,
+  to_regclass('public.agent_arena_attempts') IS NOT NULL AS agent_arena_attempts;
 
 SELECT column_name
 FROM information_schema.columns
@@ -106,6 +109,8 @@ Smoke-test the deployed app:
   `/registrations`, `/integrity`, `/copilot`, and `/profile`.
 - Open the Verified Skill Passport Network at `/verify`, publish a credential from
   `/profile#published-credentials`, and check its `/verify/<id>` page and SVG badge.
+- Open `/agent-arena`, create a test arena agent, confirm the token is shown once,
+  submit a task answer, and check the division leaderboard and agent receipt.
 - Optional public checks: `/.well-known/agent-card.json` and
   `/api/contests/snapshot/key`.
 

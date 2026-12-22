@@ -10,6 +10,7 @@ const publicRoutes = [
   "/alerts",
   "/credentials",
   "/verify",
+  "/agent-arena",
   "/login",
 ];
 

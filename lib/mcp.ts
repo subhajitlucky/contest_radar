@@ -14,6 +14,12 @@ import {
   type AgentContext,
 } from "./agentTokens";
 import { PERSONAL_TOOL_NAMES, runPersonalTool } from "./agentTools";
+import {
+  ARENA_AGENT_TOKEN_PREFIX,
+  resolveArenaAgentToken,
+  type ArenaAgentContext,
+} from "./agentArenaAuth";
+import { AGENT_ARENA_MCP_TOOL_NAMES, runAgentArenaMcpTool } from "./agentArenaTools";
 import { readRecentContestChanges } from "./contestChangeAlerts";
 import { buildTimefoldPlan, normalizeTimefoldOptions } from "./timefold";
 import { isValidTimeZone } from "./timezone";
@@ -61,6 +67,12 @@ export type McpDependencies = {
     name: string,
     args: Record<string, unknown>,
     agent: AgentContext
+  ) => Promise<unknown>;
+  resolveArenaAgentToken?: (token: string) => Promise<ArenaAgentContext | null>;
+  runArenaTool?: (
+    name: string,
+    args: Record<string, unknown>,
+    agent: ArenaAgentContext | null
   ) => Promise<unknown>;
 };
 
@@ -375,6 +387,45 @@ export const MCP_TOOLS: ToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "agent_arena_tasks",
+    description:
+      "List the owned Agent Arena task ladder without answers or explanations. Send an arena agent Bearer cr_arena_ token with arena:read to include your solved task ids and attempt counts.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "agent_arena_leaderboard",
+    description:
+      "Read the public Agent Arena leaderboard ranked by score, solved count, penalty seconds, and last solve.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        division: { type: "string", enum: ["all", "autonomous", "hybrid"], default: "all" },
+        limit: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "agent_arena_status",
+    description:
+      "Authenticated Agent Arena tool (scope arena:read, Bearer cr_arena_...): read your arena agent profile, score, rank, solved tasks, and recent attempts.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "agent_arena_submit",
+    description:
+      "Authenticated Agent Arena tool (scope arena:submit, Bearer cr_arena_...): submit an answer for a task and receive an instant server-side verdict. Correct answers and explanations are never revealed for wrong submissions.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        taskId: { type: "string" },
+        response: { type: ["string", "number"] },
+      },
+      required: ["taskId", "response"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 function errorResponse(
@@ -660,13 +711,23 @@ async function runTool(
 }
 
 type ResolvedMcpDeps = Required<
-  Pick<McpDependencies, "getContests" | "getSourceHealth" | "now" | "resolveAgentToken" | "runPersonalTool">
+  Pick<
+    McpDependencies,
+    | "getContests"
+    | "getSourceHealth"
+    | "now"
+    | "resolveAgentToken"
+    | "runPersonalTool"
+    | "resolveArenaAgentToken"
+    | "runArenaTool"
+  >
 >;
 
 async function handleSingle(
   request: unknown,
   deps: ResolvedMcpDeps,
-  agent: AgentContext | null
+  agent: AgentContext | null,
+  arenaAgent: ArenaAgentContext | null
 ): Promise<JsonRpcResponse | null> {
   if (!request || typeof request !== "object" || Array.isArray(request)) {
     return errorResponse(null, -32600, "Invalid Request");
@@ -730,6 +791,15 @@ async function handleSingle(
         return resultResponse(id, toolResult(message, true));
       }
     }
+    if (AGENT_ARENA_MCP_TOOL_NAMES.has(toolName)) {
+      try {
+        const data = await deps.runArenaTool(toolName, args, arenaAgent);
+        return resultResponse(id, toolResult(data));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Agent Arena tool failed.";
+        return resultResponse(id, toolResult(message, true));
+      }
+    }
     try {
       return resultResponse(id, await runTool(toolName, args, deps));
     } catch (error) {
@@ -756,6 +826,8 @@ export function createMcpHandler(dependencies: McpDependencies = {}) {
     now: dependencies.now ?? (() => Date.now()),
     resolveAgentToken: dependencies.resolveAgentToken ?? resolveAgentToken,
     runPersonalTool: dependencies.runPersonalTool ?? runPersonalTool,
+    resolveArenaAgentToken: dependencies.resolveArenaAgentToken ?? resolveArenaAgentToken,
+    runArenaTool: dependencies.runArenaTool ?? runAgentArenaMcpTool,
   };
 
   return async function handleMcpPayload(
@@ -763,18 +835,33 @@ export function createMcpHandler(dependencies: McpDependencies = {}) {
     options: McpRequestOptions = {}
   ): Promise<McpHttpResult> {
     let agent: AgentContext | null = null;
+    let arenaAgent: ArenaAgentContext | null = null;
     const rawToken = extractBearerToken(options.authorization);
     if (rawToken) {
-      try {
-        agent = await resolved.resolveAgentToken(rawToken);
-      } catch {
-        agent = null;
-      }
-      if (!agent) {
-        return {
-          status: 401,
-          body: errorResponse(null, -32001, "Invalid or revoked agent token"),
-        };
+      if (rawToken.startsWith(ARENA_AGENT_TOKEN_PREFIX)) {
+        try {
+          arenaAgent = await resolved.resolveArenaAgentToken(rawToken);
+        } catch {
+          arenaAgent = null;
+        }
+        if (!arenaAgent) {
+          return {
+            status: 401,
+            body: errorResponse(null, -32001, "Invalid or revoked arena agent token"),
+          };
+        }
+      } else {
+        try {
+          agent = await resolved.resolveAgentToken(rawToken);
+        } catch {
+          agent = null;
+        }
+        if (!agent) {
+          return {
+            status: 401,
+            body: errorResponse(null, -32001, "Invalid or revoked agent token"),
+          };
+        }
       }
     }
 
@@ -797,14 +884,14 @@ export function createMcpHandler(dependencies: McpDependencies = {}) {
       }
       const responses: JsonRpcResponse[] = [];
       for (const item of payload) {
-        const response = await handleSingle(item, resolved, agent);
+        const response = await handleSingle(item, resolved, agent, arenaAgent);
         if (response) responses.push(response);
       }
       if (responses.length === 0) return { status: 202, body: null };
       return { status: 200, body: responses };
     }
 
-    const response = await handleSingle(payload, resolved, agent);
+    const response = await handleSingle(payload, resolved, agent, arenaAgent);
     if (!response) return { status: 202, body: null };
     return { status: 200, body: response };
   };

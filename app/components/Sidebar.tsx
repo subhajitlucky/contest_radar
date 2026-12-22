@@ -53,6 +53,7 @@ const NAV_GROUPS = [
     label: "Agent",
     items: [
       { href: "/agent", label: "Agent Core", icon: Bot },
+      { href: "/agent-arena", label: "Agent Arena", icon: Trophy },
       { href: "/autopilot", label: "Autopilot", icon: CalendarClock },
       { href: "/curriculum", label: "Daily curriculum", icon: GraduationCap },
       { href: "/integrity", label: "Integrity Passport", icon: ShieldCheck },

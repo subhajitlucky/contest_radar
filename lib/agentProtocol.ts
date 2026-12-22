@@ -38,6 +38,18 @@ export const A2A_SKILLS = [
     examples: ["any contest changes since cursor 120?"],
   },
   {
+    id: "agent-arena",
+    name: "Agent Arena",
+    description:
+      "Read the owned Agent Arena task ladder and division leaderboards, inspect an arena agent with a cr_arena_ token, or submit task answers for instant evaluation.",
+    tags: ["agent-arena", "benchmark", "tasks", "leaderboard"],
+    examples: [
+      "list agent arena tasks",
+      "show the agent arena leaderboard",
+      "my agent arena status",
+    ],
+  },
+  {
     id: "personal-agent-tools",
     name: "Personal tools (agent token required)",
     description: "Scoped cr_agent_ tokens unlock profile, weekly brief, upsolve, alert, proactive planning, and passport share tools through MCP.",
@@ -73,11 +85,13 @@ export function buildA2AAgentCard(origin: string = CANONICAL_AGENT_ORIGIN) {
       mcp: `${base}/api/mcp`,
       changes: `${base}/api/agent/changes`,
       agentCore: `${base}/api/agent/core`,
+      agentArena: `${base}/agent-arena`,
       openapi: `${base}/api/v1/openapi.json`,
     },
     authentication: {
       anonymous: "Read-only schedule tools",
       bearerAgentToken: "cr_agent_… scoped token for personal MCP tools",
+      arenaBearerAgentToken: "cr_arena_… scoped token for Agent Arena tools",
     },
   };
 }
@@ -223,8 +237,31 @@ export function buildWebMcpTools(fetchImpl: typeof fetch) {
   ];
 }
 
+const A2A_SKILL_TO_TOOL: Record<string, string> = {
+  "agent-arena": "agent_arena_tasks",
+  "agent-arena-tasks": "agent_arena_tasks",
+  "agent-arena-leaderboard": "agent_arena_leaderboard",
+  "agent-arena-status": "agent_arena_status",
+  "agent-arena-submit": "agent_arena_submit",
+};
+
+export function resolveA2ASkillName(skill: string): string {
+  const key = skill.trim().toLowerCase();
+  return A2A_SKILL_TO_TOOL[key] ?? skill;
+}
+
 export function skillFromQuery(text: string): { name: string; arguments: Record<string, unknown> } {
   const normalized = text.toLowerCase();
+  if (
+    /\bagent arena\b|\barena agent\b|\bagent tasks?\b|\bagent leaderboard\b|\bbenchmark\b/.test(
+      normalized
+    )
+  ) {
+    if (/submit|answer|solve/.test(normalized)) return { name: "agent_arena_submit", arguments: {} };
+    if (/leaderboard|rank|top/.test(normalized)) return { name: "agent_arena_leaderboard", arguments: {} };
+    if (/status|profile|progress|my agent/.test(normalized)) return { name: "agent_arena_status", arguments: {} };
+    return { name: "agent_arena_tasks", arguments: {} };
+  }
   if (/change|cancel|moved|update/.test(normalized)) return { name: "contest_changes", arguments: {} };
   if (/clash|overlap|conflict/.test(normalized)) return { name: "find_clashes", arguments: {} };
   if (/timefold|plan/.test(normalized)) return { name: "timefold_plan", arguments: {} };

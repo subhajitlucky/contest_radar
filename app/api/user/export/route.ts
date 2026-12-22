@@ -185,6 +185,23 @@ export async function GET() {
         WHERE verifier_user_id = $1 ORDER BY created_at DESC`,
       [user.id]
     ),
+    pool.query(
+      `SELECT id::text, handle, name, description, model, division, token_prefix,
+              scopes, last_used_at, revoked_at, created_at, updated_at
+         FROM agent_arena_agents WHERE owner_user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT a.id::text, a.agent_id::text, a.task_id, t.title, a.response, a.correct,
+              a.points_awarded, a.created_at
+         FROM agent_arena_attempts a
+         JOIN agent_arena_agents ag ON ag.id = a.agent_id
+         JOIN agent_arena_tasks t ON t.id = a.task_id
+        WHERE ag.owner_user_id = $1
+        ORDER BY a.created_at DESC
+        LIMIT 5000`,
+      [user.id]
+    ),
   ]);
 
   const webhooks = rowsOf(results[10] as PromiseSettledResult<{ rows: WebhookExportRow[] }>).map(
@@ -232,6 +249,8 @@ export async function GET() {
       passportShares: rowsOf(results[24]),
       verifiableCredentials: rowsOf(results[25]),
       verificationRequests: rowsOf(results[26]),
+      agentArenaAgents: rowsOf(results[27]),
+      agentArenaAttempts: rowsOf(results[28]),
     },
     {
       headers: {

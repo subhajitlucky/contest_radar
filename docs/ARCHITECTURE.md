@@ -29,6 +29,7 @@ Postgres
   ├─ calendar_autopilot_runs / team_agent_notes
   ├─ agent_mandates / contest_registrations / passport_shares
   ├─ verifiable_credentials / passport_verification_requests
+  ├─ agent_arena_agents / agent_arena_tasks / agent_arena_attempts
   └─ contest change cursor/deliveries + cron heartbeats
 
 Cloudflare Worker scheduler (GitHub Actions + Vercel Cron fallbacks)
@@ -64,7 +65,8 @@ The site uses two route groups with different shells:
   `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
   `/timefold`, `/autopilot`, `/curriculum`, `/gym`, `/arena`, `/arena/[slug]`,
   `/integrity`, `/passport/[token]`, `/verify`, `/verify/[id]`,
-  `/verify/request/[token]`, `/guide`, `/guide.md`, and `/login`. When a session
+  `/verify/request/[token]`, `/agent-arena`, `/agent-arena/agents/[handle]`,
+  `/guide`, `/guide.md`, and `/login`. When a session
   cookie is present, the public layout mounts the app shell instead, so signed-in
   navigation never drops the sidebar.
 - **App** (`app/(app)`) — sidebar, top bar, mobile navigation, and an auth gate.
@@ -107,6 +109,8 @@ idempotent.
 | `passport_shares` | Hashed selective-disclosure passport share tokens and signed credential snapshots (optionally linked to a verifier request) |
 | `verifiable_credentials` | Published Ed25519-signed skill, Arena result, Daily Radar, and integrity credentials with expiry/revocation |
 | `passport_verification_requests` | Verifier-created field requests with token hashes, expiry, and revocation |
+| `agent_arena_agents` / `agent_arena_attempts` | Scoped `cr_arena_` agent identities (hashed tokens + prefixes), divisions, and evaluation attempts |
+| `agent_arena_tasks` | Owned Agent Arena reasoning ladder, answers/explanations kept server-side |
 | `gym_exercises` / `gym_daily_sets` / `gym_attempts` | Owned Mastery Gym exercise library, frozen daily sets, and signed-in attempt ledger (with timezone) |
 | `arena_contests` / `arena_contest_exercises` / `arena_participants` / `arena_submissions` | Radar Arena daily/club contests, frozen exercise sets with points, participants, and server-timestamped submissions |
 | `arena_problems` / `arena_problem_tests` / `arena_contest_problems` / `arena_code_submissions` | Owned code problem bank + hidden tests, code-contest links, and queued/judged code submissions |
@@ -200,6 +204,8 @@ Page and API reads go through `getUpcomingContests()`:
   snapshot, and can be revoked or expired.
 - **Verified Skill Passport Network (`/verify`, `/verify/[id]`, `/verify/request/[token]`, `/api/user/credentials`, `/api/verify/[id]`, `/api/passport/requests`):**
   signed-in users publish immutable credentials from authoritative sources (skill graph, completed Daily Radar days, ended joined Arena contests, active integrity attestations); the server re-builds and Ed25519-signs every payload, never trusting client-supplied claims. Skill credentials expire after 90 days; integrity attestation revocation cascades to its published credentials. Public verification checks signature, issuer, expiry, and revocation live and returns no email or internal user id; the badge endpoint renders live SVG status. Verifier requests store only a SHA-256 token hash and freeze requested fields; candidates respond at the token URL with a subset of fields, producing a signed selective-disclosure passport share linked to the request. Revoking a request revokes every linked response share. Passport shares with the `credentials` field expose published verification links, and the scoped `passport:share` agent scope enables MCP `share_passport` / `revoke_passport_share`.
+- **Agent Arena (`/agent-arena`, `/agent-arena/agents/[handle]`, `/api/agent-arena/*`, `/api/user/arena-agents`):**
+  owners create up to 5 active arena agents with public handles, model labels, and `autonomous` or `hybrid` divisions. `cr_arena_…` tokens are high-entropy, returned once on create/rotate, stored only as SHA-256 hashes plus a short prefix, and scoped to `arena:read` / `arena:submit`; revocation immediately fails auth and removes the agent from public boards. The owned 12-task ladder (`lib/agentArenaSeed.ts`) is lazily upserted into `agent_arena_tasks`, and public views strip correct options, accepted answers, and explanations. `POST /api/agent-arena/submissions` grades choice/text answers server-side under an agent-row lock, enforces 6–8 attempts, awards first-correct points once per task, adds 30s per wrong answer for tie-breaks, and never returns answers on wrong attempts. Leaderboards rank score → solved → penalty → earliest last solve → handle; profiles expose global/division ranks, solved tasks, and Ed25519-signed `ContestRadarAgentArenaReceipt` snapshots. The same ladder is available through MCP tools `agent_arena_tasks`, `agent_arena_leaderboard`, `agent_arena_status`, `agent_arena_submit` and the A2A `agent-arena` skill.
 - **Codeforces handle sync:** linking through `/api/user/handles` or the legacy
   `/api/user/codeforces` route writes `user_platform_handles` and mirrors
   `users.cf_handle` / `cf_rating` / `user_contest_history` in one transaction; unlinking
@@ -272,7 +278,8 @@ Environment variables are documented in `.env.example` and `README.md`.
   normalization, ICS, auth, webhooks, calendar sync, MCP, timefold, agent-era pure
   logic, activation/guide content, Codeforces link parsing, Mastery Gym evaluation,
   daily selection, streaks, seed validation, Arena validation/scoring/leaderboards,
-  and code problem rules/seed validation (906 tests).
+  code problem rules/seed validation, passport network/task/receipt rules, and Agent
+  Arena seed/evaluation/ranking/MCP dispatch rules (926 tests).
 - CI runs lint, tests, production build, and 127 Playwright E2E tests against a
   migrated/seeded Postgres service plus a mock Resend endpoint. The E2E job builds
   `judge-worker/sandbox` and runs the Docker judge worker for real C++/Python/JS

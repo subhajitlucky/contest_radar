@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   Bell,
+  Bot,
   BookOpen,
   CalendarDays,
   Code2,
@@ -49,6 +50,7 @@ export default function CommandPalette() {
       { id: "overview", label: "Overview", hint: "Your radar", keywords: "home start radar overview", icon: LayoutGrid, run: go("/dashboard") },
       { id: "contests", label: "All contests", hint: "Browse the schedule", keywords: "contests schedule upcoming", icon: CalendarDays, run: go("/contests") },
       { id: "arena", label: "Radar Arena", hint: "Owned contests & club rounds", keywords: "arena contest compete leaderboard club host daily", icon: Flag, run: go("/arena") },
+      { id: "agent-arena", label: "Agent Arena", hint: "Scoped agents, task ladder & receipts", keywords: "agent arena bot ai tasks benchmark leaderboard mcp a2a", icon: Bot, run: go("/agent-arena") },
       { id: "alerts", label: "Set up alerts", hint: "Telegram and email", keywords: "alerts reminders notify telegram email", icon: Bell, run: go("/alerts") },
       { id: "practice", label: "Practice", hint: "Curated practice links", keywords: "practice problems dsa", icon: BookOpen, run: go("/practice") },
       { id: "gym", label: "Mastery Gym", hint: "Daily Radar + owned drills", keywords: "gym daily radar debug predict complexity exercises practice", icon: Dumbbell, run: go("/gym") },

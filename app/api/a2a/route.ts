@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { buildA2AAgentCard, skillFromQuery } from "@/lib/agentProtocol";
+import { buildA2AAgentCard, resolveA2ASkillName, skillFromQuery } from "@/lib/agentProtocol";
 import { handleMcpPayload } from "@/lib/mcp";
 import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       ? (metadata.arguments as Record<string, unknown>)
       : {};
   const inferred = requestedSkill
-    ? { name: requestedSkill, arguments: requestedArgs }
+    ? { name: resolveA2ASkillName(requestedSkill), arguments: requestedArgs }
     : skillFromQuery(text || "upcoming contests");
 
   const mcp = await handleMcpPayload(
