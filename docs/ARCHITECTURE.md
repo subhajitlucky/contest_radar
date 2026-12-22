@@ -30,7 +30,7 @@ Postgres
   ├─ agent_mandates / contest_registrations / passport_shares
   ├─ verifiable_credentials / passport_verification_requests
   ├─ agent_arena_agents / agent_arena_tasks / agent_arena_attempts
-  ├─ arena_code_runs
+  ├─ arena_code_runs / analytics_events / judge_worker_heartbeats
   └─ contest change cursor/deliveries + cron heartbeats
 
 Cloudflare Worker scheduler (GitHub Actions + Vercel Cron fallbacks)
@@ -116,6 +116,8 @@ idempotent.
 | `arena_contests` / `arena_contest_exercises` / `arena_participants` / `arena_submissions` | Radar Arena daily/club contests, frozen exercise sets with points, participants, and server-timestamped submissions |
 | `arena_problems` / `arena_problem_tests` / `arena_contest_problems` / `arena_code_submissions` | Owned 12-problem code bank + hidden tests, code-contest links, queued/judged submissions with optional Agent Bridge attribution |
 | `arena_code_runs` | Sandboxed sample/custom runs isolated from judged scoring |
+| `analytics_events` | Privacy-safe first-party page views: sanitized route pattern, random browser session id, referrer host, country, device class, optional signed-in user; no IP stored |
+| `judge_worker_heartbeats` | Always-on/scheduled worker liveness, version, sandbox image, processed count, current job |
 
 ## Contest schedule storage
 
@@ -213,6 +215,12 @@ Page and API reads go through `getUpcomingContests()`:
   `users.cf_handle` / `cf_rating` / `user_contest_history` in one transaction; unlinking
   clears both. A backfill migration reconciles pre-existing rows.
 
+## Analytics & judge worker liveness
+
+- `app/components/AnalyticsTracker.tsx` sends one beacon per SPA route change (skips DNT and `/offline`) to `POST /api/analytics/collect`; `lib/analytics.ts` collapses token/ID path segments, strips queries, parses referrer hosts, and classifies device/bot classes without storing raw user agents or IP addresses.
+- `GET /api/admin/analytics?days=N` requires `Authorization: Bearer COMMUNITY_MODERATION_TOKEN` and returns IST day/period metrics, live 5-minute sessions, top pages/referrers/countries/devices, and funnel counts derived from owned product tables. `/admin/analytics` renders the same summary privately.
+- Always-on worker deployment: `judge-worker/Dockerfile` (Node 22 + Docker CLI), `judge-worker/docker-compose.yml` (mounts `/var/run/docker.sock` and host `/tmp:/tmp`, restart unless-stopped), and `judge-worker/deploy-vps.sh` (builds sandbox + worker images, writes `.env` mode 600, starts compose). Worker posts heartbeats to `POST /api/judge/heartbeat`; `getArenaJudgeStatus` reports `workersOnline`, active jobs, queue depths, and last heartbeat.
+
 ## Alerts
 
 `/api/alerts/cron` is the single scheduled sender:
@@ -282,7 +290,8 @@ Environment variables are documented in `.env.example` and `README.md`.
   daily selection, streaks, seed validation, Arena validation/scoring/leaderboards,
   code problem rules/seed validation, passport network/task/receipt rules, and Agent
   Arena seed/evaluation/ranking/MCP dispatch rules, Arena Studio run validation/output
-  comparison, and 12-problem code archive rules (931 tests).
+  comparison, 12-problem code archive rules, and analytics privacy/validation helpers
+  (935 tests).
 - CI runs lint, tests, production build, and 127 Playwright E2E tests against a
   migrated/seeded Postgres service plus a mock Resend endpoint. The E2E job builds
   `judge-worker/sandbox` and runs the Docker judge worker for real C++/Python/JS

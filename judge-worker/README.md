@@ -60,7 +60,14 @@ Flags: `--once` (drain queue and exit), `--max-seconds N` (stop after N seconds;
 
 The worker needs access to a Docker daemon and should run on an always-on container/VM host or CI runner with ephemeral VMs. It does **not** need database credentials.
 
-- **Always-on host (recommended):** build the sandbox image on the host, install Node 22, run `node judge-worker/worker.mjs --poll-ms 1500` under systemd/supervisor with `JUDGE_WORKER_URL=https://contestradar.vercel.app` and `JUDGE_WORKER_TOKEN` set to the same value as Vercel.
+- **Always-on host (recommended) — one-command VPS deploy:** use any Docker-capable Linux VPS (Hetzner, DigitalOcean, EC2, etc.) with outbound HTTPS access only; no inbound ports are required.
+  ```bash
+  git clone https://github.com/subhajitlucky/contest_radar.git
+  cd contest_radar
+  JUDGE_WORKER_TOKEN="<same token as Vercel Production>" ./judge-worker/deploy-vps.sh
+  ```
+  This builds `contestradar-judge-sandbox:latest`, builds the worker image (`judge-worker/Dockerfile` = Node 22 + Docker CLI), writes `judge-worker/.env` with mode 600, and starts `judge-worker/docker-compose.yml` with `restart: unless-stopped`. The worker container mounts `/var/run/docker.sock` and host `/tmp` at the identical `/tmp` path so host-Docker bind mounts resolve; it never receives database credentials. Verify with `docker compose -f judge-worker/docker-compose.yml logs -f judge-worker` and check `/api/arena/judge-status` (`workersOnline >= 1`, `online: true`).
+- **Heartbeats:** the worker posts `POST /api/judge/heartbeat` (worker id, version, sandbox image, processed count, current job) on startup, every ~10s while idle, and after each verdict. The public judge status endpoint and Arena Studio indicator use heartbeats within the last 45s to report `workersOnline` and `online`.
 - **GitHub Actions fallback:** `.github/workflows/judge-worker.yml` builds the sandbox image and runs the worker on GitHub's ephemeral runners on a 5-minute schedule (plus manual dispatch). Latency for verdicts can be up to a few minutes when no always-on worker is running.
 
 Set `JUDGE_WORKER_TOKEN` on Vercel Production and configure the same secret in GitHub (`JUDGE_WORKER_TOKEN`). If the app does not have `JUDGE_WORKER_TOKEN`, `/api/judge/claim` and `/api/judge/complete` return 503 and code submissions stay queued (never lost).

@@ -23,6 +23,8 @@ const WORKER_ID =
   process.env.JUDGE_WORKER_ID?.trim() || `${os.hostname()}-${process.pid}-${randomBytes(3).toString("hex")}`;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 const COMPILE_TIMEOUT_MS = 30_000;
+const WORKER_VERSION = "1.2.0";
+let lastHeartbeatAt = 0;
 
 function parseArgs(argv) {
   const parsed = {
@@ -424,6 +426,31 @@ async function judgeSubmission(submission) {
   }
 }
 
+async function sendHeartbeat(extra = {}) {
+  try {
+    const response = await fetch(`${WORKER_URL}/api/judge/heartbeat`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${WORKER_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        workerId: WORKER_ID,
+        version: WORKER_VERSION,
+        sandboxImage: SANDBOX_IMAGE,
+        processedCount: extra.processedCount ?? 0,
+        currentJob: extra.currentJob ?? null,
+      }),
+    });
+    lastHeartbeatAt = Date.now();
+    if (!response.ok && !extra.quiet) {
+      log(`heartbeat failed with HTTP ${response.status}`);
+    }
+  } catch (error) {
+    if (!extra.quiet) log("heartbeat error:", error instanceof Error ? error.message : String(error));
+  }
+}
+
 async function claimRun() {
   const response = await fetch(`${WORKER_URL}/api/judge/claim-run`, {
     method: "POST",
@@ -599,8 +626,12 @@ async function main() {
   let processed = 0;
   let idleRounds = 0;
   log(`started for ${WORKER_URL} using ${SANDBOX_IMAGE}${args.once ? " (once)" : ""}`);
+  await sendHeartbeat({ processedCount: processed });
 
   while (Date.now() < deadline) {
+    if (Date.now() - lastHeartbeatAt > 10_000) {
+      await sendHeartbeat({ processedCount: processed });
+    }
     let submission = null;
     let run = null;
     try {
@@ -629,6 +660,7 @@ async function main() {
     }
     idleRounds = 0;
     if (submission) {
+      await sendHeartbeat({ processedCount: processed, currentJob: `submission:${submission.id}`, quiet: true });
       let result;
       try {
         result = await judgeSubmission(submission);
@@ -649,16 +681,19 @@ async function main() {
         log(
           `submission ${result.submissionId}: ${result.verdict} (${result.passedTests}/${result.totalTests}, ${result.runtimeMs}ms)`
         );
+        await sendHeartbeat({ processedCount: processed });
       } catch (error) {
         log("complete error:", error instanceof Error ? error.message : String(error));
         if (args.once) break;
       }
     } else if (run) {
+      await sendHeartbeat({ processedCount: processed, currentJob: `run:${run.id}`, quiet: true });
       const runResult = await judgeRun(run);
       try {
         await completeRun(runResult);
         processed += 1;
         log(`run ${runResult.runId}: ${runResult.verdict} (${runResult.runtimeMs}ms)`);
+        await sendHeartbeat({ processedCount: processed });
       } catch (error) {
         log("run complete error:", error instanceof Error ? error.message : String(error));
         if (args.once) break;
@@ -666,6 +701,7 @@ async function main() {
     }
     if (args.once && processed >= 25) break;
   }
+  await sendHeartbeat({ processedCount: processed, quiet: true });
   log(`finished; processed ${processed} submission(s) in ${Math.round((Date.now() - startedAt) / 1000)}s (idle rounds: ${idleRounds})`);
 }
 

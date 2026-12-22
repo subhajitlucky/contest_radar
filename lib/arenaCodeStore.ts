@@ -1,4 +1,5 @@
 import { getPool } from "./db";
+import { loadJudgeWorkerSummary } from "./judgeWorkerStore";
 import {
   ARENA_CODE_MAX_PENDING_PER_CONTEST,
   type ArenaCodeLanguage,
@@ -943,13 +944,16 @@ export interface ArenaJudgeStatus {
   judging: number;
   runsQueued: number;
   runsJudging: number;
+  workersOnline: number;
+  workersActiveJobs: number;
+  lastHeartbeatAt: string | null;
   lastCompletedAt: string | null;
   online: boolean;
 }
 
 export async function getArenaJudgeStatus(): Promise<ArenaJudgeStatus> {
   const pool = getPool();
-  const [submissions, runs] = await Promise.all([
+  const [submissions, runs, workerSummary] = await Promise.all([
     pool.query<{ queued: number; judging: number; last_completed: Date | string | null }>(
       `SELECT COUNT(*) FILTER (WHERE status = 'queued')::int AS queued,
               COUNT(*) FILTER (WHERE status = 'judging')::int AS judging,
@@ -962,6 +966,7 @@ export async function getArenaJudgeStatus(): Promise<ArenaJudgeStatus> {
               MAX(judged_at) AS last_completed
          FROM arena_code_runs`
     ),
+    loadJudgeWorkerSummary(),
   ]);
   const lastDates = [submissions.rows[0]?.last_completed, runs.rows[0]?.last_completed]
     .filter((value): value is Date | string => value !== null && value !== undefined)
@@ -972,13 +977,15 @@ export async function getArenaJudgeStatus(): Promise<ArenaJudgeStatus> {
   const judging = Number(submissions.rows[0]?.judging ?? 0);
   const runsQueued = Number(runs.rows[0]?.queued ?? 0);
   const runsJudging = Number(runs.rows[0]?.judging ?? 0);
-  const recentlyCompleted = lastCompletedMs !== null && Date.now() - lastCompletedMs <= 10 * 60 * 1000;
   return {
     queued,
     judging,
     runsQueued,
     runsJudging,
+    workersOnline: workerSummary.workersOnline,
+    workersActiveJobs: workerSummary.activeJobs,
+    lastHeartbeatAt: workerSummary.lastHeartbeatAt,
     lastCompletedAt: lastCompletedMs !== null ? new Date(lastCompletedMs).toISOString() : null,
-    online: judging + runsJudging > 0 || recentlyCompleted,
+    online: workerSummary.workersOnline > 0 || judging + runsJudging > 0,
   };
 }

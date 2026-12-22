@@ -1,0 +1,23 @@
+services:
+  judge-worker:
+    build:
+      context: ..
+      dockerfile: judge-worker/Dockerfile
+    image: contestradar-judge-worker:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      TMPDIR: /tmp
+      JUDGE_SANDBOX_IMAGE: ${JUDGE_SANDBOX_IMAGE:-contestradar-judge-sandbox:latest}
+    volumes:
+      # Trusted worker needs the host Docker daemon to launch isolated sandbox containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Host /tmp is mounted at the identical path so container-created workdirs are
+      # visible to the host Docker daemon as bind mounts for sandbox containers.
+      - /tmp:/tmp
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

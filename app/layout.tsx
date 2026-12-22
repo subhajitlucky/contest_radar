@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
+import AnalyticsTracker from "@/app/components/AnalyticsTracker";
 import OfflineIndicator from "@/app/components/OfflineIndicator";
 import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
 import WebMcpBridge from "@/app/components/WebMcpBridge";
@@ -88,6 +89,7 @@ export default async function RootLayout({
         {children}
         <ServiceWorkerRegister />
         <WebMcpBridge />
+        <AnalyticsTracker />
         <Analytics />
       </body>
     </html>

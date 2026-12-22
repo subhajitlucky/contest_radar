@@ -60,6 +60,8 @@ interface JudgeStatus {
   judging: number;
   runsQueued: number;
   runsJudging: number;
+  workersOnline?: number;
+  lastHeartbeatAt?: string | null;
   lastCompletedAt: string | null;
 }
 
@@ -526,9 +528,11 @@ export default function ArenaCodeRunner({
                   : "border-line bg-panel-2 text-muted"
               }`}
               title={
-                judgeStatus?.lastCompletedAt
-                  ? `Last verdict ${formatTime(judgeStatus.lastCompletedAt)}`
-                  : "Waiting for judge activity"
+                judgeStatus?.workersOnline
+                  ? `${judgeStatus.workersOnline} always-on worker${judgeStatus.workersOnline === 1 ? "" : "s"} online${judgeStatus.lastHeartbeatAt ? ` · last heartbeat ${formatTime(judgeStatus.lastHeartbeatAt)}` : ""}`
+                  : judgeStatus?.lastCompletedAt
+                    ? `Last verdict ${formatTime(judgeStatus.lastCompletedAt)}`
+                    : "Waiting for judge activity"
               }
             >
               <span

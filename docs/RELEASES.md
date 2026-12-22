@@ -70,7 +70,9 @@ SELECT
   to_regclass('public.agent_arena_agents') IS NOT NULL AS agent_arena_agents,
   to_regclass('public.agent_arena_tasks') IS NOT NULL AS agent_arena_tasks,
   to_regclass('public.agent_arena_attempts') IS NOT NULL AS agent_arena_attempts,
-  to_regclass('public.arena_code_runs') IS NOT NULL AS arena_code_runs;
+  to_regclass('public.arena_code_runs') IS NOT NULL AS arena_code_runs,
+  to_regclass('public.analytics_events') IS NOT NULL AS analytics_events,
+  to_regclass('public.judge_worker_heartbeats') IS NOT NULL AS judge_worker_heartbeats;
 
 SELECT column_name
 FROM information_schema.columns
@@ -114,6 +116,8 @@ Smoke-test the deployed app:
   submit a task answer, and check the division leaderboard and agent receipt.
 - Open `/arena/problems`, browse the 12-problem archive, and verify a live code contest
   opens Arena Studio with editor, sample/custom Run, submission history, and Agent Bridge.
+- Open `/admin/analytics` with the moderation token and confirm visitors/funnel load; check
+  `GET /api/arena/judge-status` for worker heartbeats (`workersOnline`) after deploying the VPS worker.
 - Optional public checks: `/.well-known/agent-card.json` and
   `/api/contests/snapshot/key`.
 

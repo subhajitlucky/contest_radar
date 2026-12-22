@@ -21,7 +21,10 @@ export default function PrivacyPage() {
             <h2 className="text-base font-semibold text-ink">Website</h2>
             <p className="mt-2">
               ContestRadar does not require an account to browse contests. We use Vercel Web
-              Analytics for aggregate page views. We do not sell data or run third-party ad
+              Analytics for aggregate page views, plus first-party aggregate page analytics
+              (route pattern, random browser session id, referrer host, coarse device/country,
+              and signed-in status when applicable) stored in our own database without storing
+              your IP address. We do not sell data or run third-party ad
               trackers. Local preferences (theme, timezone, saved filters, companions,
               favorites before sync, and recent handles) stay in your browser storage.
             </p>
