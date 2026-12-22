@@ -47,10 +47,11 @@ jobs:
         run: docker build -t "$JUDGE_SANDBOX_IMAGE" judge-worker/sandbox
 
       - name: Run judge worker
+        id: worker
         run: node judge-worker/worker.mjs --max-seconds "${{ inputs.worker_seconds || '1700' }}" --poll-ms 1000
 
       - name: Queue next continuous worker cycle
-        if: always()
+        if: ${{ always() && !cancelled() && steps.worker.outcome != 'skipped' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
