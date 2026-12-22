@@ -48,7 +48,9 @@ test.describe("Google OAuth sign-in", () => {
     expect(callback.headers()["location"]).toContain("/login?error=google_failed");
 
     await page.goto("/login?error=google_cancelled");
-    await expect(page.getByRole("alert")).toContainText("Google sign-in was cancelled");
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Google sign-in was cancelled" }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Continue with Google" })).toBeVisible();
   });
 });
