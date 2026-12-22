@@ -10,6 +10,7 @@ export const AGENT_SCOPES = [
   "profile:read",
   "alerts:write",
   "upsolve:write",
+  "passport:share",
 ] as const;
 
 export type AgentScope = (typeof AGENT_SCOPES)[number];
@@ -18,6 +19,7 @@ export const AGENT_SCOPE_LABELS: Record<AgentScope, string> = {
   "profile:read": "Read profile, rating, and weekly brief",
   "alerts:write": "Manage email alerts, digest, and snoozes",
   "upsolve:write": "Add and complete upsolve queue items",
+  "passport:share": "Create and revoke selective-disclosure passport share links",
 };
 
 export type AgentContext = {

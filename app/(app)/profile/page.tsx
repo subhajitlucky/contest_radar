@@ -13,6 +13,7 @@ import ManageAlerts from "./ManageAlerts";
 import PassportPanel from "./PassportPanel";
 import PasswordSettings from "./PasswordSettings";
 import PerformanceSection from "./PerformanceSection";
+import PublishedCredentialsPanel from "./PublishedCredentialsPanel";
 import RatingLookup from "./RatingLookup";
 import SkillGraphPanel from "./SkillGraphPanel";
 import SyncFavorites from "./SyncFavorites";
@@ -292,6 +293,12 @@ export default async function ProfilePage() {
       {user && (
         <section className="px-4 pt-4 sm:px-6 lg:px-8">
           <PassportPanel />
+        </section>
+      )}
+
+      {user && (
+        <section className="px-4 pt-4 sm:px-6 lg:px-8">
+          <PublishedCredentialsPanel />
         </section>
       )}
 

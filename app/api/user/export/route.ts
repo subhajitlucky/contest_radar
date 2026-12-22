@@ -167,8 +167,22 @@ export async function GET() {
       [user.id]
     ),
     pool.query(
-      `SELECT id::text, label, fields, credential, created_at, expires_at, revoked_at
+      `SELECT id::text, label, fields, credential, created_at, expires_at, revoked_at,
+              request_id::text
          FROM passport_shares WHERE user_id = $1 ORDER BY created_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, credential_type, source_key, title, credential, signature,
+              key_id, public_key, issued_at, expires_at, revoked_at
+         FROM verifiable_credentials WHERE user_id = $1 ORDER BY issued_at DESC`,
+      [user.id]
+    ),
+    pool.query(
+      `SELECT id::text, verifier_name, verifier_type, note, requested_fields,
+              expires_at, revoked_at, created_at
+         FROM passport_verification_requests
+        WHERE verifier_user_id = $1 ORDER BY created_at DESC`,
       [user.id]
     ),
   ]);
@@ -216,6 +230,8 @@ export async function GET() {
       agentMandates: rowsOf(results[22]),
       contestRegistrations: rowsOf(results[23]),
       passportShares: rowsOf(results[24]),
+      verifiableCredentials: rowsOf(results[25]),
+      verificationRequests: rowsOf(results[26]),
     },
     {
       headers: {

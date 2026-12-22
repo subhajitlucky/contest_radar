@@ -29,7 +29,7 @@ import PrintGuideButton from "./PrintGuideButton";
 export const metadata: Metadata = {
   title: "ContestRadar Guide — How to use every feature",
   description:
-    "A simple, complete guide to ContestRadar: schedules and alerts, Timefold and Autopilot planning, contest-day Companion and Copilot, practice, post-mortems, Ghost Coach, Agent Core, integrity passports, teams, registrations, and developer APIs.",
+    "A simple, complete guide to ContestRadar: schedules and alerts, Timefold and Autopilot planning, contest-day Companion and Copilot, practice, post-mortems, Ghost Coach, Agent Core, integrity passports, Verified Skill Passport Network, teams, registrations, and developer APIs.",
 };
 
 export const dynamic = "force-dynamic";

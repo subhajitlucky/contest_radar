@@ -7,6 +7,7 @@ const SCOPES = [
   { id: "profile:read", label: "profile:read", note: "Read profile, skill graph, and weekly brief" },
   { id: "alerts:write", label: "alerts:write", note: "Manage email alerts, digest, and snoozes" },
   { id: "upsolve:write", label: "upsolve:write", note: "Add and complete upsolve items" },
+  { id: "passport:share", label: "passport:share", note: "Create and revoke selective-disclosure passport share links" },
 ] as const;
 
 type AgentTokenRow = {
@@ -40,7 +41,9 @@ export default function AgentTokens() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
-  const [scopes, setScopes] = useState<string[]>(SCOPES.map((scope) => scope.id));
+  const [scopes, setScopes] = useState<string[]>(
+    SCOPES.filter((scope) => scope.id !== "passport:share").map((scope) => scope.id)
+  );
   const [creating, setCreating] = useState(false);
   const [newToken, setNewToken] = useState("");
   const [copied, setCopied] = useState(false);

@@ -64,7 +64,9 @@ SELECT
   to_regclass('public.integrity_attestations') IS NOT NULL AS integrity_attestations,
   to_regclass('public.agent_mandates') IS NOT NULL AS agent_mandates,
   to_regclass('public.contest_registrations') IS NOT NULL AS contest_registrations,
-  to_regclass('public.passport_shares') IS NOT NULL AS passport_shares;
+  to_regclass('public.passport_shares') IS NOT NULL AS passport_shares,
+  to_regclass('public.verifiable_credentials') IS NOT NULL AS verifiable_credentials,
+  to_regclass('public.passport_verification_requests') IS NOT NULL AS passport_verification_requests;
 
 SELECT column_name
 FROM information_schema.columns
@@ -102,6 +104,8 @@ Smoke-test the deployed app:
 - Sign in, sign out, and create an account or sign in with a magic link.
 - Open the agent-era routes while signed in: `/agent`, `/autopilot`, `/curriculum`,
   `/registrations`, `/integrity`, `/copilot`, and `/profile`.
+- Open the Verified Skill Passport Network at `/verify`, publish a credential from
+  `/profile#published-credentials`, and check its `/verify/<id>` page and SVG badge.
 - Optional public checks: `/.well-known/agent-card.json` and
   `/api/contests/snapshot/key`.
 

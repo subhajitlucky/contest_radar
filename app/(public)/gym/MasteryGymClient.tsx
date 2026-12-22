@@ -27,6 +27,7 @@ import {
   type GymPublicExercise,
   type GymSource,
 } from "@/lib/gym";
+import PublishCredentialButton from "@/app/components/PublishCredentialButton";
 import ExerciseRunner from "./ExerciseRunner";
 
 interface DailyPayload {
@@ -446,6 +447,9 @@ export default function MasteryGymClient({
                         <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         {copiedReceipt ? "Copied" : "Copy credential JSON"}
                       </button>
+                    )}
+                    {daily?.dayKey && (
+                      <PublishCredentialButton credentialType="daily_radar" sourceKey={daily.dayKey} />
                     )}
                     {receipt?.valid && (
                       <span className="text-[10px] font-semibold text-emerald-400">

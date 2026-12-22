@@ -9,6 +9,7 @@ const publicRoutes = [
   "/timefold",
   "/alerts",
   "/credentials",
+  "/verify",
   "/login",
 ];
 

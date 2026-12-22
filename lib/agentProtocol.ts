@@ -40,7 +40,7 @@ export const A2A_SKILLS = [
   {
     id: "personal-agent-tools",
     name: "Personal tools (agent token required)",
-    description: "Scoped cr_agent_ tokens unlock profile, weekly brief, upsolve, alert, and proactive planning tools through MCP.",
+    description: "Scoped cr_agent_ tokens unlock profile, weekly brief, upsolve, alert, proactive planning, and passport share tools through MCP.",
     tags: ["personal", "mcp"],
     examples: ["use my cr_agent token to plan my week"],
   },

@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
 import { getPool, isDatabaseConfigured } from "./db";
 import { hashUserId } from "./credentials";
 import { getSkillGraphForUser } from "./skillGraph";
@@ -11,6 +12,7 @@ export const PASSPORT_FIELDS = [
   "integrity",
   "teams",
   "activity",
+  "credentials",
 ] as const;
 export type PassportField = (typeof PASSPORT_FIELDS)[number];
 
@@ -61,6 +63,15 @@ export interface PassportActivityItem {
   ratingDelta: number;
 }
 
+export interface PassportCredentialSummary {
+  id: string;
+  credentialType: string;
+  title: string;
+  issuedAt: string;
+  expiresAt: string | null;
+  verifyPath: string;
+}
+
 export interface FullPassport {
   "@context": string[];
   type: string[];
@@ -85,6 +96,7 @@ export interface FullPassport {
     integrity?: PassportIntegrity[];
     teams?: PassportTeam[];
     activity?: PassportActivityItem[];
+    credentials?: PassportCredentialSummary[];
   };
   disclosure?: PassportField[];
 }
@@ -101,6 +113,7 @@ export interface PassportSourceData {
   integrity: PassportIntegrity[];
   teams: PassportTeam[];
   activity: PassportActivityItem[];
+  credentials?: PassportCredentialSummary[];
 }
 
 export function buildFullPassport(
@@ -136,6 +149,7 @@ export function buildFullPassport(
       integrity: data.integrity,
       teams: data.teams,
       activity: data.activity,
+      credentials: data.credentials ?? [],
     },
   };
 }
@@ -153,6 +167,9 @@ export function buildSelectivePassport(
   if (allowed.has("integrity") && full.subject.integrity) subject.integrity = full.subject.integrity;
   if (allowed.has("teams") && full.subject.teams) subject.teams = full.subject.teams;
   if (allowed.has("activity") && full.subject.activity) subject.activity = full.subject.activity;
+  if (allowed.has("credentials") && full.subject.credentials) {
+    subject.credentials = full.subject.credentials;
+  }
   return {
     ...full,
     subject,
@@ -174,11 +191,19 @@ export async function loadPassportData(userId: string): Promise<PassportSourceDa
       integrity: [],
       teams: [],
       activity: [],
+      credentials: [],
     };
   }
   const pool = getPool();
-  const [graph, historyResult, upsolveResult, attestationResult, teamsResult, activityResult] =
-    await Promise.all([
+  const [
+    graph,
+    historyResult,
+    upsolveResult,
+    attestationResult,
+    teamsResult,
+    activityResult,
+    credentialsResult,
+  ] = await Promise.all([
       getSkillGraphForUser(userId),
       pool.query<{ timestamp: string | number }>(
         "SELECT timestamp FROM user_contest_history WHERE user_id = $1",
@@ -212,6 +237,22 @@ export async function loadPassportData(userId: string): Promise<PassportSourceDa
           LIMIT 10`,
         [userId]
       ),
+      pool.query<{
+        id: string;
+        credential_type: string;
+        title: string;
+        issued_at: Date | string;
+        expires_at: Date | string | null;
+      }>(
+        `SELECT id::text, credential_type, title, issued_at, expires_at
+           FROM verifiable_credentials
+          WHERE user_id = $1
+            AND revoked_at IS NULL
+            AND (expires_at IS NULL OR expires_at > NOW())
+          ORDER BY issued_at DESC
+          LIMIT 25`,
+        [userId]
+      ).catch(() => ({ rows: [] })),
     ]);
   const timestamps = historyResult.rows.map((row) => Number(row.timestamp));
   const streaks = getWeekStreaks(timestamps);
@@ -253,6 +294,16 @@ export async function loadPassportData(userId: string): Promise<PassportSourceDa
       date: new Date(Number(row.timestamp) * 1000).toISOString(),
       ratingDelta: Number(row.new_rating) - Number(row.old_rating),
     })),
+    credentials: Array.isArray(credentialsResult.rows)
+      ? credentialsResult.rows.map((row) => ({
+          id: String(row.id),
+          credentialType: String(row.credential_type),
+          title: String(row.title),
+          issuedAt: new Date(row.issued_at as string).toISOString(),
+          expiresAt: row.expires_at ? new Date(row.expires_at as string).toISOString() : null,
+          verifyPath: `/verify/${row.id}`,
+        }))
+      : [],
   };
 }
 
@@ -266,16 +317,19 @@ export async function createPassportShare(input: {
   fields: PassportField[];
   label: string | null;
   expiresAt: Date | null;
+  requestId?: string | null;
+  client?: PoolClient;
 }): Promise<{ shareId: string; token: string; urlPath: string; fields: PassportField[]; expiresAt: string | null } | null> {
   const selected = buildSelectivePassport(input.fullPassport, input.fields);
   const signed = signJson(selected);
   if (!signed) return null;
   const token = randomBytes(24).toString("base64url");
   const shareId = randomUUID();
-  await getPool().query(
+  const db = input.client ?? getPool();
+  await db.query(
     `INSERT INTO passport_shares
-       (id, user_id, label, fields, token_hash, credential, signature, key_id, public_key, expires_at)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)`,
+       (id, user_id, label, fields, token_hash, credential, signature, key_id, public_key, expires_at, request_id)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11)`,
     [
       shareId,
       input.userId,
@@ -287,6 +341,7 @@ export async function createPassportShare(input: {
       signed.keyId,
       signed.publicKey,
       input.expiresAt,
+      input.requestId ?? null,
     ]
   );
   return {
@@ -296,6 +351,14 @@ export async function createPassportShare(input: {
     fields: input.fields,
     expiresAt: input.expiresAt ? input.expiresAt.toISOString() : null,
   };
+}
+
+export interface PassportShareRequestContext {
+  id: string;
+  verifierName: string;
+  verifierType: string;
+  note: string | null;
+  requestedFields: string[];
 }
 
 export interface PassportShareBundle {
@@ -310,20 +373,24 @@ export interface PassportShareBundle {
   createdAt: string;
   expiresAt: string | null;
   valid: boolean;
+  request?: PassportShareRequestContext | null;
 }
 
 export async function readPassportShare(token: string): Promise<PassportShareBundle | null> {
   if (!isDatabaseConfigured() || !token || token.length > 200) return null;
   const result = await getPool().query(
-    `SELECT id::text, label, fields, credential, signature, key_id, public_key,
-            created_at, expires_at, revoked_at
-       FROM passport_shares
-      WHERE token_hash = $1
+    `SELECT s.id::text, s.label, s.fields, s.credential, s.signature, s.key_id, s.public_key,
+            s.created_at, s.expires_at, s.revoked_at,
+            r.id::text AS request_id, r.verifier_name, r.verifier_type,
+            r.note AS request_note, r.requested_fields, r.revoked_at AS request_revoked_at
+       FROM passport_shares s
+       LEFT JOIN passport_verification_requests r ON r.id = s.request_id
+      WHERE s.token_hash = $1
       LIMIT 1`,
     [hashPassportShareToken(token)]
   );
   const row = result.rows[0];
-  if (!row || row.revoked_at) return null;
+  if (!row || row.revoked_at || row.request_revoked_at) return null;
   if (row.expires_at && new Date(row.expires_at as string).getTime() <= Date.now()) return null;
   const credential = row.credential as FullPassport;
   const valid = verifyJsonSignature(credential, String(row.signature), String(row.public_key));
@@ -339,5 +406,16 @@ export async function readPassportShare(token: string): Promise<PassportShareBun
     createdAt: new Date(row.created_at as string).toISOString(),
     expiresAt: row.expires_at ? new Date(row.expires_at as string).toISOString() : null,
     valid,
+    request: row.request_id
+      ? {
+          id: String(row.request_id),
+          verifierName: String(row.verifier_name ?? ""),
+          verifierType: String(row.verifier_type ?? "other"),
+          note: row.request_note ? String(row.request_note) : null,
+          requestedFields: Array.isArray(row.requested_fields)
+            ? row.requested_fields.map(String)
+            : [],
+        }
+      : null,
   };
 }

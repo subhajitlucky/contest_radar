@@ -27,6 +27,7 @@ import {
 } from "@/lib/arena";
 import type { ArenaProblemPublicView } from "@/lib/arenaCode";
 import { GYM_DIFFICULTY_LABELS, GYM_KIND_LABELS } from "@/lib/gym";
+import PublishCredentialButton from "@/app/components/PublishCredentialButton";
 import ArenaCodeRunner from "./ArenaCodeRunner";
 import ArenaExerciseRunner, { type ArenaExercise } from "./ArenaExerciseRunner";
 
@@ -791,6 +792,7 @@ export default function ArenaContestClient({
                     {copied ? "Copied" : "Copy JSON"}
                   </button>
                 )}
+                <PublishCredentialButton credentialType="arena_result" sourceKey={slug} />
               </div>
               {receipt?.valid && (
                 <p className="mt-2 text-[10px] font-semibold text-emerald-400">

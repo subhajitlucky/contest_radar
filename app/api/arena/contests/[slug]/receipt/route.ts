@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { hashUserId } from "@/lib/credentials";
 import { loadArenaReceiptData } from "@/lib/arenaStore";
 import { isDatabaseConfigured } from "@/lib/db";
+import { buildArenaResultReceipt } from "@/lib/passportCredentials";
 import { rateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { signJson, verifyJsonSignature } from "@/lib/signing";
 import {
@@ -61,35 +61,17 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         topic: problem.topic,
         points: problem.points,
       }));
-    const credential = {
-      "@context": [
-        "https://www.w3.org/ns/credentials/v2",
-        "https://contestradar.vercel.app/context/arena/v1",
-      ],
-      type: ["VerifiableCredential", "ContestRadarArenaResultReceipt"],
-      version: 1,
-      issuer: "https://contestradar.vercel.app",
-      issuedAt: new Date().toISOString(),
-      subject: {
-        userIdHash: hashUserId(user.id),
-        contest: {
-          slug: contest.slug,
-          title: contest.title,
-          kind: contest.kind,
-          policy: contest.policy,
-          startsAt: contest.startsAt,
-          endsAt: contest.endsAt,
-        },
-        hostName,
-        rank: viewer?.rank ?? null,
-        participantCount,
-        score: viewer?.score ?? 0,
-        solvedCount: solvedExercises.length + solvedProblems.length,
-        penaltySeconds: viewer?.penaltySeconds ?? 0,
-        solvedExercises,
-        solvedProblems,
-      },
-    };
+    const credential = buildArenaResultReceipt({
+      userId: user.id,
+      contest,
+      hostName,
+      rank: viewer?.rank ?? null,
+      participantCount,
+      score: viewer?.score ?? 0,
+      penaltySeconds: viewer?.penaltySeconds ?? 0,
+      solvedExercises,
+      solvedProblems,
+    });
     const signed = signJson(credential);
     if (!signed) {
       return jsonNoStore(

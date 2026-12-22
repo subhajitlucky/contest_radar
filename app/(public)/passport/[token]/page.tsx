@@ -70,6 +70,12 @@ export default async function SharedPassportPage({ params }: PageProps) {
               Issued {formatDate(bundle.createdAt)} · expires {formatDate(bundle.expiresAt)} · fields:{" "}
               {bundle.fields.join(", ")}
             </p>
+            {bundle.request && (
+              <p className="mt-2 text-xs text-muted">
+                Prepared for <span className="font-semibold text-ink">{bundle.request.verifierName}</span>{" "}
+                ({bundle.request.verifierType}) for a scoped verification request.
+              </p>
+            )}
           </div>
           {bundle.valid ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-400">
@@ -209,6 +215,34 @@ export default async function SharedPassportPage({ params }: PageProps) {
                         {item.ratingDelta >= 0 ? `+${item.ratingDelta}` : item.ratingDelta}
                       </span>
                     </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {subject.credentials && subject.credentials.length > 0 && (
+            <section>
+              <h2 className="text-sm font-semibold">Published credentials</h2>
+              <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+                {subject.credentials.map((credential) => (
+                  <li
+                    key={credential.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold">{credential.title}</p>
+                      <p className="mono mt-0.5 text-[10px] text-muted">
+                        {credential.credentialType} · issued {formatDate(credential.issuedAt)}
+                        {credential.expiresAt ? ` · expires ${formatDate(credential.expiresAt)}` : ""}
+                      </p>
+                    </div>
+                    <Link
+                      href={credential.verifyPath}
+                      className="btn btn-outline btn-sm"
+                    >
+                      Verify
+                    </Link>
                   </li>
                 ))}
               </ul>

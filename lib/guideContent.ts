@@ -89,6 +89,7 @@ export const GUIDE_CHEAT_SHEET: GuideCheatRow[] = [
   { goal: "Run a contest-like timed session", start: "Virtual Contest", href: "/virtual" },
   { goal: "Link teammates and plan together", start: "Teams", href: "/teams" },
   { goal: "Declare AI use and verify it later", start: "Integrity Passport", href: "/integrity" },
+  { goal: "Publish, share, and verify signed skill credentials", start: "Skill Passport Network", href: "/verify" },
 ];
 
 export const GUIDE_GROUPS: GuideGroup[] = [
@@ -505,6 +506,22 @@ export const GUIDE_GROUPS: GuideGroup[] = [
           "Tiers are heuristic, not official ratings. Changing your Codeforces handle resets verification until you verify the new one.",
       },
       {
+        id: "passport-network",
+        name: "Verified Skill Passport Network",
+        href: "/verify",
+        hrefLabel: "Open Skill Passport Network",
+        what: "Publishes immutable Ed25519-signed credentials from your skill graph, completed Daily Radar days, Radar Arena results, and active Integrity attestations. Each credential gets a stable public verification page at /verify/[id], a JSON API at /api/verify/[id], and an SVG badge API at /api/verify/[id]/badge that flips to Revoked or Expired automatically.",
+        who: "Candidates who want portable proof, and recruiters, coaches, colleges, and clubs who need to verify it or request a scoped share.",
+        steps: [
+          "Open Profile → Published credentials and publish any eligible source (skill, Daily Radar, Arena result, or Integrity attestation).",
+          "Share the verification link or badge; verifiers can check signature, issuer, expiry, and revocation without an account.",
+          "To request proof, sign in at /verify, create a verification request with chosen fields and an expiry, and send the one-time link to the candidate. The candidate responds with only the fields they approve.",
+          "Scoped agents with the passport:share scope can call MCP share_passport and revoke_passport_share; my_credentials lists published and eligible credentials.",
+        ],
+        limit:
+          "Publishing never exposes your email or account id. Skill credentials expire after 90 days; Arena, Daily Radar, and integrity credentials stay valid until revoked. Revoking an integrity attestation also revokes its published credentials, and revoking a verification request revokes linked response shares.",
+      },
+      {
         id: "passport",
         name: "Portable Skill & Reputation Passport",
         href: "/profile",
@@ -658,7 +675,7 @@ export const GUIDE_FAQ: GuideFaqItem[] = [
   {
     question: "How do I share my skills with a coach or recruiter?",
     answer:
-      "Open Profile → Portable skill & reputation passport, choose only the fields you want to reveal, create a signed share link, and copy it immediately (the raw token is shown once). The recipient views it at /passport/[token]; you can revoke it or let it expire.",
+      "Open Profile → Published credentials to publish signed skill, Daily Radar, Arena, or integrity credentials with stable /verify/[id] links, or use Portable skill & reputation passport to create a selective-disclosure share at /passport/[token]. You can also answer a verifier request at /verify/request/[token]. Raw share and request links are shown once; revoke or let them expire anytime.",
   },
   {
     question: "How do I export or delete my data?",
@@ -692,6 +709,11 @@ export const GUIDE_ADVANCED_ENDPOINTS = [
     label: "Integrity verification",
     value: "GET /api/integrity/verify?id=…",
     note: "Public lookup; POST the same path with { credential, signature, publicKey } to verify any Ed25519 credential signature.",
+  },
+  {
+    label: "Published credential verification",
+    value: "GET /api/verify/[id]",
+    note: "Public live status, signed payload, proof, and badge URL; the SVG badge is at /api/verify/[id]/badge. Verifier requests use /api/passport/requests.",
   },
 ];
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import PublishCredentialButton from "@/app/components/PublishCredentialButton";
 import {
   BadgeCheck,
   Copy,
@@ -469,6 +470,12 @@ export default function IntegrityClient({ signedIn }: { signedIn: boolean }) {
                               {copiedId === attestation.id ? "Copied" : "Copy credential"}
                             </button>
                           )}
+                          <PublishCredentialButton
+                            credentialType="integrity_attestation"
+                            sourceKey={attestation.id}
+                            label="Publish"
+                            compact
+                          />
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm text-hot"

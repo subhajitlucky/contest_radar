@@ -67,6 +67,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - **Team & Coach Agent Rooms** on `/teams/[id]`: deterministic coach summary (roles, coverage gaps, team-common scrims) and shared strategy/goal notes (`/api/teams/[id]/agent`).
 - **Registration & Entry-Fee Agent** at `/registrations`: signed scoped fee mandates, fee eligibility checks, checklist drafts, and a status tracker (`/api/agent/mandates`, `/api/agent/registrations`). ContestRadar never submits an external registration or charges a fee for you.
 - **Portable Skill & Reputation Passport** on `/profile`: signed full passport with selective-disclosure share links (`/api/user/passport`), public bundles (`/api/passport/[token]`), and a verifier page at `/passport/[token]`.
+- **Verified Skill Passport Network** at `/verify`: publish immutable Ed25519-signed credentials from skill graph, Daily Radar, Arena results, and integrity attestations (`/api/user/credentials`); verify live at `/verify/[id]`, `GET /api/verify/[id]`, and SVG badge `GET /api/verify/[id]/badge`; verifier-initiated selective-disclosure requests with one-time links (`/api/passport/requests`), candidate responses at `/verify/request/[token]`, and revocation cascades. Passport field `credentials` exposes published links when chosen; agent scope `passport:share` enables MCP `share_passport` / `revoke_passport_share`, and `my_credentials` uses `profile:read`.
 
 ### Alerts
 - Email alerts with double opt-in and unsubscribe (Resend).
@@ -87,13 +88,13 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - API docs at `/developers`; per-user API keys managed through `/api/user/api-keys`.
 - Account webhooks and preferences under `/api/user/webhooks` and `/api/user/alerts`.
 - Contest data endpoints: `/api/contests`, `/api/contests/[id]`, `/api/contests/changes`, `/api/stats`, `/api/rating`, `/api/source-health`, `/api/health`.
-- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `timefold_plan`, `platform_status`, `contest_changes`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`. Every call is written to an audit log (`agent_action_log`).
+- **MCP server:** `POST /api/mcp` implements JSON-RPC 2.0 for AI assistants. Anonymous read tools: `upcoming_contests`, `find_clashes`, `timefold_plan`, `platform_status`, `contest_changes`. Personal tools require a scoped `cr_agent_…` bearer token created in Profile → Agent access: `my_profile`, `weekly_brief`, `upsolve_list`, `upsolve_add`, `upsolve_complete`, `subscribe_email_alert`, `set_alert_preferences`, `snooze_alerts`, `my_credentials`, `share_passport` (`passport:share`), and `revoke_passport_share` (`passport:share`). Every call is written to an audit log (`agent_action_log`).
 - **Open data & trust:** Ed25519-signed snapshots at `/api/contests/snapshot` with public key at `/api/contests/snapshot/key`, JSON Feed at `/api/contests/feed`, RSS at `/feed.xml`, embeddable next-contest SVG badge at `/api/embed/next`, signed portable skill credentials verified against ContestRadar's published key at `POST /api/credentials/verify`, and signed-in user data export at `/api/user/export`.
 - **AI policy API:** `GET /api/contests/ai-policies` is public; `POST` requires `Authorization: Bearer <COMMUNITY_MODERATION_TOKEN>`.
 
 ## Public site and dashboard
 
-- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/autopilot`, `/curriculum`, `/gym`, `/arena`, `/arena/[slug]`, `/integrity`, `/postmortem`, `/passport/[token]`, `/performance`, `/leaderboard`, `/guide`, `/guide.md`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
+- **Public routes** — `/` (homepage), `/contests`, `/contests/[platform]/[id]`, `/calendar`, `/timefold`, `/practice`, `/alerts`, `/community`, `/community/submit`, `/community/[id]`, `/community/moderation`, `/companion`, `/copilot`, `/autopilot`, `/curriculum`, `/gym`, `/arena`, `/arena/[slug]`, `/integrity`, `/postmortem`, `/passport/[token]`, `/verify`, `/verify/[id]`, `/verify/request/[token]`, `/performance`, `/leaderboard`, `/guide`, `/guide.md`, `/developers`, `/credentials`, `/status`, `/support`, `/privacy`, `/virtual`, `/watch/join/[code]`, `/login`, `/reset-password`, `/embed/calendar`. Signed-out visitors get the public header and footer.
 - **Signed in** — `/dashboard`, `/agent`, `/profile`, `/upsolve`, `/registrations`, `/teams`, `/teams/[id]`, `/watch`, `/watch/[code]`. These require an account and use the app shell (sidebar, top bar, mobile navigation). The same app shell wraps all signed-in public feature routes as well, so navigating from the sidebar keeps the sidebar/top bar instead of dropping back to the public header.
 - **Embeds** — `/embed/calendar` stays shell-free for iframe use.
 
@@ -202,6 +203,7 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 - `zzzzzzzzzzzzzzzzzzzzzzzzzzz-mastery-gym.sql` — Mastery Gym exercise library, frozen daily sets, attempt ledger with timezone, RLS, and revoked API-role grants.
 - `zzzzzzzzzzzzzzzzzzzzzzzzzzzz-arena.sql` — Arena contests, contest exercises, participants, submissions, RLS, and revoked API-role grants.
 - `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-arena-code-judge.sql` — code problems, hidden tests, contest code problems, queued code submissions, and `arena_contests.track` (RLS + revoked API-role grants).
+- `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-verified-passport-network.sql` — published verifiable credentials, token-hashed verifier requests, response sharing, RLS, and revoked API-role grants.
 - `zz-security-lockdown.sql` — database security hardening.
 
 Production migrations are a manual pre-deploy step, not part of the Vercel build. Trigger **Actions → Migrate production database** (`.github/workflows/migrate-production.yml`, `workflow_dispatch` only) and approve the protected `production` environment; configure a `PROD_DATABASE_URL` environment secret there. The job runs `npm ci` then `npm run db:migrate` with `DATABASE_SSL=require`. See [docs/RELEASES.md](./docs/RELEASES.md) for backup, ordering relative to Vercel deploys, verification queries (`schema_migrations`, RLS/grants), and smoke tests.
@@ -272,7 +274,7 @@ Accounts support normal email + password sign-up/sign-in, optional Google OAuth,
 - **Skill graph & verification:** Profile shows a unified skill graph across linked handles. Codeforces ownership verification uses a temporary `CR-XXXXXX` code in the user's Codeforces first/last name (`POST /api/user/handles/codeforces/verify` with `action: "start"` then `"check"`). Signed credentials are issued by `GET /api/user/credential`.
 - **Signed snapshots:** `SIGNING_PRIVATE_KEY` signs the canonical JSON snapshot and skill credentials. The public key and key id are exposed at `/api/contests/snapshot/key`; the verify endpoint is `POST /api/credentials/verify` and the public verifier UI lives at `/credentials`.
 - **Team availability:** `GET/POST /api/teams/[id]/availability` stores free days in `team_availability`, computes common dates, and suggests upcoming contests on those days inside `/teams/[id]`.
-- **User export:** `GET /api/user/export` downloads account metadata, handles, alerts, favorites, upsolve items, teams, team availability, community submissions, calendar connection metadata, push subscriptions, API keys, webhooks (masked secrets), delivery events, watch rooms, agent token metadata, agent action logs, agent profiles/memories/runs, integrity attestations, autopilot runs, team agent notes, mandates, registrations, and passport share metadata as JSON.
+- **User export:** `GET /api/user/export` downloads account metadata, handles, alerts, favorites, upsolve items, teams, team availability, community submissions, calendar connection metadata, push subscriptions, API keys, webhooks (masked secrets), delivery events, watch rooms, agent token metadata, agent action logs, agent profiles/memories/runs, integrity attestations, autopilot runs, team agent notes, mandates, registrations, passport share metadata, published verifiable credentials, and verifier requests as JSON.
 
 ## Calendar Studio and sync
 
@@ -304,8 +306,8 @@ The webhook is stateless and answers commands on demand. Scheduled reminders are
 
 ## Testing
 
-- `npm run test` runs Vitest unit tests (906 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, agent-era pure logic, and more).
-- Playwright E2E tests (127 tests) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, and signed-in flows against a seeded Postgres database.
+- `npm run test` runs Vitest unit tests (915 tests covering adapters, date/time helpers, ICS, alert normalization, rate limits, calendar sync, practice catalog integrity, community rules, passport network rules, agent-era pure logic, and more).
+- Playwright E2E tests (137 tests, 134 run + 3 environment-skipped) cover public routes, timezone selection, embeds, health, schedule reads, origin checks, rate limits, auth gating, password verification/reset flows (with a local mock Resend endpoint), AI coach proxy, offline cache privacy, the agent-era feature slice, the Verified Skill Passport Network slice, and signed-in flows against a seeded Postgres database.
 
 ## Free pledge
 

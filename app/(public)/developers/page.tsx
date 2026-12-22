@@ -614,6 +614,7 @@ export default function DevelopersPage() {
                   { scope: "profile:read", note: "Profile, skill graph, weekly brief, upsolve list" },
                   { scope: "alerts:write", note: "Email alert preferences, subscribe, snooze" },
                   { scope: "upsolve:write", note: "Add and complete upsolve items" },
+                  { scope: "passport:share", note: "Create and revoke selective-disclosure passport share links" },
                 ].map((item) => (
                   <div key={item.scope} className="rounded-xl border border-line bg-panel/40 p-4">
                     <code className="mono text-[11px] font-semibold text-signal">{item.scope}</code>
@@ -636,7 +637,10 @@ curl -s ${BASE_URL}/api/contests/snapshot/key`}</code>
                 <Link href="/credentials" className="font-semibold text-signal">
                   credential verifier
                 </Link>
-                .
+                . Published credentials are verified live at{" "}
+                <code className="mono text-[var(--ink)]">GET /api/verify/[id]</code> with badges at{" "}
+                <code className="mono text-[var(--ink)]">/api/verify/[id]/badge</code> and scoped verifier requests at{" "}
+                <code className="mono text-[var(--ink)]">/api/passport/requests</code>.
               </p>
             </div>
             <div className="min-w-0">

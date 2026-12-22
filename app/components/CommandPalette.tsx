@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BadgeCheck,
   Bell,
   BookOpen,
   CalendarDays,
@@ -51,6 +52,7 @@ export default function CommandPalette() {
       { id: "alerts", label: "Set up alerts", hint: "Telegram and email", keywords: "alerts reminders notify telegram email", icon: Bell, run: go("/alerts") },
       { id: "practice", label: "Practice", hint: "Curated practice links", keywords: "practice problems dsa", icon: BookOpen, run: go("/practice") },
       { id: "gym", label: "Mastery Gym", hint: "Daily Radar + owned drills", keywords: "gym daily radar debug predict complexity exercises practice", icon: Dumbbell, run: go("/gym") },
+      { id: "verify", label: "Skill Passport Network", hint: "Publish & verify signed credentials", keywords: "verify passport credential badge skill network recruiter verifier share", icon: BadgeCheck, run: go("/verify") },
       { id: "virtual", label: "Virtual contest", hint: "Timed past round", keywords: "virtual contest timer practice", icon: TimerReset, run: go("/virtual") },
       { id: "profile", label: "Rating profile", hint: "Codeforces history", keywords: "profile rating codeforces history", icon: UserRound, run: go("/profile") },
       { id: "leaderboard", label: "Leaderboard", hint: "Opt-in ratings and streaks", keywords: "leaderboard rating streak", icon: Trophy, run: go("/leaderboard") },

@@ -28,6 +28,7 @@ Postgres
   ├─ agent_profiles / agent_memories / agent_runs / integrity_attestations
   ├─ calendar_autopilot_runs / team_agent_notes
   ├─ agent_mandates / contest_registrations / passport_shares
+  ├─ verifiable_credentials / passport_verification_requests
   └─ contest change cursor/deliveries + cron heartbeats
 
 Cloudflare Worker scheduler (GitHub Actions + Vercel Cron fallbacks)
@@ -62,7 +63,8 @@ The site uses two route groups with different shells:
   Routes: `/`, `/contests`, `/contests/[platform]/[id]`, `/practice`, `/alerts`,
   `/leaderboard`, `/about`, `/developers`, `/status`, `/support`, `/privacy`,
   `/timefold`, `/autopilot`, `/curriculum`, `/gym`, `/arena`, `/arena/[slug]`,
-  `/integrity`, `/passport/[token]`, `/guide`, `/guide.md`, and `/login`. When a session
+  `/integrity`, `/passport/[token]`, `/verify`, `/verify/[id]`,
+  `/verify/request/[token]`, `/guide`, `/guide.md`, and `/login`. When a session
   cookie is present, the public layout mounts the app shell instead, so signed-in
   navigation never drops the sidebar.
 - **App** (`app/(app)`) — sidebar, top bar, mobile navigation, and an auth gate.
@@ -102,7 +104,9 @@ idempotent.
 | `calendar_autopilot_runs` | Applied autopilot plan history |
 | `team_agent_notes` | Shared team goals, roles, strategy, and notes |
 | `agent_mandates` / `contest_registrations` | Scoped fee mandates and local registration drafts/status |
-| `passport_shares` | Hashed selective-disclosure passport share tokens and signed credential snapshots |
+| `passport_shares` | Hashed selective-disclosure passport share tokens and signed credential snapshots (optionally linked to a verifier request) |
+| `verifiable_credentials` | Published Ed25519-signed skill, Arena result, Daily Radar, and integrity credentials with expiry/revocation |
+| `passport_verification_requests` | Verifier-created field requests with token hashes, expiry, and revocation |
 | `gym_exercises` / `gym_daily_sets` / `gym_attempts` | Owned Mastery Gym exercise library, frozen daily sets, and signed-in attempt ledger (with timezone) |
 | `arena_contests` / `arena_contest_exercises` / `arena_participants` / `arena_submissions` | Radar Arena daily/club contests, frozen exercise sets with points, participants, and server-timestamped submissions |
 | `arena_problems` / `arena_problem_tests` / `arena_contest_problems` / `arena_code_submissions` | Owned code problem bank + hidden tests, code-contest links, and queued/judged code submissions |
@@ -194,6 +198,8 @@ Page and API reads go through `getUpcomingContests()`:
   aggregates handles, streaks, upsolve, teams, and integrity attestations into a signed
   credential; each share stores only a token hash, selected fields, and the signed
   snapshot, and can be revoked or expired.
+- **Verified Skill Passport Network (`/verify`, `/verify/[id]`, `/verify/request/[token]`, `/api/user/credentials`, `/api/verify/[id]`, `/api/passport/requests`):**
+  signed-in users publish immutable credentials from authoritative sources (skill graph, completed Daily Radar days, ended joined Arena contests, active integrity attestations); the server re-builds and Ed25519-signs every payload, never trusting client-supplied claims. Skill credentials expire after 90 days; integrity attestation revocation cascades to its published credentials. Public verification checks signature, issuer, expiry, and revocation live and returns no email or internal user id; the badge endpoint renders live SVG status. Verifier requests store only a SHA-256 token hash and freeze requested fields; candidates respond at the token URL with a subset of fields, producing a signed selective-disclosure passport share linked to the request. Revoking a request revokes every linked response share. Passport shares with the `credentials` field expose published verification links, and the scoped `passport:share` agent scope enables MCP `share_passport` / `revoke_passport_share`.
 - **Codeforces handle sync:** linking through `/api/user/handles` or the legacy
   `/api/user/codeforces` route writes `user_platform_handles` and mirrors
   `users.cf_handle` / `cf_rating` / `user_contest_history` in one transaction; unlinking

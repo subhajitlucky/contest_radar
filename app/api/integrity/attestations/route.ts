@@ -153,10 +153,21 @@ export async function DELETE(request: NextRequest) {
   if (!isUuid(id)) return json({ ok: false, error: "Invalid attestation id." }, 400);
   try {
     const updated = await getPool().query(
-      `UPDATE integrity_attestations
-          SET revoked_at = NOW()
-        WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL
-        RETURNING id::text`,
+      `WITH revoked AS (
+         UPDATE integrity_attestations
+            SET revoked_at = NOW()
+          WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL
+          RETURNING id::text
+       ),
+       revoked_credentials AS (
+         UPDATE verifiable_credentials
+            SET revoked_at = NOW()
+          WHERE credential_type = 'integrity_attestation'
+            AND source_key IN (SELECT id FROM revoked)
+            AND revoked_at IS NULL
+          RETURNING id
+       )
+       SELECT id FROM revoked`,
       [id, user.id]
     );
     if ((updated.rowCount ?? 0) === 0) {

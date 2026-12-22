@@ -40,6 +40,7 @@ type FullPassport = {
     integrity?: Array<{ id: string; platform: string; contestName: string; aiUse: string; policy: string; createdAt: string }>;
     teams?: Array<{ id: string; name: string; role: string; joinedAt: string }>;
     activity?: Array<{ contestId: number; contestName: string; rank: number; date: string; ratingDelta: number }>;
+    credentials?: Array<{ id: string; credentialType: string; title: string; issuedAt: string; verifyPath: string }>;
   };
   disclosure?: string[];
   signed?: {
@@ -66,6 +67,7 @@ const FIELD_OPTIONS = [
   { id: "integrity", label: "Integrity", note: "AI-use attestations and policy matches" },
   { id: "teams", label: "Teams", note: "Team names, roles, and join dates" },
   { id: "activity", label: "Recent activity", note: "Latest rated contests, ranks, and rating deltas" },
+  { id: "credentials", label: "Published credentials", note: "Stable verification links for signed skill, Arena, Daily Radar, and integrity credentials" },
 ] as const;
 
 function formatDate(value: string | null): string {
@@ -80,7 +82,7 @@ export default function PassportPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [fields, setFields] = useState<string[]>(["handles", "achievements", "integrity"]);
+  const [fields, setFields] = useState<string[]>(["handles", "achievements", "integrity", "credentials"]);
   const [label, setLabel] = useState("Recruiter / coach share");
   const [expiresInDays, setExpiresInDays] = useState("30");
   const [creating, setCreating] = useState(false);

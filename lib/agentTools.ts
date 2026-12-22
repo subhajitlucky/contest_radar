@@ -3,6 +3,18 @@ import { getPool, isDatabaseConfigured } from "./db";
 import { hasAgentScope, logAgentAction, type AgentContext, type AgentScope } from "./agentTokens";
 import { normalizePlatforms } from "./alerts";
 import { getWeeklyBriefForUser } from "./agentBrief";
+import {
+  buildFullPassport,
+  createPassportShare,
+  loadPassportData,
+  normalizePassportFields,
+} from "./passport";
+import { isUuid, validateVerificationResponseInput } from "./passportNetwork";
+import {
+  listCredentialsForUser,
+  loadEligibleCredentials,
+  respondToVerificationRequest,
+} from "./passportNetworkStore";
 import { getSkillGraphForUser } from "./skillGraph";
 import {
   validateUpsolveInput,
@@ -26,6 +38,9 @@ export const PERSONAL_TOOL_NAMES = new Set([
   "set_alert_preferences",
   "subscribe_email_alert",
   "snooze_alerts",
+  "my_credentials",
+  "share_passport",
+  "revoke_passport_share",
 ]);
 
 const TOOL_SCOPES: Record<string, AgentScope> = {
@@ -37,6 +52,9 @@ const TOOL_SCOPES: Record<string, AgentScope> = {
   set_alert_preferences: "alerts:write",
   subscribe_email_alert: "alerts:write",
   snooze_alerts: "alerts:write",
+  my_credentials: "profile:read",
+  share_passport: "passport:share",
+  revoke_passport_share: "passport:share",
 };
 
 export class AgentToolError extends Error {
@@ -247,6 +265,84 @@ async function executeTool(name: string, args: Record<string, unknown>, agent: A
       alertsUpdated: alertsResult.rowCount ?? 0,
       pushUpdated: pushResult.rowCount ?? 0,
     };
+  }
+
+  if (name === "my_credentials") {
+    const [credentials, eligible] = await Promise.all([
+      listCredentialsForUser(agent.userId),
+      loadEligibleCredentials(agent.userId),
+    ]);
+    return { credentials, eligible };
+  }
+
+  if (name === "share_passport") {
+    const fields = normalizePassportFields(args.fields);
+    if (fields.length === 0) {
+      throw new AgentToolError(
+        "fields must include at least one passport field: handles, achievements, integrity, teams, activity, credentials."
+      );
+    }
+    let label: string | null = null;
+    if (args.label !== undefined && args.label !== null) {
+      if (typeof args.label !== "string") throw new AgentToolError("label must be text.");
+      label = args.label.trim().slice(0, 80) || null;
+    }
+    const requestToken = typeof args.requestToken === "string" ? args.requestToken.trim() : "";
+    if (args.requestToken !== undefined && args.requestToken !== null && !requestToken) {
+      throw new AgentToolError("requestToken must be text.");
+    }
+    if (requestToken) {
+      const validated = validateVerificationResponseInput({ token: requestToken, fields, label });
+      if (!validated.ok) throw new AgentToolError(validated.error);
+      const result = await respondToVerificationRequest({
+        token: validated.value.token,
+        userId: agent.userId,
+        fields: validated.value.fields,
+        label: validated.value.label,
+      });
+      if (!result.ok) throw new AgentToolError(result.error);
+      return { share: result.share, request: result.request };
+    }
+    let days = 30;
+    if (args.expiresInDays !== undefined && args.expiresInDays !== null) {
+      if (
+        typeof args.expiresInDays !== "number" ||
+        !Number.isInteger(args.expiresInDays) ||
+        args.expiresInDays < 1 ||
+        args.expiresInDays > 90
+      ) {
+        throw new AgentToolError("expiresInDays must be an integer between 1 and 90.");
+      }
+      days = args.expiresInDays;
+    }
+    const data = await loadPassportData(agent.userId);
+    const full = buildFullPassport(agent.userId, data);
+    const share = await createPassportShare({
+      userId: agent.userId,
+      fullPassport: full,
+      fields,
+      label,
+      expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+    });
+    if (!share) throw new AgentToolError("Credential signing is not configured on this server.");
+    return {
+      share,
+      note: "Raw share token is returned once; copy the link now. Revoke with revoke_passport_share using shareId.",
+    };
+  }
+
+  if (name === "revoke_passport_share") {
+    const id = typeof args.id === "string" ? args.id.trim() : "";
+    if (!isUuid(id)) throw new AgentToolError("id must be a passport share id.");
+    const result = await pool.query(
+      `UPDATE passport_shares
+          SET revoked_at = NOW()
+        WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL
+        RETURNING id::text`,
+      [id, agent.userId]
+    );
+    if (!result.rows[0]) throw new AgentToolError("Passport share not found or already revoked.");
+    return { revoked: id };
   }
 
   throw new AgentToolError(`Unknown personal tool: ${name}`);

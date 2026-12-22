@@ -335,6 +335,46 @@ export const MCP_TOOLS: ToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "my_credentials",
+    description:
+      "Authenticated agent tool (scope profile:read): list your published verifiable credentials and eligible sources from Mastery Gym, Arena, skill graph, and integrity attestations.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "share_passport",
+    description:
+      "Authenticated agent tool (scope passport:share): create a signed selective-disclosure passport share link with an expiry, or respond to a verifier request when requestToken is supplied. Returns the raw share link once.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        fields: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: ["handles", "achievements", "integrity", "teams", "activity", "credentials"],
+          },
+          minItems: 1,
+        },
+        label: { type: "string", maxLength: 80 },
+        expiresInDays: { type: "integer", minimum: 1, maximum: 90, default: 30 },
+        requestToken: { type: "string" },
+      },
+      required: ["fields"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "revoke_passport_share",
+    description:
+      "Authenticated agent tool (scope passport:share): revoke one of your passport share links by id.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string" } },
+      required: ["id"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 function errorResponse(

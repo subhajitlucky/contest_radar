@@ -60,3 +60,17 @@ ON CONFLICT (platform, contest_id) DO UPDATE SET
   is_active = TRUE,
   last_seen_at = NOW(),
   updated_at = NOW();
+
+INSERT INTO contest_ai_policies (platform, contest_id, policy, source_url, notes)
+VALUES (
+  'codeforces',
+  'e2e-practice-round',
+  'human-only',
+  'https://codeforces.com/contest/e2e',
+  'E2E policy fixture'
+)
+ON CONFLICT (platform, contest_id) DO UPDATE SET
+  policy = EXCLUDED.policy,
+  source_url = EXCLUDED.source_url,
+  notes = EXCLUDED.notes,
+  updated_at = NOW();

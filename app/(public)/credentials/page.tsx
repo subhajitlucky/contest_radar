@@ -26,6 +26,10 @@ export default function CredentialsPage() {
           the public key without trusting this website.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/verify" className="btn btn-signal btn-sm">
+            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Open Skill Passport Network
+          </Link>
           <Link href="/developers#agent-data" className="btn btn-outline btn-sm">
             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
             API and key details

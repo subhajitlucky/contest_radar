@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
+  BadgeCheck,
   Bell,
   BookOpen,
   Bot,
@@ -64,6 +65,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/practice", label: "Practice", icon: BookOpen },
       { href: "/gym", label: "Mastery Gym", icon: Dumbbell },
+      { href: "/verify", label: "Skill Passport", icon: BadgeCheck },
       { href: "/upsolve", label: "Upsolve queue", icon: ListChecks },
       { href: "/virtual", label: "Virtual contest", icon: TimerReset },
       { href: "/postmortem", label: "Post-Mortem", icon: Command },

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { hashUserId } from "@/lib/credentials";
 import { isDatabaseConfigured } from "@/lib/db";
+import { buildDailyRadarReceipt } from "@/lib/passportCredentials";
 import {
   dayKeyForTimeZone,
   isValidGymDayKey,
@@ -49,29 +49,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const credential = {
-      "@context": [
-        "https://www.w3.org/ns/credentials/v2",
-        "https://contestradar.vercel.app/context/gym/v1",
-      ],
-      type: ["VerifiableCredential", "ContestRadarDailyRadarReceipt"],
-      version: 1,
-      issuer: "https://contestradar.vercel.app",
-      issuedAt: new Date().toISOString(),
-      subject: {
-        userIdHash: hashUserId(user.id),
-        dayKey: day,
-        exercises: daily.exercises.map((exercise) => ({
-          id: exercise.id,
-          title: exercise.title,
-          kind: exercise.kind,
-          difficulty: exercise.difficulty,
-          topic: exercise.topic,
-        })),
-        correctCount: daily.ids.length,
-        dailyComplete: true,
-      },
-    };
+    const credential = buildDailyRadarReceipt({
+      userId: user.id,
+      dayKey: day,
+      exercises: daily.exercises,
+    });
     const signed = signJson(credential);
     if (!signed) {
       return jsonNoStore(
