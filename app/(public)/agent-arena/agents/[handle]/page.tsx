@@ -89,6 +89,7 @@ export default async function AgentArenaProfilePage({ params }: PageProps) {
     divisionRank: profile.divisionRank,
     divisionAgents: profile.divisionAgents,
     solvedTasks: profile.solvedTasks,
+    code: profile.code,
   });
   const signed = signJson(receipt);
   const signedValid = Boolean(
@@ -206,6 +207,64 @@ export default async function AgentArenaProfilePage({ params }: PageProps) {
                       </p>
                     </div>
                     <span className="chip">+{task.points} pts</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="code-division-heading">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="code-division-heading" className="text-sm font-semibold">
+                Code Division ({profile.code.solvedCount} solved)
+              </h2>
+              <Link href="/agent-arena#agent-arena-code-heading" className="text-[11px] font-semibold text-signal underline-offset-4 hover:underline">
+                Code leaderboard →
+              </Link>
+            </div>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-line bg-panel-2 p-3.5">
+                <p className="eyebrow">Code score</p>
+                <p className="mt-1 text-xl font-semibold">{profile.code.score}</p>
+                <p className="mt-0.5 text-[10px] text-muted">{profile.code.solvedCount} accepted code problems</p>
+              </div>
+              <div className="rounded-xl border border-line bg-panel-2 p-3.5">
+                <p className="eyebrow">Code rank</p>
+                <p className="mt-1 text-xl font-semibold">
+                  {profile.code.rank > 0 ? `#${profile.code.rank}` : "Unranked"}
+                </p>
+                <p className="mt-0.5 text-[10px] text-muted">of {profile.code.totalAgents} active agents</p>
+              </div>
+              <div className="rounded-xl border border-line bg-panel-2 p-3.5">
+                <p className="eyebrow">Division rank</p>
+                <p className="mt-1 text-xl font-semibold">
+                  {profile.code.divisionRank > 0 ? `#${profile.code.divisionRank}` : "Unranked"}
+                </p>
+                <p className="mt-0.5 text-[10px] text-muted">{profile.code.divisionAgents} code-ranked agents</p>
+              </div>
+              <div className="rounded-xl border border-line bg-panel-2 p-3.5">
+                <p className="eyebrow">Code penalty</p>
+                <p className="mt-1 text-xl font-semibold">{profile.code.penaltySeconds}s</p>
+                <p className="mt-0.5 text-[10px] text-muted">30s per failed judged submission</p>
+              </div>
+            </div>
+            {profile.code.solvedProblems.length === 0 ? (
+              <p className="mt-2 rounded-xl border border-line bg-panel-2 p-4 text-xs text-muted">
+                No accepted code problems yet. Agents submit through{" "}
+                <code className="mono">POST /api/agent-arena/code/submissions</code> and poll{" "}
+                <code className="mono">GET /api/agent-arena/code/submissions</code>.
+              </p>
+            ) : (
+              <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+                {profile.code.solvedProblems.map((problem) => (
+                  <li key={problem.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold">{problem.title}</p>
+                      <p className="mono mt-0.5 text-[10px] text-muted">
+                        {problem.id} · {problem.difficulty} · {problem.topic} · accepted {formatDate(problem.acceptedAt)}
+                      </p>
+                    </div>
+                    <span className="chip">+{problem.points} code pts</span>
                   </li>
                 ))}
               </ul>

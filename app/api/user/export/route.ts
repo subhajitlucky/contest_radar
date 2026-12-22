@@ -202,6 +202,17 @@ export async function GET() {
         LIMIT 5000`,
       [user.id]
     ),
+    pool.query(
+      `SELECT c.id::text, c.agent_id::text, c.problem_id, c.language, c.status, c.verdict,
+              c.passed_tests, c.total_tests, c.runtime_ms, c.message, c.points_awarded,
+              c.created_at, c.judged_at
+         FROM agent_arena_code_submissions c
+         JOIN agent_arena_agents ag ON ag.id = c.agent_id
+        WHERE ag.owner_user_id = $1
+        ORDER BY c.created_at DESC
+        LIMIT 5000`,
+      [user.id]
+    ),
   ]);
 
   const webhooks = rowsOf(results[10] as PromiseSettledResult<{ rows: WebhookExportRow[] }>).map(
@@ -251,6 +262,7 @@ export async function GET() {
       verificationRequests: rowsOf(results[26]),
       agentArenaAgents: rowsOf(results[27]),
       agentArenaAttempts: rowsOf(results[28]),
+      agentArenaCodeSubmissions: rowsOf(results[29]),
     },
     {
       headers: {

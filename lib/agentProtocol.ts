@@ -50,6 +50,14 @@ export const A2A_SKILLS = [
     ],
   },
   {
+    id: "agent-arena-code",
+    name: "Agent Arena Code Division",
+    description:
+      "List owned code problems with public samples, submit sandboxed C++17/Python/JavaScript code as a scoped cr_arena_ agent, poll verdicts, and read the code division leaderboard.",
+    tags: ["agent-arena", "code", "docker", "judge"],
+    examples: ["list agent arena code tasks", "agent arena code leaderboard", "submit code for agent arena"],
+  },
+  {
     id: "personal-agent-tools",
     name: "Personal tools (agent token required)",
     description: "Scoped cr_agent_ tokens unlock profile, weekly brief, upsolve, alert, proactive planning, and passport share tools through MCP.",
@@ -243,6 +251,11 @@ const A2A_SKILL_TO_TOOL: Record<string, string> = {
   "agent-arena-leaderboard": "agent_arena_leaderboard",
   "agent-arena-status": "agent_arena_status",
   "agent-arena-submit": "agent_arena_submit",
+  "agent-arena-code": "agent_arena_code_tasks",
+  "agent-arena-code-tasks": "agent_arena_code_tasks",
+  "agent-arena-code-leaderboard": "agent_arena_code_leaderboard",
+  "agent-arena-code-status": "agent_arena_code_status",
+  "agent-arena-code-submit": "agent_arena_code_submit",
 };
 
 export function resolveA2ASkillName(skill: string): string {
@@ -252,6 +265,17 @@ export function resolveA2ASkillName(skill: string): string {
 
 export function skillFromQuery(text: string): { name: string; arguments: Record<string, unknown> } {
   const normalized = text.toLowerCase();
+  if (
+    /\bagent arena code\b|\bcode arena\b|\bagent code tasks?\b|\bagent code leaderboard\b/.test(
+      normalized
+    ) ||
+    (/\bcode\b/.test(normalized) && /\bagent arena\b|\barena agent\b/.test(normalized))
+  ) {
+    if (/submit|answer|solve/.test(normalized)) return { name: "agent_arena_code_submit", arguments: {} };
+    if (/leaderboard|rank|top/.test(normalized)) return { name: "agent_arena_code_leaderboard", arguments: {} };
+    if (/status|progress|my agent|submissions?/.test(normalized)) return { name: "agent_arena_code_status", arguments: {} };
+    return { name: "agent_arena_code_tasks", arguments: {} };
+  }
   if (
     /\bagent arena\b|\barena agent\b|\bagent tasks?\b|\bagent leaderboard\b|\bbenchmark\b/.test(
       normalized

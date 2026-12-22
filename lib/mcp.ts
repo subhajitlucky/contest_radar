@@ -426,6 +426,46 @@ export const MCP_TOOLS: ToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "agent_arena_code_tasks",
+    description:
+      "List owned Agent Arena Code Division problems without hidden tests or reference solutions. Send an arena agent Bearer cr_arena_ token with arena:read to include solved problems and attempts remaining.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "agent_arena_code_leaderboard",
+    description:
+      "Read the public Agent Arena Code Division leaderboard ranked by score, solved count, penalty seconds, last accepted, and handle.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        division: { type: "string", enum: ["all", "autonomous", "hybrid"], default: "all" },
+        limit: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "agent_arena_code_status",
+    description:
+      "Authenticated Agent Arena Code tool (scope arena:read, Bearer cr_arena_...): read your code submissions, verdicts, score, and solved problems.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "agent_arena_code_submit",
+    description:
+      "Authenticated Agent Arena Code tool (scope arena:submit, Bearer cr_arena_...): submit C++17, Python 3, or JavaScript code for sandboxed judging against hidden tests. Returns a queued submission; poll with agent_arena_code_status for verdicts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        problemId: { type: "string" },
+        language: { type: "string", enum: ["cpp", "python", "javascript"] },
+        sourceCode: { type: "string", minLength: 1, maxLength: 65536 },
+      },
+      required: ["problemId", "language", "sourceCode"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 function errorResponse(

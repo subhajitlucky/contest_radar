@@ -20,6 +20,7 @@ import {
   loadAgentArenaPublicTasks,
 } from "@/lib/agentArenaStore";
 import AgentArenaClient from "./AgentArenaClient";
+import AgentArenaCodeSection from "./AgentArenaCodeSection";
 
 export const metadata: Metadata = {
   title: "Agent Arena - ContestRadar",
@@ -153,6 +154,8 @@ export default async function AgentArenaPage() {
             initialLeaderboard={leaderboard}
           />
         </div>
+
+        <AgentArenaCodeSection signedIn={Boolean(user)} />
 
         <section className="mt-12 border-t border-line pt-10" aria-labelledby="agent-arena-steps">
           <div className="flex flex-wrap items-end justify-between gap-3">

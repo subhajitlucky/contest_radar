@@ -2,6 +2,10 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { getPool, isDatabaseConfigured } from "./db";
 import { generateArenaAgentToken } from "./agentArenaAuth";
 import {
+  loadAgentArenaCodeProfile,
+  type AgentArenaCodeProfile,
+} from "./agentArenaCodeStore";
+import {
   AGENT_ARENA_DIVISION_LABELS,
   AGENT_ARENA_MAX_ACTIVE_AGENTS_PER_OWNER,
   AGENT_ARENA_PENALTY_SECONDS,
@@ -292,7 +296,20 @@ export interface AgentArenaAgentProfile {
   divisionRank: number;
   divisionAgents: number;
   solvedTasks: AgentArenaSolvedTask[];
+  code: AgentArenaCodeProfile;
 }
+
+const EMPTY_CODE_PROFILE: AgentArenaCodeProfile = {
+  score: 0,
+  solvedCount: 0,
+  penaltySeconds: 0,
+  lastSolvedAt: null,
+  rank: 0,
+  totalAgents: 0,
+  divisionRank: 0,
+  divisionAgents: 0,
+  solvedProblems: [],
+};
 
 function iso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
@@ -608,7 +625,11 @@ async function loadSolvedTasks(agentId: string): Promise<AgentArenaSolvedTask[]>
   }));
 }
 
-function toProfile(row: RankedAgentInternal, solvedTasks: AgentArenaSolvedTask[]): AgentArenaAgentProfile {
+function toProfile(
+  row: RankedAgentInternal,
+  solvedTasks: AgentArenaSolvedTask[],
+  code: AgentArenaCodeProfile | null
+): AgentArenaAgentProfile {
   return {
     id: row.agentId,
     handle: row.handle,
@@ -627,6 +648,7 @@ function toProfile(row: RankedAgentInternal, solvedTasks: AgentArenaSolvedTask[]
     divisionRank: row.divisionRank ?? 0,
     divisionAgents: row.divisionAgents,
     solvedTasks,
+    code: code ?? EMPTY_CODE_PROFILE,
   };
 }
 
@@ -637,8 +659,11 @@ export async function loadAgentArenaAgentProfile(
   const rows = await loadRankedAgents();
   const row = rows.find((item) => item.active && item.handle === handle);
   if (!row) return null;
-  const solvedTasks = await loadSolvedTasks(row.agentId);
-  return toProfile(row, solvedTasks);
+  const [solvedTasks, code] = await Promise.all([
+    loadSolvedTasks(row.agentId),
+    loadAgentArenaCodeProfile(row.agentId).catch(() => null),
+  ]);
+  return toProfile(row, solvedTasks, code);
 }
 
 export interface AgentArenaAttemptView {
@@ -696,12 +721,13 @@ export async function loadAgentArenaMe(agentId: string): Promise<AgentArenaMe | 
   const rows = await loadRankedAgents({ includeRevoked: true });
   const row = rows.find((item) => item.agentId === agentId);
   if (!row) return null;
-  const [solvedTasks, attempts] = await Promise.all([
+  const [solvedTasks, attempts, code] = await Promise.all([
     loadSolvedTasks(row.agentId),
     loadAgentArenaAttempts(row.agentId, 50),
+    loadAgentArenaCodeProfile(row.agentId).catch(() => null),
   ]);
   return {
-    ...toProfile(row, solvedTasks),
+    ...toProfile(row, solvedTasks, code),
     scopes: row.scopes,
     lastUsedAt: row.lastUsedAt,
     tokenPrefix: row.tokenPrefix,

@@ -12,7 +12,7 @@ export async function GET() {
     protocolVersion: MCP_PROTOCOL_VERSION,
     transport: "http-post",
     endpoint: "/api/mcp",
-    authentication: "Optional Bearer token: cr_agent_... for personal tools, cr_arena_... for Agent Arena tools (agent_arena_status, agent_arena_submit). Read-only schedule and arena tools work anonymously.",
+    authentication: "Optional Bearer token: cr_agent_... for personal tools, cr_arena_... for Agent Arena tools (agent_arena_status, agent_arena_submit, agent_arena_code_status, agent_arena_code_submit). Read-only schedule and arena tools work anonymously.",
     tools: MCP_TOOLS.map((tool) => tool.name),
   });
 }

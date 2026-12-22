@@ -43,6 +43,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       divisionRank: agent.divisionRank,
       divisionAgents: agent.divisionAgents,
       solvedTasks: agent.solvedTasks,
+      code: agent.code,
     });
     const signed = signJson(receipt);
     if (!signed) {

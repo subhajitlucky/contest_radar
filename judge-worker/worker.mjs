@@ -610,6 +610,42 @@ async function judgeRun(run) {
   }
 }
 
+async function claimAgentCode() {
+  const response = await fetch(`${WORKER_URL}/api/judge/claim-agent-code`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${WORKER_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ workerId: WORKER_ID }),
+  });
+  if (response.status === 204) return null;
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`Agent code claim failed with HTTP ${response.status}: ${truncate(text, 200)}`);
+  }
+  const payload = JSON.parse(text);
+  if (!payload?.ok || !payload.submission) {
+    throw new Error("Agent code claim response missing submission.");
+  }
+  return payload.submission;
+}
+
+async function completeAgentCode(payload) {
+  const response = await fetch(`${WORKER_URL}/api/judge/complete-agent-code`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${WORKER_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ ...payload, workerId: WORKER_ID }),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Agent code complete failed with HTTP ${response.status}: ${truncate(text, 200)}`);
+  }
+}
+
 async function main() {
   if (args.help) {
     console.log(
@@ -634,6 +670,7 @@ async function main() {
     }
     let submission = null;
     let run = null;
+    let agentCode = null;
     try {
       submission = await claimSubmission();
     } catch (error) {
@@ -653,6 +690,16 @@ async function main() {
       }
     }
     if (!submission && !run) {
+      try {
+        agentCode = await claimAgentCode();
+      } catch (error) {
+        log("agent code claim error:", error instanceof Error ? error.message : String(error));
+        if (args.once) break;
+        await sleep(args.pollMs);
+        continue;
+      }
+    }
+    if (!submission && !run && !agentCode) {
       if (args.once) break;
       idleRounds += 1;
       await sleep(args.pollMs);
@@ -696,6 +743,33 @@ async function main() {
         await sendHeartbeat({ processedCount: processed });
       } catch (error) {
         log("run complete error:", error instanceof Error ? error.message : String(error));
+        if (args.once) break;
+      }
+    } else if (agentCode) {
+      await sendHeartbeat({ processedCount: processed, currentJob: `agent-code:${agentCode.id}`, quiet: true });
+      let result;
+      try {
+        result = await judgeSubmission(agentCode);
+      } catch (error) {
+        log("agent code judge error:", error instanceof Error ? error.message : String(error));
+        result = {
+          submissionId: agentCode.id,
+          verdict: "internal_error",
+          passedTests: 0,
+          totalTests: Array.isArray(agentCode.tests) ? agentCode.tests.length : 0,
+          runtimeMs: 0,
+          message: "Judge worker internal error.",
+        };
+      }
+      try {
+        await completeAgentCode(result);
+        processed += 1;
+        log(
+          `agent-code ${result.submissionId}: ${result.verdict} (${result.passedTests}/${result.totalTests}, ${result.runtimeMs}ms)`
+        );
+        await sendHeartbeat({ processedCount: processed });
+      } catch (error) {
+        log("agent code complete error:", error instanceof Error ? error.message : String(error));
         if (args.once) break;
       }
     }

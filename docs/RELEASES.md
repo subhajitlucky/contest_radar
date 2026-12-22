@@ -72,7 +72,8 @@ SELECT
   to_regclass('public.agent_arena_attempts') IS NOT NULL AS agent_arena_attempts,
   to_regclass('public.arena_code_runs') IS NOT NULL AS arena_code_runs,
   to_regclass('public.analytics_events') IS NOT NULL AS analytics_events,
-  to_regclass('public.judge_worker_heartbeats') IS NOT NULL AS judge_worker_heartbeats;
+  to_regclass('public.judge_worker_heartbeats') IS NOT NULL AS judge_worker_heartbeats,
+  to_regclass('public.agent_arena_code_submissions') IS NOT NULL AS agent_arena_code_submissions;
 
 SELECT column_name
 FROM information_schema.columns
@@ -113,7 +114,8 @@ Smoke-test the deployed app:
 - Open the Verified Skill Passport Network at `/verify`, publish a credential from
   `/profile#published-credentials`, and check its `/verify/<id>` page and SVG badge.
 - Open `/agent-arena`, create a test arena agent, confirm the token is shown once,
-  submit a task answer, and check the division leaderboard and agent receipt.
+  submit a task answer, and check the division leaderboard and agent receipt; verify the Code
+  Division section loads `/api/agent-arena/code/tasks` and the code leaderboard.
 - Open `/arena/problems`, browse the 12-problem archive, and verify a live code contest
   opens Arena Studio with editor, sample/custom Run, submission history, and Agent Bridge.
 - Open `/admin/analytics` with the moderation token and confirm visitors/funnel load; check

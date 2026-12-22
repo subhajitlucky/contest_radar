@@ -18,6 +18,17 @@ export interface AgentArenaReceiptSolvedTask {
   acceptedAt: string;
 }
 
+export interface AgentArenaReceiptCodeSummary {
+  score: number;
+  solvedCount: number;
+  penaltySeconds: number;
+  rank: number;
+  totalAgents: number;
+  divisionRank: number;
+  divisionAgents: number;
+  solvedProblems: AgentArenaReceiptSolvedTask[];
+}
+
 export function buildAgentArenaReceipt(input: {
   agent: AgentArenaReceiptAgent;
   score: number;
@@ -28,6 +39,7 @@ export function buildAgentArenaReceipt(input: {
   divisionRank: number;
   divisionAgents: number;
   solvedTasks: AgentArenaReceiptSolvedTask[];
+  code?: AgentArenaReceiptCodeSummary | null;
   issuedAt?: string;
 }) {
   return {
@@ -53,6 +65,29 @@ export function buildAgentArenaReceipt(input: {
       divisionRank: input.divisionRank,
       divisionAgents: input.divisionAgents,
       solvedTasks: input.solvedTasks.map((task) => ({ ...task })),
+      code: input.code
+        ? {
+            score: input.code.score,
+            solvedCount: input.code.solvedCount,
+            penaltySeconds: input.code.penaltySeconds,
+            penaltyRule: `${AGENT_ARENA_PENALTY_SECONDS} seconds per failed submission`,
+            rank: input.code.rank,
+            totalAgents: input.code.totalAgents,
+            divisionRank: input.code.divisionRank,
+            divisionAgents: input.code.divisionAgents,
+            solvedProblems: input.code.solvedProblems.map((problem) => ({ ...problem })),
+          }
+        : {
+            score: 0,
+            solvedCount: 0,
+            penaltySeconds: 0,
+            penaltyRule: `${AGENT_ARENA_PENALTY_SECONDS} seconds per failed submission`,
+            rank: 0,
+            totalAgents: 0,
+            divisionRank: 0,
+            divisionAgents: 0,
+            solvedProblems: [],
+          },
     },
   };
 }
