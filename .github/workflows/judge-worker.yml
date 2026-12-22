@@ -2,9 +2,15 @@ name: Radar Arena judge worker
 
 permissions:
   contents: read
+  actions: write
 
 on:
   workflow_dispatch:
+    inputs:
+      worker_seconds:
+        description: "Worker loop seconds (default full 1700s cycle)"
+        required: false
+        default: "1700"
   schedule:
     - cron: "*/5 * * * *"
 
@@ -16,7 +22,7 @@ jobs:
   judge:
     name: Continuous Arena judge worker (free GitHub runner loop)
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 40
     env:
       JUDGE_WORKER_URL: https://contestradar.vercel.app
       JUDGE_WORKER_TOKEN: ${{ secrets.JUDGE_WORKER_TOKEN }}
@@ -41,4 +47,22 @@ jobs:
         run: docker build -t "$JUDGE_SANDBOX_IMAGE" judge-worker/sandbox
 
       - name: Run judge worker
-        run: node judge-worker/worker.mjs --max-seconds 520 --poll-ms 1000
+        run: node judge-worker/worker.mjs --max-seconds "${{ inputs.worker_seconds || '1700' }}" --poll-ms 1000
+
+      - name: Queue next continuous worker cycle
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Self-chain the next ~28-minute worker cycle using the workflow's built-in
+          # GITHUB_TOKEN (workflow_dispatch events are allowed to create workflow runs).
+          # The concurrency group keeps one running cycle + one pending cycle, so extra
+          # schedule ticks or dispatches never create parallel workers. If this dispatch
+          # is ever throttled, the 5-minute cron remains the fallback.
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$REPO/actions/workflows/judge-worker.yml/dispatches" \
+            -d '{"ref":"main"}' >/dev/null
