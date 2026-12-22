@@ -15,7 +15,7 @@ A standalone, dependency-free Node 22 worker that claims queued Arena code submi
 - `--cap-drop ALL`, `--security-opt no-new-privileges`, `--user 65534:65534`
 - `--cpus 1`, `--pids-limit 64`, `--memory <problem limit>m --memory-swap <same>`
 - One fresh container per test case; source mounted read-only; no host env/secrets/Docker socket passed into sandbox containers
-- Wall timeout `time_limit_ms + 1000ms` startup grace; compile timeout 30s; stdout/stderr capped at 256 KB
+- Per-test time limit measured inside the container with bash `time` (`TIMEFORMAT` marker); outer Docker kill timer uses `time_limit_ms + 5000ms` to absorb container-start latency on busy shared runners without misclassifying startup as TLE; compile timeout 30s; stdout/stderr capped at 256 KB
 - Verdict messages never include hidden inputs, expected outputs, or full test details — only test number/status and compiler diagnostics
 
 ## Build the sandbox image

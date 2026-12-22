@@ -23,7 +23,12 @@ const WORKER_ID =
   process.env.JUDGE_WORKER_ID?.trim() || `${os.hostname()}-${process.pid}-${randomBytes(3).toString("hex")}`;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 const COMPILE_TIMEOUT_MS = 30_000;
-const WORKER_VERSION = "1.2.0";
+// Docker container creation, image layer mounts, and process launch can spike on
+// busy shared CI runners. Per-test time limits are enforced from the in-container
+// bash `time` measurement, while this grace only sizes the outer kill timer.
+const SANDBOX_STARTUP_GRACE_MS = 5_000;
+const RUNTIME_MARKER = "__CR_RUNTIME__";
+const WORKER_VERSION = "1.3.0";
 let lastHeartbeatAt = 0;
 
 function parseArgs(argv) {
@@ -68,6 +73,23 @@ function normalizeOutput(value) {
 function truncate(value, max = 500) {
   const text = String(value ?? "").trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+function timedShellCommand(command) {
+  return ["bash", "-c", `TIMEFORMAT="${RUNTIME_MARKER}%R"; time "$@"`, "_", ...command];
+}
+
+function extractMeasuredRuntimeMs(stderr) {
+  let measuredMs = null;
+  for (const rawLine of String(stderr ?? "").split("\n")) {
+    const line = rawLine.trim();
+    if (!line.startsWith(RUNTIME_MARKER)) continue;
+    const seconds = Number(line.slice(RUNTIME_MARKER.length));
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      measuredMs = Math.round(seconds * 1000);
+    }
+  }
+  return measuredMs;
 }
 
 async function claimSubmission() {
@@ -363,15 +385,16 @@ async function judgeSubmission(submission) {
           ...sandboxBaseArgs(testName, memoryLimitMb),
           ...mounts,
           SANDBOX_IMAGE,
-          ...command,
+          ...timedShellCommand(command),
         ],
         {
           containerName: testName,
           input: typeof test.input === "string" ? test.input : String(test.input ?? ""),
-          timeoutMs: timeLimitMs + 1000,
+          timeoutMs: timeLimitMs + SANDBOX_STARTUP_GRACE_MS,
         }
       );
-      runtimeMs = Math.max(runtimeMs, Math.round(run.durationMs));
+      const measuredMs = extractMeasuredRuntimeMs(run.stderr);
+      runtimeMs = Math.max(runtimeMs, measuredMs ?? Math.round(run.durationMs));
       if (run.spawnError) {
         verdict = "internal_error";
         message = "Sandbox runtime is unavailable.";
@@ -390,6 +413,11 @@ async function judgeSubmission(submission) {
       if (run.exitCode === 137) {
         verdict = "memory_limit_exceeded";
         message = `Memory limit exceeded or process killed on test ${index + 1}.`;
+        break;
+      }
+      if (measuredMs !== null && measuredMs > timeLimitMs) {
+        verdict = "time_limit_exceeded";
+        message = `Time limit exceeded on test ${index + 1}.`;
         break;
       }
       if (run.exitCode !== 0) {
@@ -560,10 +588,15 @@ async function judgeRun(run) {
       run.language === "cpp" ? ["-v", `${binDir}:/out:ro`] : ["-v", `${srcDir}:/work:ro`];
     const containerName = `cr-run-${run.id}-${randomBytes(4).toString("hex")}`;
     const result = await runDocker(
-      [...sandboxBaseArgs(containerName, memoryLimitMb), ...mounts, SANDBOX_IMAGE, ...command],
-      { containerName, input: typeof run.input === "string" ? run.input : "", timeoutMs: timeLimitMs + 1000 }
+      [...sandboxBaseArgs(containerName, memoryLimitMb), ...mounts, SANDBOX_IMAGE, ...timedShellCommand(command)],
+      {
+        containerName,
+        input: typeof run.input === "string" ? run.input : "",
+        timeoutMs: timeLimitMs + SANDBOX_STARTUP_GRACE_MS,
+      }
     );
-    runtimeMs = Math.round(result.durationMs);
+    const measuredMs = extractMeasuredRuntimeMs(result.stderr);
+    runtimeMs = measuredMs ?? Math.round(result.durationMs);
     const stdout = truncateRunOutput(result.stdout);
     if (result.spawnError) {
       return { runId: run.id, verdict: "internal_error", output: null, message: "Sandbox runtime is unavailable.", runtimeMs };
@@ -576,6 +609,9 @@ async function judgeRun(run) {
     }
     if (result.exitCode === 137) {
       return { runId: run.id, verdict: "memory_limit_exceeded", output: stdout || null, message: "Memory limit exceeded or process killed.", runtimeMs };
+    }
+    if (measuredMs !== null && measuredMs > timeLimitMs) {
+      return { runId: run.id, verdict: "time_limit_exceeded", output: stdout || null, message: "Time limit exceeded.", runtimeMs };
     }
     if (result.exitCode !== 0) {
       return {
@@ -675,7 +711,10 @@ async function main() {
       submission = await claimSubmission();
     } catch (error) {
       log("claim error:", error instanceof Error ? error.message : String(error));
-      if (args.once) break;
+      if (args.once) {
+        process.exitCode = 1;
+        break;
+      }
       await sleep(args.pollMs);
       continue;
     }
@@ -684,7 +723,10 @@ async function main() {
         run = await claimRun();
       } catch (error) {
         log("run claim error:", error instanceof Error ? error.message : String(error));
-        if (args.once) break;
+        if (args.once) {
+          process.exitCode = 1;
+          break;
+        }
         await sleep(args.pollMs);
         continue;
       }
@@ -694,7 +736,10 @@ async function main() {
         agentCode = await claimAgentCode();
       } catch (error) {
         log("agent code claim error:", error instanceof Error ? error.message : String(error));
-        if (args.once) break;
+        if (args.once) {
+          process.exitCode = 1;
+          break;
+        }
         await sleep(args.pollMs);
         continue;
       }
@@ -731,7 +776,10 @@ async function main() {
         await sendHeartbeat({ processedCount: processed });
       } catch (error) {
         log("complete error:", error instanceof Error ? error.message : String(error));
-        if (args.once) break;
+        if (args.once) {
+          process.exitCode = 1;
+          break;
+        }
       }
     } else if (run) {
       await sendHeartbeat({ processedCount: processed, currentJob: `run:${run.id}`, quiet: true });
@@ -743,7 +791,10 @@ async function main() {
         await sendHeartbeat({ processedCount: processed });
       } catch (error) {
         log("run complete error:", error instanceof Error ? error.message : String(error));
-        if (args.once) break;
+        if (args.once) {
+          process.exitCode = 1;
+          break;
+        }
       }
     } else if (agentCode) {
       await sendHeartbeat({ processedCount: processed, currentJob: `agent-code:${agentCode.id}`, quiet: true });
@@ -770,7 +821,10 @@ async function main() {
         await sendHeartbeat({ processedCount: processed });
       } catch (error) {
         log("agent code complete error:", error instanceof Error ? error.message : String(error));
-        if (args.once) break;
+        if (args.once) {
+          process.exitCode = 1;
+          break;
+        }
       }
     }
     if (args.once && processed >= 25) break;

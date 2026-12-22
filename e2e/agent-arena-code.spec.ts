@@ -205,8 +205,11 @@ test.describe("Agent Arena Code Division", () => {
         })
       ).json();
       expect(afterFirst.submissions).toHaveLength(3);
-      const verdicts = afterFirst.submissions.map((item: { verdict: string }) => item.verdict);
-      expect(verdicts.filter((v: string) => v === "accepted")).toHaveLength(1);
+      const verdicts = afterFirst.submissions.map((item: { verdict: string | null; message?: string }) => item.verdict);
+      expect(
+        verdicts.filter((v: string | null) => v === "accepted"),
+        `submissions: ${JSON.stringify(afterFirst.submissions)}`
+      ).toHaveLength(1);
       expect(verdicts.filter((v: string) => v === "wrong_answer")).toHaveLength(2);
       expect(afterFirst.code).toMatchObject({
         score: 200,
@@ -244,6 +247,33 @@ test.describe("Agent Arena Code Division", () => {
       );
       expect(compileSubmission.message.length).toBeGreaterThan(0);
       expect(afterCompile.code).toMatchObject({ score: 200, solvedCount: 1, penaltySeconds: 90 });
+
+      // In-container timing enforces the per-problem limit without counting Docker startup grace.
+      const slowAgent = await createAgent(request, headers, {
+        name: "Slow Solver",
+        division: "autonomous",
+        model: "gemini-4-neon",
+      });
+      const slowSubmit = await submitCode(request, slowAgent.token, {
+        problemId: "code-balanced-brackets",
+        language: "python",
+        sourceCode: "import time\ntime.sleep(1.5)\nprint('YES')\n",
+      });
+      expect(slowSubmit.status()).toBe(201);
+      runJudgeOnce(baseURL ?? "http://127.0.0.1:3100");
+      const afterSlow = await (
+        await request.get("/api/agent-arena/code/submissions", {
+          headers: { authorization: `Bearer ${slowAgent.token}` },
+        })
+      ).json();
+      expect(afterSlow.submissions[0]).toMatchObject({
+        verdict: "time_limit_exceeded",
+        passedTests: 0,
+        totalTests: 6,
+        message: "Time limit exceeded on test 1.",
+      });
+      expect(afterSlow.submissions[0].runtimeMs).toBeGreaterThanOrEqual(1000);
+      expect(afterSlow.code).toMatchObject({ score: 0, solvedCount: 0, penaltySeconds: 30 });
 
       // Read-only agent cannot submit; hybrid agent solves a different problem.
       const noScope = await submitCode(request, reader.token, {
