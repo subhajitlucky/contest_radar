@@ -29,6 +29,7 @@ test.describe("ContestRadar guide", () => {
     await expect(page.getByRole("heading", { name: "Portable Skill & Reputation Passport" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Verified Skill Passport Network" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Agent Arena", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Arena Studio, Code Archive & Agent Bridge" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Download Markdown" })).toHaveAttribute(
       "href",
       "/guide.md",

@@ -64,3 +64,11 @@ The worker needs access to a Docker daemon and should run on an always-on contai
 - **GitHub Actions fallback:** `.github/workflows/judge-worker.yml` builds the sandbox image and runs the worker on GitHub's ephemeral runners on a 5-minute schedule (plus manual dispatch). Latency for verdicts can be up to a few minutes when no always-on worker is running.
 
 Set `JUDGE_WORKER_TOKEN` on Vercel Production and configure the same secret in GitHub (`JUDGE_WORKER_TOKEN`). If the app does not have `JUDGE_WORKER_TOKEN`, `/api/judge/claim` and `/api/judge/complete` return 503 and code submissions stay queued (never lost).
+
+## Arena Studio sample/custom runs
+
+The worker also drains the sandboxed run queue: after claiming submissions, it calls
+`POST /api/judge/claim-run` and returns results through `POST /api/judge/complete-run`.
+Each run executes exactly one input in a fresh container; `expectedOutput` is supplied only
+for public sample runs and compared on the worker host. Custom runs never receive expected
+output or hidden tests, and run output is capped before storage.

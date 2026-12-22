@@ -424,6 +424,165 @@ async function judgeSubmission(submission) {
   }
 }
 
+async function claimRun() {
+  const response = await fetch(`${WORKER_URL}/api/judge/claim-run`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${WORKER_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ workerId: WORKER_ID }),
+  });
+  if (response.status === 204) return null;
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`Run claim failed with HTTP ${response.status}: ${truncate(text, 200)}`);
+  }
+  const payload = JSON.parse(text);
+  if (!payload?.ok || !payload.run) throw new Error("Run claim response missing run.");
+  return payload.run;
+}
+
+async function completeRun(payload) {
+  const response = await fetch(`${WORKER_URL}/api/judge/complete-run`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${WORKER_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ ...payload, workerId: WORKER_ID }),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Run complete failed with HTTP ${response.status}: ${truncate(text, 200)}`);
+  }
+}
+
+function truncateRunOutput(value, max = 65536) {
+  const text = String(value ?? "");
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+async function judgeRun(run) {
+  const memoryLimitMb = Math.max(64, Math.min(1024, Number(run.problem?.memoryLimitMb) || 256));
+  const timeLimitMs = Math.max(500, Math.min(10_000, Number(run.problem?.timeLimitMs) || 2000));
+  if (!["cpp", "python", "javascript"].includes(run.language)) {
+    return {
+      runId: run.id,
+      verdict: "internal_error",
+      output: null,
+      message: "Unsupported language.",
+      runtimeMs: 0,
+    };
+  }
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cr-run-"));
+  const srcDir = path.join(tempRoot, "src");
+  const binDir = path.join(tempRoot, "bin");
+  fs.mkdirSync(srcDir, { mode: 0o755 });
+  fs.mkdirSync(binDir, { mode: 0o777 });
+  fs.chmodSync(binDir, 0o777);
+  let runtimeMs = 0;
+  try {
+    const sourceName =
+      run.language === "cpp" ? "solution.cpp" : run.language === "python" ? "main.py" : "solution.js";
+    fs.writeFileSync(path.join(srcDir, sourceName), run.sourceCode, { mode: 0o644 });
+    fs.chmodSync(srcDir, 0o755);
+    if (run.language === "cpp") {
+      const compileName = `cr-run-compile-${run.id}-${randomBytes(4).toString("hex")}`;
+      const compile = await runDocker(
+        [
+          ...sandboxBaseArgs(compileName, 512),
+          "-v",
+          `${srcDir}:/work:ro`,
+          "-v",
+          `${binDir}:/out:rw`,
+          SANDBOX_IMAGE,
+          "g++",
+          "-O2",
+          "-std=c++17",
+          "/work/solution.cpp",
+          "-o",
+          "/out/solution",
+        ],
+        { containerName: compileName, timeoutMs: COMPILE_TIMEOUT_MS }
+      );
+      runtimeMs = Math.round(compile.durationMs);
+      if (compile.spawnError) {
+        return { runId: run.id, verdict: "internal_error", output: null, message: "Sandbox runtime is unavailable.", runtimeMs };
+      }
+      if (compile.timedOut) {
+        return { runId: run.id, verdict: "compile_error", output: "", message: "Compilation timed out.", runtimeMs };
+      }
+      if (compile.exitCode !== 0) {
+        return {
+          runId: run.id,
+          verdict: "compile_error",
+          output: "",
+          message: truncate(compile.stderr || compile.stdout || "Compilation failed."),
+          runtimeMs,
+        };
+      }
+    }
+    const command =
+      run.language === "cpp"
+        ? ["/out/solution"]
+        : run.language === "python"
+          ? ["python3", "-B", "/work/main.py"]
+          : ["node", "/work/solution.js"];
+    const mounts =
+      run.language === "cpp" ? ["-v", `${binDir}:/out:ro`] : ["-v", `${srcDir}:/work:ro`];
+    const containerName = `cr-run-${run.id}-${randomBytes(4).toString("hex")}`;
+    const result = await runDocker(
+      [...sandboxBaseArgs(containerName, memoryLimitMb), ...mounts, SANDBOX_IMAGE, ...command],
+      { containerName, input: typeof run.input === "string" ? run.input : "", timeoutMs: timeLimitMs + 1000 }
+    );
+    runtimeMs = Math.round(result.durationMs);
+    const stdout = truncateRunOutput(result.stdout);
+    if (result.spawnError) {
+      return { runId: run.id, verdict: "internal_error", output: null, message: "Sandbox runtime is unavailable.", runtimeMs };
+    }
+    if (result.timedOut) {
+      return { runId: run.id, verdict: "time_limit_exceeded", output: stdout || null, message: "Time limit exceeded.", runtimeMs };
+    }
+    if (result.outputExceeded) {
+      return { runId: run.id, verdict: "runtime_error", output: null, message: "Output limit exceeded.", runtimeMs };
+    }
+    if (result.exitCode === 137) {
+      return { runId: run.id, verdict: "memory_limit_exceeded", output: stdout || null, message: "Memory limit exceeded or process killed.", runtimeMs };
+    }
+    if (result.exitCode !== 0) {
+      return {
+        runId: run.id,
+        verdict: "runtime_error",
+        output: stdout || null,
+        message: `Runtime error (exit ${result.exitCode ?? result.signal ?? "unknown"}).`,
+        runtimeMs,
+      };
+    }
+    if (run.expectedOutput !== null && run.expectedOutput !== undefined) {
+      if (normalizeOutput(result.stdout) !== normalizeOutput(run.expectedOutput)) {
+        return { runId: run.id, verdict: "wrong_answer", output: stdout, message: "Sample output did not match.", runtimeMs };
+      }
+      return { runId: run.id, verdict: "ok", output: stdout, message: "Sample passed.", runtimeMs };
+    }
+    return { runId: run.id, verdict: "ok", output: stdout, message: "Custom run finished.", runtimeMs };
+  } catch (error) {
+    return {
+      runId: run.id,
+      verdict: "internal_error",
+      output: null,
+      message: truncate(error instanceof Error ? error.message : "Run worker internal error."),
+      runtimeMs,
+    };
+  } finally {
+    try {
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    } catch {
+      // ignore cleanup failure
+    }
+  }
+}
+
 async function main() {
   if (args.help) {
     console.log(
@@ -442,7 +601,8 @@ async function main() {
   log(`started for ${WORKER_URL} using ${SANDBOX_IMAGE}${args.once ? " (once)" : ""}`);
 
   while (Date.now() < deadline) {
-    let submission;
+    let submission = null;
+    let run = null;
     try {
       submission = await claimSubmission();
     } catch (error) {
@@ -452,35 +612,57 @@ async function main() {
       continue;
     }
     if (!submission) {
+      try {
+        run = await claimRun();
+      } catch (error) {
+        log("run claim error:", error instanceof Error ? error.message : String(error));
+        if (args.once) break;
+        await sleep(args.pollMs);
+        continue;
+      }
+    }
+    if (!submission && !run) {
       if (args.once) break;
       idleRounds += 1;
       await sleep(args.pollMs);
       continue;
     }
     idleRounds = 0;
-    let result;
-    try {
-      result = await judgeSubmission(submission);
-    } catch (error) {
-      log("judge error:", error instanceof Error ? error.message : String(error));
-      result = {
-        submissionId: submission.id,
-        verdict: "internal_error",
-        passedTests: 0,
-        totalTests: Array.isArray(submission.tests) ? submission.tests.length : 0,
-        runtimeMs: 0,
-        message: "Judge worker internal error.",
-      };
-    }
-    try {
-      await completeSubmission(result);
-      processed += 1;
-      log(
-        `submission ${result.submissionId}: ${result.verdict} (${result.passedTests}/${result.totalTests}, ${result.runtimeMs}ms)`
-      );
-    } catch (error) {
-      log("complete error:", error instanceof Error ? error.message : String(error));
-      if (args.once) break;
+    if (submission) {
+      let result;
+      try {
+        result = await judgeSubmission(submission);
+      } catch (error) {
+        log("judge error:", error instanceof Error ? error.message : String(error));
+        result = {
+          submissionId: submission.id,
+          verdict: "internal_error",
+          passedTests: 0,
+          totalTests: Array.isArray(submission.tests) ? submission.tests.length : 0,
+          runtimeMs: 0,
+          message: "Judge worker internal error.",
+        };
+      }
+      try {
+        await completeSubmission(result);
+        processed += 1;
+        log(
+          `submission ${result.submissionId}: ${result.verdict} (${result.passedTests}/${result.totalTests}, ${result.runtimeMs}ms)`
+        );
+      } catch (error) {
+        log("complete error:", error instanceof Error ? error.message : String(error));
+        if (args.once) break;
+      }
+    } else if (run) {
+      const runResult = await judgeRun(run);
+      try {
+        await completeRun(runResult);
+        processed += 1;
+        log(`run ${runResult.runId}: ${runResult.verdict} (${runResult.runtimeMs}ms)`);
+      } catch (error) {
+        log("run complete error:", error instanceof Error ? error.message : String(error));
+        if (args.once) break;
+      }
     }
     if (args.once && processed >= 25) break;
   }

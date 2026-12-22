@@ -319,7 +319,7 @@ export default function ArenaHubClient({
 
         <aside className="space-y-5">
           {signedIn ? (
-            <section className="panel overflow-hidden" aria-labelledby="host-contest-heading">
+            <section id="host-contest" className="panel scroll-mt-24 overflow-hidden" aria-labelledby="host-contest-heading">
               <div className="flex items-center gap-2 border-b border-line px-4 py-3">
                 <Plus className="h-4 w-4 text-signal" aria-hidden="true" />
                 <h2 id="host-contest-heading" className="text-sm font-semibold">

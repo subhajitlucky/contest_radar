@@ -11,6 +11,7 @@ const publicRoutes = [
   "/credentials",
   "/verify",
   "/agent-arena",
+  "/arena/problems",
   "/login",
 ];
 

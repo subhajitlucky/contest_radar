@@ -8,6 +8,15 @@ import {
   type ArenaCodeVerdict,
   type ArenaProblemTest,
 } from "./arenaCode";
+import {
+  ARENA_CODE_MAX_PENDING_RUNS,
+  isArenaCodeRunVerdict,
+  truncateRunOutput,
+  type ArenaCodeRunMode,
+  type ArenaCodeRunStatus,
+  type ArenaCodeRunVerdict,
+  type ArenaCodeRunView,
+} from "./arenaStudio";
 import { ARENA_CODE_SEED } from "./arenaCodeSeed";
 import { arenaStatusFor } from "./arena";
 import { isGymDifficulty, type GymDifficulty } from "./gym";
@@ -53,6 +62,7 @@ interface ArenaCodeSubmissionRow {
   message: string | null;
   created_at: Date | string;
   judged_at: Date | string | null;
+  agent_handle?: string | null;
 }
 
 const PROBLEM_COLUMNS = `id, version, title, difficulty, topic, statement,
@@ -124,6 +134,7 @@ function mapCodeSubmissionRow(row: ArenaCodeSubmissionRow): ArenaCodeSubmissionV
     message: row.message ? String(row.message) : null,
     createdAt: iso(row.created_at) ?? new Date(0).toISOString(),
     judgedAt: iso(row.judged_at),
+    agentHandle: row.agent_handle ? String(row.agent_handle) : null,
   };
 }
 
@@ -351,8 +362,9 @@ async function loadLiveContestForCode(slug: string) {
     starts_at: Date | string;
     ends_at: Date | string;
     cancelled_at: Date | string | null;
+    policy: string;
   }>(
-    `SELECT id::text, starts_at, ends_at, cancelled_at
+    `SELECT id::text, starts_at, ends_at, cancelled_at, policy
        FROM arena_contests WHERE slug = $1 LIMIT 1`,
     [slug]
   );
@@ -363,6 +375,7 @@ async function loadLiveContestForCode(slug: string) {
     startsAt: iso(row.starts_at) ?? new Date(0).toISOString(),
     endsAt: iso(row.ends_at) ?? new Date(0).toISOString(),
     cancelledAt: iso(row.cancelled_at),
+    policy: String(row.policy),
   };
   return { ok: true as const, contest };
 }
@@ -371,7 +384,14 @@ export type SubmitArenaCodeResult =
   | { ok: true; submission: ArenaCodeSubmissionView }
   | {
       ok: false;
-      code: "not_found" | "not_live" | "not_joined" | "invalid_problem" | "queue_full";
+      code:
+        | "not_found"
+        | "not_live"
+        | "not_joined"
+        | "invalid_problem"
+        | "queue_full"
+        | "policy_forbidden"
+        | "agent_invalid";
       error: string;
     };
 
@@ -381,6 +401,7 @@ export async function submitArenaCode(input: {
   problemId: string;
   language: ArenaCodeLanguage;
   sourceCode: string;
+  agentId?: string | null;
   now?: number;
 }): Promise<SubmitArenaCodeResult> {
   await ensureArenaCodeSeeded();
@@ -401,6 +422,22 @@ export async function submitArenaCode(input: {
 
   const pool = getPool();
   const contestId = contestLookup.contest.id;
+  if (input.agentId) {
+    if (contestLookup.contest.policy !== "agent-allowed") {
+      return {
+        ok: false,
+        code: "policy_forbidden",
+        error: "Agent Bridge submissions require an agent-allowed contest.",
+      };
+    }
+    const agent = await pool.query(
+      "SELECT 1 FROM agent_arena_agents WHERE id = $1 AND owner_user_id = $2 AND revoked_at IS NULL",
+      [input.agentId, input.userId]
+    );
+    if ((agent.rowCount ?? 0) === 0) {
+      return { ok: false, code: "agent_invalid", error: "Arena agent is inactive or not owned by this account." };
+    }
+  }
   const participant = await pool.query(
     "SELECT 1 FROM arena_participants WHERE contest_id = $1 AND user_id = $2",
     [contestId, input.userId]
@@ -443,11 +480,12 @@ export async function submitArenaCode(input: {
   const totalTests = testCount.rows[0]?.count ?? 0;
   const inserted = await pool.query<ArenaCodeSubmissionRow>(
     `INSERT INTO arena_code_submissions
-       (contest_id, user_id, problem_id, language, source_code, status, total_tests)
-     VALUES ($1, $2, $3, $4, $5, 'queued', $6)
+       (contest_id, user_id, problem_id, language, source_code, status, total_tests, agent_id)
+     VALUES ($1, $2, $3, $4, $5, 'queued', $6, $7)
      RETURNING id::text, problem_id, language, status, verdict, passed_tests,
-               total_tests, runtime_ms, message, created_at, judged_at`,
-    [contestId, input.userId, input.problemId, input.language, input.sourceCode, totalTests]
+               total_tests, runtime_ms, message, created_at, judged_at,
+               (SELECT handle FROM agent_arena_agents WHERE id = agent_id) AS agent_handle`,
+    [contestId, input.userId, input.problemId, input.language, input.sourceCode, totalTests, input.agentId ?? null]
   );
   return { ok: true, submission: mapCodeSubmissionRow(inserted.rows[0]) };
 }
@@ -458,13 +496,34 @@ export async function loadArenaCodeSubmissions(
   limit = 20
 ): Promise<ArenaCodeSubmissionView[]> {
   const result = await getPool().query<ArenaCodeSubmissionRow>(
-    `SELECT id::text, problem_id, language, status, verdict, passed_tests,
-            total_tests, runtime_ms, message, created_at, judged_at
-       FROM arena_code_submissions
-      WHERE contest_id = $1 AND user_id = $2
-      ORDER BY created_at DESC, id DESC
+    `SELECT s.id::text, s.problem_id, s.language, s.status, s.verdict, s.passed_tests,
+            s.total_tests, s.runtime_ms, s.message, s.created_at, s.judged_at,
+            ag.handle AS agent_handle
+       FROM arena_code_submissions s
+       LEFT JOIN agent_arena_agents ag ON ag.id = s.agent_id
+      WHERE s.contest_id = $1 AND s.user_id = $2
+      ORDER BY s.created_at DESC, s.id DESC
       LIMIT $3`,
     [contestId, userId, Math.max(1, Math.min(50, Math.trunc(limit)))]
+  );
+  return result.rows.map(mapCodeSubmissionRow);
+}
+
+export async function loadAgentArenaCodeSubmissions(
+  contestId: string,
+  agentId: string,
+  limit = 20
+): Promise<ArenaCodeSubmissionView[]> {
+  const result = await getPool().query<ArenaCodeSubmissionRow>(
+    `SELECT s.id::text, s.problem_id, s.language, s.status, s.verdict, s.passed_tests,
+            s.total_tests, s.runtime_ms, s.message, s.created_at, s.judged_at,
+            ag.handle AS agent_handle
+       FROM arena_code_submissions s
+       LEFT JOIN agent_arena_agents ag ON ag.id = s.agent_id
+      WHERE s.contest_id = $1 AND s.agent_id = $2
+      ORDER BY s.created_at DESC, s.id DESC
+      LIMIT $3`,
+    [contestId, agentId, Math.max(1, Math.min(50, Math.trunc(limit)))]
   );
   return result.rows.map(mapCodeSubmissionRow);
 }
@@ -601,3 +660,325 @@ export async function completeCodeSubmission(input: {
 }
 
 export { isMissingRelationError };
+
+interface ArenaCodeRunRow {
+  id: string | number;
+  problem_id: string;
+  language: string;
+  mode: string;
+  sample_index: number | string | null;
+  status: string;
+  verdict: string | null;
+  output: string | null;
+  message: string | null;
+  runtime_ms: number | string | null;
+  created_at: Date | string;
+  judged_at: Date | string | null;
+}
+
+function mapCodeRunRow(row: ArenaCodeRunRow): ArenaCodeRunView {
+  return {
+    id: String(row.id),
+    problemId: String(row.problem_id),
+    language: (row.language === "cpp" || row.language === "javascript"
+      ? row.language
+      : "python") as ArenaCodeLanguage,
+    mode: (row.mode === "custom" ? "custom" : "sample") as ArenaCodeRunMode,
+    sampleIndex:
+      row.sample_index === null || row.sample_index === undefined
+        ? null
+        : Math.max(0, Number(row.sample_index) || 0),
+    status: (row.status === "queued" || row.status === "judging"
+      ? row.status
+      : "completed") as ArenaCodeRunStatus,
+    verdict:
+      row.verdict && isArenaCodeRunVerdict(row.verdict)
+        ? (row.verdict as ArenaCodeRunVerdict)
+        : null,
+    output: row.output === null || row.output === undefined ? null : String(row.output),
+    message: row.message ? String(row.message) : null,
+    runtimeMs:
+      row.runtime_ms === null || row.runtime_ms === undefined
+        ? null
+        : Math.max(0, Number(row.runtime_ms) || 0),
+    createdAt: iso(row.created_at) ?? new Date(0).toISOString(),
+    judgedAt: iso(row.judged_at),
+  };
+}
+
+const RUN_COLUMNS = `id::text, problem_id, language, mode, sample_index, status, verdict,
+  output, message, runtime_ms, created_at, judged_at`;
+
+export type SubmitArenaCodeRunResult =
+  | { ok: true; run: ArenaCodeRunView }
+  | {
+      ok: false;
+      code: "not_found" | "not_live" | "not_joined" | "invalid_problem" | "sample_not_found" | "queue_full";
+      error: string;
+    };
+
+export async function submitArenaCodeRun(input: {
+  slug: string;
+  userId: string;
+  problemId: string;
+  language: ArenaCodeLanguage;
+  sourceCode: string;
+  mode: ArenaCodeRunMode;
+  sampleIndex: number | null;
+  customInput: string | null;
+  now?: number;
+}): Promise<SubmitArenaCodeRunResult> {
+  await ensureArenaCodeSeeded();
+  const contestLookup = await loadLiveContestForCode(input.slug);
+  if (!contestLookup.ok) {
+    return { ok: false, code: "not_found", error: "Contest not found." };
+  }
+  const status = arenaStatusFor(contestLookup.contest, input.now ?? Date.now());
+  if (status !== "live") {
+    return {
+      ok: false,
+      code: "not_live",
+      error: status === "upcoming" ? "Contest has not started yet." : status === "cancelled" ? "Contest was cancelled." : "Contest has ended.",
+    };
+  }
+  const pool = getPool();
+  const contestId = contestLookup.contest.id;
+  const participant = await pool.query(
+    "SELECT 1 FROM arena_participants WHERE contest_id = $1 AND user_id = $2",
+    [contestId, input.userId]
+  );
+  if ((participant.rowCount ?? 0) === 0) {
+    return { ok: false, code: "not_joined", error: "Join the contest first." };
+  }
+  const problem = await pool.query(
+    "SELECT 1 FROM arena_contest_problems WHERE contest_id = $1 AND problem_id = $2",
+    [contestId, input.problemId]
+  );
+  if ((problem.rowCount ?? 0) === 0) {
+    return { ok: false, code: "invalid_problem", error: "Problem is not part of this contest." };
+  }
+  const pending = await pool.query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count
+       FROM arena_code_runs
+      WHERE contest_id = $1 AND user_id = $2
+        AND (
+          status = 'queued'
+          OR (status = 'judging' AND claimed_at >= NOW() - INTERVAL '10 minutes')
+        )`,
+    [contestId, input.userId]
+  );
+  if ((pending.rows[0]?.count ?? 0) >= ARENA_CODE_MAX_PENDING_RUNS) {
+    return {
+      ok: false,
+      code: "queue_full",
+      error: "A run is already queued. Wait for its result before starting another run.",
+    };
+  }
+  let runInput = input.customInput ?? "";
+  let expectedOutput: string | null = null;
+  let sampleIndex: number | null = null;
+  if (input.mode === "sample") {
+    const samples = await pool.query<{ position: number; input: string; expected_output: string }>(
+      `SELECT position, input, expected_output
+         FROM arena_problem_tests
+        WHERE problem_id = $1 AND is_sample = TRUE
+        ORDER BY position ASC`,
+      [input.problemId]
+    );
+    const index = input.sampleIndex ?? 0;
+    const sample = samples.rows[index];
+    if (!sample) {
+      return { ok: false, code: "sample_not_found", error: "Sample test not found." };
+    }
+    sampleIndex = index;
+    runInput = String(sample.input);
+    expectedOutput = String(sample.expected_output);
+  }
+  const inserted = await pool.query<ArenaCodeRunRow>(
+    `INSERT INTO arena_code_runs
+       (contest_id, user_id, problem_id, language, source_code, mode, sample_index,
+        input, expected_output, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued')
+     RETURNING ${RUN_COLUMNS}`,
+    [
+      contestId,
+      input.userId,
+      input.problemId,
+      input.language,
+      input.sourceCode,
+      input.mode,
+      sampleIndex,
+      runInput.slice(0, 10_000),
+      expectedOutput,
+    ]
+  );
+  return { ok: true, run: mapCodeRunRow(inserted.rows[0]) };
+}
+
+export async function loadArenaCodeRuns(
+  contestId: string,
+  userId: string,
+  limit = 10
+): Promise<ArenaCodeRunView[]> {
+  const result = await getPool().query<ArenaCodeRunRow>(
+    `SELECT ${RUN_COLUMNS}
+       FROM arena_code_runs
+      WHERE contest_id = $1 AND user_id = $2
+      ORDER BY created_at DESC, id DESC
+      LIMIT $3`,
+    [contestId, userId, Math.max(1, Math.min(20, Math.trunc(limit)))]
+  );
+  return result.rows.map(mapCodeRunRow);
+}
+
+export interface ClaimedCodeRun {
+  run: {
+    id: number;
+    language: ArenaCodeLanguage;
+    sourceCode: string;
+    mode: ArenaCodeRunMode;
+    input: string;
+    expectedOutput: string | null;
+    problem: {
+      id: string;
+      title: string;
+      timeLimitMs: number;
+      memoryLimitMb: number;
+    };
+  };
+}
+
+export async function claimNextCodeRun(workerId: string): Promise<ClaimedCodeRun | null> {
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const next = await client.query<{
+      id: string;
+      language: string;
+      source_code: string;
+      mode: string;
+      input: string;
+      expected_output: string | null;
+      problem_id: string;
+      title: string;
+      time_limit_ms: number | string;
+      memory_limit_mb: number | string;
+    }>(
+      `SELECT r.id::text, r.language, r.source_code, r.mode, r.input, r.expected_output,
+              r.problem_id, p.title, p.time_limit_ms, p.memory_limit_mb
+         FROM arena_code_runs r
+         JOIN arena_problems p ON p.id = r.problem_id
+        WHERE r.status = 'queued'
+           OR (r.status = 'judging' AND (r.claimed_at IS NULL OR r.claimed_at < NOW() - INTERVAL '10 minutes'))
+        ORDER BY r.created_at ASC, r.id ASC
+        FOR UPDATE OF r SKIP LOCKED
+        LIMIT 1`
+    );
+    const row = next.rows[0];
+    if (!row) {
+      await client.query("COMMIT");
+      return null;
+    }
+    await client.query(
+      `UPDATE arena_code_runs
+          SET status = 'judging', claimed_at = NOW(), worker_id = $2
+        WHERE id = $1`,
+      [row.id, workerId.slice(0, 120)]
+    );
+    await client.query("COMMIT");
+    return {
+      run: {
+        id: Number(row.id),
+        language: (row.language === "cpp" || row.language === "javascript"
+          ? row.language
+          : "python") as ArenaCodeLanguage,
+        sourceCode: String(row.source_code),
+        mode: row.mode === "custom" ? "custom" : "sample",
+        input: String(row.input ?? ""),
+        expectedOutput:
+          row.expected_output === null || row.expected_output === undefined
+            ? null
+            : String(row.expected_output),
+        problem: {
+          id: String(row.problem_id),
+          title: String(row.title),
+          timeLimitMs: Math.max(500, Math.min(10_000, Number(row.time_limit_ms) || 2000)),
+          memoryLimitMb: Math.max(64, Math.min(1024, Number(row.memory_limit_mb) || 256)),
+        },
+      },
+    };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function completeCodeRun(input: {
+  runId: number;
+  verdict: ArenaCodeRunVerdict;
+  output: string | null;
+  message: string | null;
+  runtimeMs: number;
+  workerId: string;
+}): Promise<{ ok: true } | { ok: false; code: "not_claiming"; error: string }> {
+  const output = input.output === null ? null : truncateRunOutput(input.output);
+  const updated = await getPool().query<{ id: string }>(
+    `UPDATE arena_code_runs
+        SET status = 'completed', verdict = $2, output = $3, message = $4,
+            runtime_ms = $5, judged_at = NOW()
+      WHERE id = $1 AND status = 'judging' AND worker_id = $6
+      RETURNING id::text`,
+    [input.runId, input.verdict, output, input.message, input.runtimeMs, input.workerId]
+  );
+  if ((updated.rowCount ?? 0) === 0) {
+    return { ok: false, code: "not_claiming", error: "Run is not currently claimed for judging." };
+  }
+  return { ok: true };
+}
+
+export interface ArenaJudgeStatus {
+  queued: number;
+  judging: number;
+  runsQueued: number;
+  runsJudging: number;
+  lastCompletedAt: string | null;
+  online: boolean;
+}
+
+export async function getArenaJudgeStatus(): Promise<ArenaJudgeStatus> {
+  const pool = getPool();
+  const [submissions, runs] = await Promise.all([
+    pool.query<{ queued: number; judging: number; last_completed: Date | string | null }>(
+      `SELECT COUNT(*) FILTER (WHERE status = 'queued')::int AS queued,
+              COUNT(*) FILTER (WHERE status = 'judging')::int AS judging,
+              MAX(judged_at) AS last_completed
+         FROM arena_code_submissions`
+    ),
+    pool.query<{ queued: number; judging: number; last_completed: Date | string | null }>(
+      `SELECT COUNT(*) FILTER (WHERE status = 'queued')::int AS queued,
+              COUNT(*) FILTER (WHERE status = 'judging')::int AS judging,
+              MAX(judged_at) AS last_completed
+         FROM arena_code_runs`
+    ),
+  ]);
+  const lastDates = [submissions.rows[0]?.last_completed, runs.rows[0]?.last_completed]
+    .filter((value): value is Date | string => value !== null && value !== undefined)
+    .map((value) => new Date(value).getTime())
+    .filter((value) => Number.isFinite(value));
+  const lastCompletedMs = lastDates.length > 0 ? Math.max(...lastDates) : null;
+  const queued = Number(submissions.rows[0]?.queued ?? 0);
+  const judging = Number(submissions.rows[0]?.judging ?? 0);
+  const runsQueued = Number(runs.rows[0]?.queued ?? 0);
+  const runsJudging = Number(runs.rows[0]?.judging ?? 0);
+  const recentlyCompleted = lastCompletedMs !== null && Date.now() - lastCompletedMs <= 10 * 60 * 1000;
+  return {
+    queued,
+    judging,
+    runsQueued,
+    runsJudging,
+    lastCompletedAt: lastCompletedMs !== null ? new Date(lastCompletedMs).toISOString() : null,
+    online: judging + runsJudging > 0 || recentlyCompleted,
+  };
+}

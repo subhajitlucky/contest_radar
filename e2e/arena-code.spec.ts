@@ -474,7 +474,10 @@ test.describe("Radar Arena sandboxed code judge", () => {
       await expect(codeRunner.getByText("Problem statement")).toBeVisible();
       await expect(codeRunner.getByText("Sample tests")).toBeVisible();
       await codeRunner.getByLabel("Language").selectOption("python");
-      await codeRunner.getByLabel("Source code").fill(solution("code-multiples-sum"));
+      const editor = codeRunner.locator(".cm-content");
+      await editor.click();
+      await page.keyboard.press("Control+A");
+      await page.keyboard.insertText(solution("code-multiples-sum"));
       backgroundWorker = startJudgeLoop(baseURL ?? "http://127.0.0.1:3100");
       await codeRunner.getByRole("button", { name: "Submit solution" }).click();
       await expect(codeRunner.getByRole("status").getByText("Accepted!")).toBeVisible({

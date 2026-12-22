@@ -28,6 +28,7 @@ import {
 import type { ArenaProblemPublicView } from "@/lib/arenaCode";
 import { GYM_DIFFICULTY_LABELS, GYM_KIND_LABELS } from "@/lib/gym";
 import PublishCredentialButton from "@/app/components/PublishCredentialButton";
+import ArenaAgentBridge from "./ArenaAgentBridge";
 import ArenaCodeRunner from "./ArenaCodeRunner";
 import ArenaExerciseRunner, { type ArenaExercise } from "./ArenaExerciseRunner";
 
@@ -558,8 +559,93 @@ export default function ArenaContestClient({
         </div>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      {problems.length > 0 ? (
         <div className="space-y-5">
+        {problems.length > 0 && (
+          <section className="panel overflow-hidden" aria-labelledby="arena-problems-heading">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
+              <div>
+                <p className="eyebrow flex items-center gap-2">
+                  <Code2 className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                  Code problems
+                </p>
+                <h2 id="arena-problems-heading" className="mt-1.5 text-lg font-semibold tracking-tight">
+                  {problems.length} judged problem{problems.length === 1 ? "" : "s"}
+                </h2>
+              </div>
+              <span className="mono text-[10px] uppercase tracking-wider text-muted">
+                C++17 · Python 3 · JavaScript · hidden tests
+              </span>
+            </div>
+            <ul className="divide-y divide-line">
+              {problems.map((problem) => {
+                const solved = solvedProblemIds.has(problem.id);
+                const attempted = attemptedProblemIds.has(problem.id);
+                const isActive = activeProblem?.problem.id === problem.id;
+                const canOpen = joined && live;
+                return (
+                  <li
+                    key={problem.id}
+                    className={`flex flex-col gap-2.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
+                      isActive ? "bg-signal/5" : ""
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="chip border-signal/40 text-signal">+{problem.points} pts</span>
+                        <span className="chip">{GYM_DIFFICULTY_LABELS[problem.difficulty]}</span>
+                        <span className="chip">{problem.topic}</span>
+                        <span className="chip">{problem.timeLimitMs} ms</span>
+                        <span className="chip">{problem.memoryLimitMb} MB</span>
+                        {solved && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Solved
+                          </span>
+                        )}
+                        {!solved && attempted && (
+                          <span className="text-[10px] font-semibold text-amber-400">Attempted</span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-sm font-semibold tracking-tight">{problem.title}</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm shrink-0 self-start sm:self-center"
+                      disabled={!canOpen}
+                      onClick={() => openProblem(problem)}
+                    >
+                      {solved ? "View solved" : status === "ended" ? "Ended" : !joined ? "Join first" : !live ? "Not live" : "Open"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+          <div ref={runnerRef} className="scroll-mt-24">
+            <ArenaCodeRunner
+              key={activeProblem ? `code-${activeProblem.problem.id}-${activeProblem.key}` : "code-empty"}
+              problem={activeProblem ? activeProblem.problem : null}
+              slug={slug}
+              live={live}
+              joined={joined}
+              solved={Boolean(activeProblem && solvedProblemIds.has(activeProblem.problem.id))}
+              onSubmitted={handleProblemSubmitted}
+            />
+          </div>
+          {signedIn && (
+            <ArenaAgentBridge
+              slug={slug}
+              policy={contest.policy}
+              live={live}
+              joined={joined}
+            />
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-2">
+          <div className="space-y-5">
           {exercises.length > 0 && (
             <section className="panel overflow-hidden" aria-labelledby="arena-exercises-heading">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
@@ -621,81 +707,8 @@ export default function ArenaContestClient({
             </section>
           )}
 
-          {problems.length > 0 && (
-            <section className="panel overflow-hidden" aria-labelledby="arena-problems-heading">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-                <div>
-                  <p className="eyebrow flex items-center gap-2">
-                    <Code2 className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                    Code problems
-                  </p>
-                  <h2 id="arena-problems-heading" className="mt-1.5 text-lg font-semibold tracking-tight">
-                    {problems.length} judged problem{problems.length === 1 ? "" : "s"}
-                  </h2>
-                </div>
-                <span className="mono text-[10px] uppercase tracking-wider text-muted">
-                  C++17 · Python 3 · JavaScript · hidden tests
-                </span>
-              </div>
-              <ul className="divide-y divide-line">
-                {problems.map((problem) => {
-                  const solved = solvedProblemIds.has(problem.id);
-                  const attempted = attemptedProblemIds.has(problem.id);
-                  const isActive = activeProblem?.problem.id === problem.id;
-                  const canOpen = joined && live;
-                  return (
-                    <li
-                      key={problem.id}
-                      className={`flex flex-col gap-2.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
-                        isActive ? "bg-signal/5" : ""
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="chip border-signal/40 text-signal">+{problem.points} pts</span>
-                          <span className="chip">{GYM_DIFFICULTY_LABELS[problem.difficulty]}</span>
-                          <span className="chip">{problem.topic}</span>
-                          <span className="chip">{problem.timeLimitMs} ms</span>
-                          <span className="chip">{problem.memoryLimitMb} MB</span>
-                          {solved && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
-                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Solved
-                            </span>
-                          )}
-                          {!solved && attempted && (
-                            <span className="text-[10px] font-semibold text-amber-400">Attempted</span>
-                          )}
-                        </div>
-                        <p className="mt-1.5 text-sm font-semibold tracking-tight">{problem.title}</p>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm shrink-0 self-start sm:self-center"
-                        disabled={!canOpen}
-                        onClick={() => openProblem(problem)}
-                      >
-                        {solved ? "View solved" : status === "ended" ? "Ended" : !joined ? "Join first" : !live ? "Not live" : "Open"}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-        </div>
-
-        <div ref={runnerRef} className="scroll-mt-24">
-          {activeProblem ? (
-            <ArenaCodeRunner
-              key={`code-${activeProblem.problem.id}-${activeProblem.key}`}
-              problem={activeProblem.problem}
-              slug={slug}
-              live={live}
-              joined={joined}
-              solved={solvedProblemIds.has(activeProblem.problem.id)}
-              onSubmitted={handleProblemSubmitted}
-            />
-          ) : (
+          </div>
+          <div ref={runnerRef} className="scroll-mt-24">
             <ArenaExerciseRunner
               key={active ? `${active.exercise.id}-${active.key}` : "empty"}
               exercise={activeExercise}
@@ -705,9 +718,9 @@ export default function ArenaContestClient({
               solved={Boolean(activeExercise && solvedIds.has(activeExercise.id))}
               onSubmitted={handleSubmitted}
             />
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="panel overflow-hidden" aria-labelledby="arena-leaderboard-heading">

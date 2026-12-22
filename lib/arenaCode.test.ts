@@ -16,10 +16,10 @@ import {
 import { validateArenaContestInput } from "./arena";
 
 describe("code problem seed library", () => {
-  it("contains 6 valid original problems with samples and hidden tests", () => {
-    expect(ARENA_CODE_SEED).toHaveLength(6);
-    expect(ARENA_CODE_SEED_STATS.sampleTests).toBe(12);
-    expect(ARENA_CODE_SEED_STATS.hiddenTests).toBe(24);
+  it("contains 12 valid original problems with samples and hidden tests", () => {
+    expect(ARENA_CODE_SEED).toHaveLength(12);
+    expect(ARENA_CODE_SEED_STATS.sampleTests).toBe(24);
+    expect(ARENA_CODE_SEED_STATS.hiddenTests).toBe(48);
     expect(validateArenaCodeSeed(ARENA_CODE_SEED)).toEqual([]);
     expect(ARENA_CODE_SEED.some((entry) => entry.problem.difficulty === "beginner")).toBe(true);
     expect(ARENA_CODE_SEED.some((entry) => entry.problem.difficulty === "hard")).toBe(true);

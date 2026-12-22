@@ -51,7 +51,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
       const status =
         result.code === "not_found" || result.code === "invalid_problem"
           ? 404
-          : result.code === "not_joined"
+          : result.code === "not_joined" ||
+              result.code === "policy_forbidden" ||
+              result.code === "agent_invalid"
             ? 403
             : result.code === "queue_full"
               ? 429

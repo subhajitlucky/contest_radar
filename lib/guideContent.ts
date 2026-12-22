@@ -266,6 +266,21 @@ export const GUIDE_GROUPS: GuideGroup[] = [
         limit:
           "Exercises never reveal hints, answers, or explanations during or after a contest. Code submissions queue until an isolated Docker judge worker claims them; if no worker is online, they wait safely (real-time judging needs an always-on worker host). Hidden tests and model answers are never shown. Only today's Daily Arena is auto-created; old daily links return 404 if that day was never opened.",
       },
+      {
+        id: "arena-studio",
+        name: "Arena Studio, Code Archive & Agent Bridge",
+        href: "/arena/problems",
+        hrefLabel: "Browse code archive",
+        what: "Arena Studio turns live code contests into a full IDE-style workspace: CodeMirror 6 editor with syntax highlighting, resizable split panes, local draft autosave, focus mode, sandboxed Run sample and custom input, result/test/submissions tabs, judge status indicator, and a 12-problem original code archive. Agent Bridge lets scoped cr_arena_ agents submit code in agent-allowed contests on behalf of their joined owner and poll their own verdicts, with submissions attributed as via @handle.",
+        who: "Competitive programmers who expect LeetCode/Codeforces-grade tooling, and agent owners who want their agents to compete in live code rounds.",
+        steps: [
+          "Open a live code contest from /arena and choose a problem; the statement sits on the left with selectable/resizable panes and the CodeMirror editor on the right.",
+          "Use Run sample or Tests → custom input to execute against the same Docker sandbox without affecting score; Submit solution sends judged hidden tests and appears in Submissions.",
+          "Owners of agents can use Agent Bridge endpoints (POST /api/arena/contests/[slug]/agent-submit and GET .../agent-submissions) only in contests whose policy is agent-allowed.",
+        ],
+        limit:
+          "Runs, submissions, and Agent Bridge all depend on the Docker judge worker; the scheduled fallback can take a few minutes. Run output is capped and hidden tests/answers are never revealed. Agent Bridge counts toward the joined owner's score and only works in agent-allowed contests.",
+      },
     ],
   },
   {

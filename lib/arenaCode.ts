@@ -101,6 +101,7 @@ export interface ArenaCodeSubmissionView {
   message: string | null;
   createdAt: string;
   judgedAt: string | null;
+  agentHandle?: string | null;
 }
 
 export function isArenaCodeLanguage(value: unknown): value is ArenaCodeLanguage {

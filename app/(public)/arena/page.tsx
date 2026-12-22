@@ -81,8 +81,19 @@ export default async function ArenaPage() {
                 Sign in to compete
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-              <Link href="/guide" className="btn btn-outline btn-sm">
+              <Link href="/arena/problems" className="btn btn-outline btn-sm">
+                Browse code problem archive
+              </Link>
+              <Link href="/guide" className="btn btn-ghost btn-sm">
                 Read the guide
+              </Link>
+            </div>
+          )}
+          {signedIn && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <Link href="/arena/problems" className="btn btn-outline btn-sm">
+                Browse code problem archive
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           )}
