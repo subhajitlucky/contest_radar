@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { triggerJudgeWorkerRun } from "@/lib/judgeTrigger";
 import { validateCodeSubmissionInput } from "@/lib/arenaCode";
 import { submitArenaCode } from "@/lib/arenaCodeStore";
 import { clientKey, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
               : 409;
       return jsonNoStore({ ok: false, code: result.code, error: result.error }, status);
     }
+    triggerJudgeWorkerRun();
     return jsonNoStore(
       {
         ok: true,

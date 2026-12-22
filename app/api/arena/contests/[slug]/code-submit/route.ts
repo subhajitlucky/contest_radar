@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { triggerJudgeWorkerRun } from "@/lib/judgeTrigger";
 import { getSessionUser } from "@/lib/auth";
 import { validateCodeSubmissionInput } from "@/lib/arenaCode";
 import { submitArenaCode } from "@/lib/arenaCodeStore";
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
               : 409;
       return jsonNoStore({ ok: false, error: result.error }, status);
     }
+    triggerJudgeWorkerRun();
     return jsonNoStore({ ok: true, submission: result.submission }, 201);
   } catch (error) {
     return arenaErrorResponse("arena/contests/[slug]/code-submit", error);

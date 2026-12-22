@@ -60,7 +60,9 @@ Flags: `--once` (drain queue and exit), `--max-seconds N` (stop after N seconds;
 
 The worker needs access to a Docker daemon and should run on an always-on container/VM host or CI runner with ephemeral VMs. It does **not** need database credentials.
 
-- **Always-on host (recommended) — one-command VPS deploy:** use any Docker-capable Linux VPS (Hetzner, DigitalOcean, EC2, etc.) with outbound HTTPS access only; no inbound ports are required.
+- **Zero-cost continuous mode (default, no VPS required):** `.github/workflows/judge-worker.yml` runs on GitHub's free public-repository Actions runners every 5 minutes with a 520-second worker loop (`--poll-ms 1000`) and a non-cancelling concurrency group. Because each run lasts ~9 minutes while a new scheduled run is queued every 5 minutes, the runner overlaps into a nearly continuous worker with only short handoff gaps (usually seconds to ~30s) and heartbeats to `/api/judge/heartbeat`. No card, VPS, or paid service is needed. You can also click **Run workflow** or enable the optional push wake-up below.
+- **Optional push wake-up:** add a free fine-grained GitHub token with **Actions: write** on this repository as `GITHUB_DISPATCH_TOKEN` in Vercel Production (and optionally `GITHUB_DISPATCH_REPO` / `GITHUB_DISPATCH_REF`). Queueing a submission or run then calls `workflow_dispatch` immediately; the workflow concurrency group keeps only one running + one pending job. Without this token, the overlapping schedule above already handles the queue.
+- **Optional always-on VPS — one-command deploy:** if a free/Docker-capable host is ever available (old home PC/laptop, Raspberry Pi, or a free-tier VM such as Oracle Cloud Always Free), use any Docker-capable Linux host with outbound HTTPS only; no inbound ports are required.
   ```bash
   git clone https://github.com/subhajitlucky/contest_radar.git
   cd contest_radar

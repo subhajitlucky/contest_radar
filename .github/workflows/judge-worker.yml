@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   judge:
-    name: Drain Arena code submission queue
+    name: Continuous Arena judge worker (free GitHub runner loop)
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 12
     env:
       JUDGE_WORKER_URL: https://contestradar.vercel.app
       JUDGE_WORKER_TOKEN: ${{ secrets.JUDGE_WORKER_TOKEN }}
@@ -41,4 +41,4 @@ jobs:
         run: docker build -t "$JUDGE_SANDBOX_IMAGE" judge-worker/sandbox
 
       - name: Run judge worker
-        run: node judge-worker/worker.mjs --max-seconds 280 --poll-ms 1500
+        run: node judge-worker/worker.mjs --max-seconds 520 --poll-ms 1000
