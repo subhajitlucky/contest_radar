@@ -48,7 +48,8 @@ jobs:
 
       - name: Run judge worker
         id: worker
-        run: node judge-worker/worker.mjs --max-seconds "${{ inputs.worker_seconds || '1700' }}" --poll-ms 1000
+        # Avoid hammering the three production claim routes when the queue is empty.
+        run: node judge-worker/worker.mjs --max-seconds "${{ inputs.worker_seconds || '1700' }}" --poll-ms 15000
 
       - name: Queue next continuous worker cycle
         if: ${{ always() && !cancelled() && steps.worker.outcome != 'skipped' }}
