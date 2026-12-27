@@ -13,10 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Warm the schedule
-        run: |
-          curl -fsS https://contestradar.vercel.app/api/contests > /dev/null
-
       - name: Check production health
         run: |
           for attempt in 1 2 3; do

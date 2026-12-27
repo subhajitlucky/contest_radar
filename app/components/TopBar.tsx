@@ -48,7 +48,7 @@ export default function TopBar({ userEmail }: { userEmail: string }) {
     <header className="app-topbar sticky top-0 z-30 border-b border-line bg-background">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" className="flex items-center gap-2 lg:hidden">
+          <Link prefetch={false} href="/" className="flex items-center gap-2 lg:hidden">
             <span className="flex h-6 w-6 items-center justify-center border border-ink">
               <span className="h-1 w-1 bg-signal" />
             </span>
@@ -78,7 +78,7 @@ export default function TopBar({ userEmail }: { userEmail: string }) {
           <span className="lg:hidden">
             <AccountMenu email={userEmail} />
           </span>
-          <Link href="/alerts" className="btn btn-signal btn-sm">
+          <Link prefetch={false} href="/alerts" className="btn btn-signal btn-sm">
             Alerts
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>

@@ -165,7 +165,7 @@ export async function GET(request: NextRequest) {
          AND (snoozed_until IS NULL OR snoozed_until <= NOW())`
     );
 
-    const contests = await getUpcomingContests();
+    let contests = subscriptions.rows.length ? await getUpcomingContests() : [];
     const now = Date.now();
     const base = siteUrl(request.url);
     let sent = 0;
@@ -277,6 +277,10 @@ export async function GET(request: NextRequest) {
          WHERE (paused_until IS NULL OR paused_until <= NOW())
            AND (snoozed_until IS NULL OR snoozed_until <= NOW())`
       );
+
+      if (!subscriptions.rows.length && pushSubscriptions.rows.length) {
+        contests = await getUpcomingContests();
+      }
 
       // Connection-time lookup re-validates and pins the resolved IP in web-push's https.request.
       const pushAgent = createSafePushAgent();

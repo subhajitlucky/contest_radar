@@ -745,7 +745,7 @@ async function main() {
       }
     }
     if (!submission && !run && !agentCode) {
-      if (args.once) break;
+      if (args.once || process.env.JUDGE_EXIT_WHEN_IDLE === "1") break;
       idleRounds += 1;
       await sleep(args.pollMs);
       continue;

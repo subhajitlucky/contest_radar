@@ -17,6 +17,16 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      {
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            // Alert confirmation pages use same-origin forms without scripts.
+            value: "default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          },
+        ],
+      },
     ];
   },
   async redirects() {

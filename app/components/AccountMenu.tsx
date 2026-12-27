@@ -55,6 +55,7 @@ export default function AccountMenu({ email }: { email?: string | null }) {
           </div>
           <div className="py-1.5">
             <Link
+              prefetch={false}
               href="/dashboard"
               role="menuitem"
               onClick={() => setOpen(false)}
@@ -64,6 +65,7 @@ export default function AccountMenu({ email }: { email?: string | null }) {
               Dashboard
             </Link>
             <Link
+              prefetch={false}
               href="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
@@ -73,6 +75,7 @@ export default function AccountMenu({ email }: { email?: string | null }) {
               Profile
             </Link>
             <Link
+              prefetch={false}
               href="/upsolve"
               role="menuitem"
               onClick={() => setOpen(false)}

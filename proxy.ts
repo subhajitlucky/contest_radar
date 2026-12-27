@@ -49,9 +49,8 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Exclude Next.js static build assets and the favicon; apply the
-      // per-request CSP to pages, route handlers, APIs, and metadata routes.
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      // Only pages need a per-request nonce. API policies are static.
+      source: "/((?!api(?:/|$)|_next/static|_next/image|favicon.ico).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

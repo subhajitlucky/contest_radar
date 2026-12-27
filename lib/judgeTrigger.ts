@@ -2,7 +2,7 @@
  * Optional zero-cost event trigger for the GitHub Actions judge worker.
  * When GITHUB_DISPATCH_TOKEN is configured (fine-grained token with Actions: write),
  * queueing a submission or run asks GitHub to start the worker workflow immediately.
- * Without the token, the 5-minute schedule + overlapping continuous worker still runs.
+ * Without the token, the 5-minute fallback schedule still runs.
  */
 let lastDispatchAt = 0;
 
@@ -25,6 +25,6 @@ export function triggerJudgeWorkerRun(now: number = Date.now()): void {
     body: JSON.stringify({ ref }),
     signal: AbortSignal.timeout(4000),
   }).catch(() => {
-    // Best-effort wake-up only; the scheduled continuous worker remains the fallback.
+    // Best-effort wake-up only; the schedule remains the fallback.
   });
 }

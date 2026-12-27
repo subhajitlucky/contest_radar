@@ -2,7 +2,6 @@ name: Radar Arena judge worker
 
 permissions:
   contents: read
-  actions: write
 
 on:
   workflow_dispatch:
@@ -20,7 +19,7 @@ concurrency:
 
 jobs:
   judge:
-    name: Continuous Arena judge worker (free GitHub runner loop)
+    name: Drain queued Arena work
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -47,24 +46,8 @@ jobs:
         run: docker build -t "$JUDGE_SANDBOX_IMAGE" judge-worker/sandbox
 
       - name: Run judge worker
-        id: worker
-        # Avoid hammering the three production claim routes when the queue is empty.
-        run: node judge-worker/worker.mjs --max-seconds "${{ inputs.worker_seconds || '1700' }}" --poll-ms 15000
-
-      - name: Queue next continuous worker cycle
-        if: ${{ always() && !cancelled() && steps.worker.outcome != 'skipped' }}
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-        run: |
-          # Self-chain the next ~28-minute worker cycle using the workflow's built-in
-          # GITHUB_TOKEN (workflow_dispatch events are allowed to create workflow runs).
-          # The concurrency group keeps one running cycle + one pending cycle, so extra
-          # schedule ticks or dispatches never create parallel workers. If this dispatch
-          # is ever throttled, the 5-minute cron remains the fallback.
-          curl -fsS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/$REPO/actions/workflows/judge-worker.yml/dispatches" \
-            -d '{"ref":"main"}' >/dev/null
+          JUDGE_EXIT_WHEN_IDLE: "1"
+          WORKER_SECONDS: ${{ inputs.worker_seconds || '1700' }}
+        # Avoid hammering the three production claim routes when the queue is empty.
+        run: node judge-worker/worker.mjs --max-seconds "$WORKER_SECONDS" --poll-ms 15000

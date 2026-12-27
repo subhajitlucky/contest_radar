@@ -102,7 +102,7 @@ export default function Sidebar({
   return (
     <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-line bg-[var(--bg)]/80 backdrop-blur-xl lg:flex">
       <div className="flex h-[72px] items-center px-5">
-        <Link href="/dashboard" className="flex items-center gap-3">
+        <Link prefetch={false} href="/dashboard" className="flex items-center gap-3">
           <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-ink/15 bg-panel">
             <span className="absolute inset-[6px] rounded-full border border-ink/20" />
             <span className="relative h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_12px_var(--signal)]" />
@@ -123,6 +123,7 @@ export default function Sidebar({
                 const active = isActive(item.href);
                 return (
                   <Link
+                    prefetch={false}
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
@@ -145,6 +146,7 @@ export default function Sidebar({
         <nav className="mt-2 space-y-0.5" aria-label="Platforms">
           {PLATFORM_KEYS.map((key) => (
             <Link
+              prefetch={false}
               key={key}
               href={`/contests?platform=${key}`}
               data-platform={key}
@@ -162,6 +164,7 @@ export default function Sidebar({
             const Icon = item.icon;
             return (
               <Link
+                prefetch={false}
                 key={item.href}
                 href={item.href}
                 className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] text-muted transition-colors hover:bg-panel-2/70 hover:text-ink"
@@ -190,6 +193,7 @@ export default function Sidebar({
 
         {nextContest && (
           <Link
+            prefetch={false}
             href="/contests"
             data-platform={nextContest.platformKey}
             className="block rounded-2xl border border-line bg-panel/60 p-3.5 transition-colors hover:border-ink/25"

@@ -57,6 +57,7 @@ export default function Footer({ mobileNav = true }: { mobileNav?: boolean }) {
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
           <div className="max-w-xs">
             <Link
+              prefetch={false}
               href="/"
               className="inline-flex items-center gap-2.5 rounded-full focus-ring"
               aria-label="ContestRadar home"
@@ -121,6 +122,7 @@ function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) 
               </a>
             ) : (
               <Link
+                prefetch={false}
                 href={link.href}
                 className="inline-flex min-h-[30px] items-center text-sm text-muted transition-colors hover:text-ink focus-ring"
               >
