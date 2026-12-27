@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PLATFORM_META, type PlatformKey } from "@/lib/contestService";
-import { getContestStats, getUpcomingContests } from "@/lib/contestSchedule";
+import { summarizeContests, getUpcomingContests } from "@/lib/contestSchedule";
 import { readLastRefresh } from "@/lib/contestStore";
 import { getTimeZone } from "@/lib/timezoneServer";
 import ContestsExplorer from "@/app/components/ContestsExplorer";
@@ -29,15 +29,15 @@ export default async function ContestsPage({
       ? params.range
       : "all";
   const initialFavorites = params.favorites === "1" || params.favorites === "true";
-  const [contests, stats, timeZone, lastRefreshAt] = await Promise.all([
+  const [contests, timeZone, lastRefreshAt] = await Promise.all([
     getUpcomingContests(),
-    getContestStats(),
     getTimeZone(),
     readLastRefresh().catch((error) => {
       console.error("[ContestsPage] Could not read last refresh time:", error);
       return null;
     }),
   ]);
+  const stats = summarizeContests(contests);
 
   return (
     <div>

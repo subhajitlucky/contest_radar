@@ -74,14 +74,17 @@ export async function getUpcomingContests(): Promise<Contest[]> {
   return getLiveContests();
 }
 
-export async function getContestStats(): Promise<{
+export async function getContestStats() {
+  return summarizeContests(await getUpcomingContests());
+}
+
+export function summarizeContests(contests: readonly Contest[]): {
   totalContests: number;
   upcoming: number;
   active: number;
   platforms: PlatformStats[];
   next24h: number;
-}> {
-  const contests = await getUpcomingContests();
+} {
   const now = new Date();
   const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 

@@ -7,7 +7,7 @@ import {
   formatDuration,
   formatTime,
 } from "@/lib/contestService";
-import { getContestStats, getUpcomingContests } from "@/lib/contestSchedule";
+import { summarizeContests, getUpcomingContests } from "@/lib/contestSchedule";
 import { getTimeZone } from "@/lib/timezoneServer";
 import { timeZoneLabel } from "@/lib/timezone";
 
@@ -50,11 +50,11 @@ function nowMs() {
 }
 
 export default async function PublicHomePage() {
-  const [contests, stats, timeZone] = await Promise.all([
+  const [contests, timeZone] = await Promise.all([
     getUpcomingContests(),
-    getContestStats(),
     getTimeZone(),
   ]);
+  const stats = summarizeContests(contests);
   const now = nowMs();
   const upcoming = contests.filter((contest) => new Date(contest.startTime).getTime() > now);
   const next = upcoming[0] ?? contests[0];

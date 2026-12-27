@@ -9,7 +9,7 @@ import {
   type Contest,
   type PlatformKey,
 } from "@/lib/contestService";
-import { getContestStats, getUpcomingContests } from "@/lib/contestSchedule";
+import { summarizeContests, getUpcomingContests } from "@/lib/contestSchedule";
 import { getSessionUser } from "@/lib/auth";
 import { computeActivationState } from "@/lib/activation";
 import { loadActivationFacts } from "@/lib/activationServer";
@@ -29,12 +29,12 @@ function nowMs() {
 }
 
 export default async function Home() {
-  const [contests, stats, timeZone, user] = await Promise.all([
+  const [contests, timeZone, user] = await Promise.all([
     getUpcomingContests(),
-    getContestStats(),
     getTimeZone(),
     getSessionUser(),
   ]);
+  const stats = summarizeContests(contests);
   const activation = user
     ? computeActivationState(await loadActivationFacts(user.id))
     : null;
