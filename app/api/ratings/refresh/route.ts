@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cronSkipReason } from "@/lib/schedulerMode";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { fetchWithRetry } from "@/lib/fetchWithRetry";
 import { hasValidBearerToken } from "@/lib/secureCompare";
@@ -36,6 +37,11 @@ export async function GET(request: NextRequest) {
 
   if (!hasValidBearerToken(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const skipReason = cronSkipReason("ratings", request.headers);
+  if (skipReason) {
+    return NextResponse.json({ ok: true, skipped: true, reason: skipReason });
   }
 
   if (!isDatabaseConfigured()) {

@@ -7,6 +7,7 @@ import { readRecentContestChanges, type ClassifiedContestChange } from "@/lib/co
 import { readAlertsCronHealth } from "@/lib/cronHealth";
 import { formatIST } from "@/lib/alerts";
 import { isDatabaseConfigured } from "@/lib/db";
+import { SOURCE_STALE_AFTER_MS } from "@/lib/schedulerMode";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ function sourceState(source: SourceHealth): SourceState {
 
   const age = Date.now() - new Date(source.lastSuccessAt).getTime();
   if (source.consecutiveFailures >= 3 || age > 3 * 60 * 60 * 1000) return "down";
-  if (source.consecutiveFailures > 0 || age > 60 * 60 * 1000) return "degraded";
+  if (source.consecutiveFailures > 0 || age > SOURCE_STALE_AFTER_MS) return "degraded";
   return "operational";
 }
 
@@ -84,7 +85,7 @@ export default async function StatusPage() {
     readAlertsCronHealth(),
   ]);
   const states = sources.map(sourceState);
-  const alertsCronState: SourceState = alertsCron.lastError
+  const alertsCronState: SourceState = alertsCron.paused ? "waiting" : alertsCron.lastError
     ? "down"
     : alertsCron.stale
       ? "degraded"
@@ -223,8 +224,9 @@ export default async function StatusPage() {
               Alert sender heartbeat
             </h2>
             <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
-              Contest reminders and schedule-change notices should run every five minutes.
-              We flag the sender as delayed after 30 minutes without a successful run.
+              {alertsCron.paused
+                ? "Automatic reminders and schedule-change notices are temporarily paused to conserve database compute. Manual runs remain available."
+                : "Contest reminders and schedule-change notices should run every five minutes. We flag the sender as delayed after 30 minutes without a successful run."}
             </p>
           </div>
           <span
@@ -237,11 +239,11 @@ export default async function StatusPage() {
             ) : (
               <Clock3 className="h-3 w-3" aria-hidden="true" />
             )}
-            {ALERTS_CRON_LABEL[alertsCronState]}
+            {alertsCron.paused ? "Paused" : ALERTS_CRON_LABEL[alertsCronState]}
           </span>
         </div>
 
-        {alertsCron.lastError ? (
+        {!alertsCron.paused && alertsCron.lastError ? (
           <p
             role="alert"
             className="mt-4 rounded-lg border border-hot/40 bg-hot/10 px-3 py-2 text-xs leading-relaxed text-ink"
@@ -296,8 +298,10 @@ export default async function StatusPage() {
               Recent schedule changes
             </h2>
             <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
-              Time shifts and removed rounds from the last 14 days. Active alerts receive
-              these updates automatically.
+              Time shifts and removed rounds from the last 14 days.{" "}
+              {alertsCron.paused
+                ? "Automatic change notifications are temporarily paused."
+                : "Active alerts receive these updates automatically."}
             </p>
           </div>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- raw JSON download, not a page navigation */}

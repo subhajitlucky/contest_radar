@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { CONTEST_REFRESH_INTERVAL_MINUTES } from "./schedulerMode";
 import {
   CONTEST_ADAPTERS,
   getLiveContests,
@@ -21,7 +22,7 @@ import {
 } from "./contestStore";
 import { isCircuitOpen } from "./sourceCircuit";
 
-const STALE_AFTER_MS = 15 * 60 * 1000;
+const STALE_AFTER_MS = CONTEST_REFRESH_INTERVAL_MINUTES * 60 * 1000;
 let refreshScheduled = false;
 
 function scheduleBackgroundRefresh(): void {

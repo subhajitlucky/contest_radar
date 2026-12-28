@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { readSourceHealth } from "@/lib/contestStore";
 import { readAlertsCronHealth } from "@/lib/cronHealth";
 import { isDatabaseConfigured } from "@/lib/db";
+import { LOW_COMPUTE_MODE, SOURCE_STALE_AFTER_MS, CONTEST_REFRESH_INTERVAL_MINUTES } from "@/lib/schedulerMode";
 
 export const dynamic = "force-dynamic";
 
-const STALE_AFTER_MS = 60 * 60 * 1000;
+const STALE_AFTER_MS = SOURCE_STALE_AFTER_MS;
 const FAILURE_THRESHOLD = 3;
 
 export async function GET() {
@@ -50,6 +51,7 @@ export async function GET() {
           consecutiveFailures: source.consecutiveFailures,
         })),
         alertsCron,
+        scheduler: { lowCompute: LOW_COMPUTE_MODE, contestRefreshMinutes: CONTEST_REFRESH_INTERVAL_MINUTES },
         timestamp: new Date().toISOString(),
       },
       {

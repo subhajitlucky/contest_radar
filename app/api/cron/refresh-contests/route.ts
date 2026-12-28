@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cronSkipReason } from "@/lib/schedulerMode";
 import { cleanupContestHistory } from "@/lib/contestStore";
 import { refreshContests } from "@/lib/contestSchedule";
 import { isDatabaseConfigured } from "@/lib/db";
@@ -25,6 +26,11 @@ export async function GET(request: NextRequest) {
 
   if (!hasValidBearerToken(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const skipReason = cronSkipReason("contests", request.headers);
+  if (skipReason) {
+    return NextResponse.json({ ok: true, skipped: true, reason: skipReason });
   }
 
   if (!isDatabaseConfigured()) {
