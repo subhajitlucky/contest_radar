@@ -1,4 +1,5 @@
 import { getPool, isDatabaseConfigured } from "./db";
+import { LOW_COMPUTE_MODE } from "./schedulerMode";
 
 export const ALERTS_CRON_KEY = "alerts-cron";
 export const ALERTS_CRON_STALE_AFTER_MS = 30 * 60 * 1000;
@@ -8,6 +9,7 @@ export type AlertsCronHealth = {
   lastSuccessAt: string | null;
   lastError: string | null;
   stale: boolean;
+  paused: boolean;
 };
 
 export function isAlertsCronStale(
@@ -27,6 +29,7 @@ export async function readAlertsCronHealth(now = Date.now()): Promise<AlertsCron
     lastSuccessAt: null,
     lastError: null,
     stale: false,
+    paused: LOW_COMPUTE_MODE,
   };
 
   if (!isDatabaseConfigured()) return empty;
@@ -54,7 +57,8 @@ export async function readAlertsCronHealth(now = Date.now()): Promise<AlertsCron
       lastRunAt,
       lastSuccessAt,
       lastError: row.last_error ?? null,
-      stale: isAlertsCronStale(lastSuccessAt, now),
+      stale: !LOW_COMPUTE_MODE && isAlertsCronStale(lastSuccessAt, now),
+      paused: LOW_COMPUTE_MODE,
     };
   } catch (error) {
     console.error(

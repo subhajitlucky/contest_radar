@@ -1,3 +1,4 @@
+import { LOW_COMPUTE_MODE } from "@/lib/schedulerMode";
 import Link from "next/link";
 import AlertsConsole, {
   type AlertChannel,
@@ -76,6 +77,11 @@ export default async function AlertsPage({
       </section>
 
       <section className="mx-auto w-full max-w-[1320px] px-5 py-7 sm:px-8 sm:py-9 lg:px-11 lg:py-11">
+        {LOW_COMPUTE_MODE && (
+          <p role="status" className="mb-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+            Automatic contest reminders and schedule-change notifications are temporarily paused to conserve database resources. Your existing subscriptions are kept. Calendar feeds and weekly digests remain available.
+          </p>
+        )}
         {banner && (
           <div
             role={banner.tone === "error" ? "alert" : "status"}

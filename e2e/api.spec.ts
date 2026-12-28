@@ -9,6 +9,26 @@ test.describe("API and auth gates", () => {
     expect(body.ok).toBe(true);
     expect(body.status).toBe("ok");
     expect(body.sources).toHaveLength(5);
+    expect(body.alertsCron.paused).toBe(true);
+    expect(body.scheduler).toEqual({ lowCompute: true, contestRefreshMinutes: 60 });
+  });
+
+  test("automatic low-compute jobs skip after authentication", async ({ request }) => {
+    const headers = { authorization: "Bearer e2e-cron-secret" };
+    for (const path of ["/api/alerts/cron", "/api/cron/calendar-sync"]) {
+      const blocked = await request.get(path, { headers: { "x-contestradar-run-mode": "manual" } });
+      expect(blocked.status()).toBe(401);
+      const skipped = await request.get(path, { headers });
+      expect(skipped.status()).toBe(200);
+      expect(await skipped.json()).toMatchObject({ ok: true, skipped: true });
+    }
+    for (const path of ["/api/cron/refresh-contests", "/api/ratings/refresh", "/api/alerts/digest"]) {
+      const skipped = await request.get(path, {
+        headers: { ...headers, "User-Agent": "ContestRadar-Scheduler/1.0" },
+      });
+      expect(skipped.status()).toBe(200);
+      expect(await skipped.json()).toMatchObject({ ok: true, skipped: true });
+    }
   });
 
   test("serves the seeded schedule", async ({ request }) => {

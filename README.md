@@ -16,14 +16,14 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - Platform filters, search, agenda/grid views, and live ticking countdowns on `/contests`.
 - Shareable contest detail pages at `/contests/[platform]/[id]` with Event JSON-LD.
 - Source health at `/status` with last success, latency, failures, last refresh, and a recent schedule-change feed.
-- Aggregate `/api/health` check plus a 30-minute GitHub Actions health workflow.
+- Aggregate `/api/health` check plus a hourly GitHub Actions health workflow in low-compute mode.
 - Light/dark styling, sitemap, robots, and a responsive layout down to mobile widths.
 
 ### Calendar tools
 - **Calendar Studio** at `/calendar`: pick platforms and a 7/30/90-day window, spot overlapping rounds, and export `.ics` feeds.
 - **Timefold planner** at `/timefold`: deterministic personal contest planner with platform filters, weekly round cap, daily minute budget, max rounds/day, local sleep guard, protected rest day, upsolve buffer, transparent skip reasons, `.ics`/JSON export, and API at `/api/timefold` + `/api/timefold.ics`.
 - Per-contest Google Calendar links and single-platform `.ics` feeds.
-- Two-way calendar sync (Google, Microsoft, CalDAV) with encrypted credentials and a scheduled 15-minute sync job; configure `CALENDAR_TOKEN_SECRET`. Up to 5 connections per account.
+- Two-way calendar sync (Google, Microsoft, CalDAV) with encrypted credentials and a scheduled sync job (temporarily manual-only in low-compute mode); configure `CALENDAR_TOKEN_SECRET`. Up to 5 connections per account.
 - Embeddable compact calendar at `/embed/calendar` with platform and theme query parameters.
 
 ### Contest-day and practice tools
@@ -79,7 +79,7 @@ Free, multi-platform contest tracking for competitive programmers. Codeforces, L
 - Email alerts with double opt-in and unsubscribe (Resend).
 - Telegram bot commands: `/upcoming`, `/platforms`, `/subscribe`, `/status`, `/unsubscribe`.
 - Discord channel webhooks and browser web push (VAPID + service worker).
-- One idempotent scheduled sender at `/api/alerts/cron`, triggered every five minutes.
+- One idempotent scheduled sender at `/api/alerts/cron`, normally triggered every five minutes (temporarily manual-only).
 - **Change & cancellation radar:** confirmed platform alerts also receive automatic notices when a round moves, changes details, or is removed from the schedule, with per-snapshot deduplication.
 - **Weekly digest:** opt-in digest emails include overlapping-round summaries and a clash-free suggestion; triggered every Monday via `/api/alerts/digest` and `.github/workflows/digest.yml`.
 - **Agent-managed alerts:** scoped agent tokens can subscribe the account email, tune platforms/lead time/digest, and pause or resume alert delivery via MCP.
@@ -218,6 +218,12 @@ It applies every `db/*.sql` file once and records it in `schema_migrations`. Man
 
 Production migrations are a manual pre-deploy step, not part of the Vercel build. Trigger **Actions → Migrate production database** (`.github/workflows/migrate-production.yml`, `workflow_dispatch` only) and approve the protected `production` environment; configure a `PROD_DATABASE_URL` environment secret there. The job runs `npm ci` then `npm run db:migrate` with `DATABASE_SSL=require`. See [docs/RELEASES.md](./docs/RELEASES.md) for backup, ordering relative to Vercel deploys, verification queries (`schema_migrations`, RLS/grants), and smoke tests.
 
+## Temporary low-compute mode
+
+This mode protects the Neon free-tier compute budget. Contest refresh is hourly (including on-demand freshness), health checks hourly, and rating refresh daily. Automatic contest reminders and two-way calendar sync are paused; authorized manual dispatch and account-side Sync Now still work. Weekly digest and calendar feeds stay available. The legacy Cloudflare scheduler is blocked before Postgres access; Vercel runs ratings once daily and retains its daily contest refresh and weekly digest fallbacks; the GitHub ratings workflow stays manual-only. No data is removed and the Arena judge workflow is not re-enabled.
+
+To restore the original cadence, revert the low-compute change as a unit (routes, UI, workflows and worker configuration), review current quota, and redeploy the Cloudflare schedule only if intentionally using it. Check that exactly the intended timers are enabled before re-enabling fast reminders.
+
 ## Contest schedule storage
 
 The schedule works live without a database; persisted schedules, accounts, alerts, teams, community boards, and watch rooms need Postgres.
@@ -226,15 +232,15 @@ When `DATABASE_URL` is set:
 
 - `/api/cron/refresh-contests` fetches every adapter, upserts normalized contests, records snapshot changes, and updates source health.
 - Pages read the stored schedule first and fall back to live adapters if the database is empty or unavailable.
-- If the stored schedule is older than 15 minutes, the next request schedules a background refresh; a Postgres advisory lock prevents duplicate refreshes.
+- If the stored schedule is older than 60 minutes in low-compute mode, the next request schedules a background refresh; a Postgres advisory lock prevents duplicate refreshes.
 - `/api/source-health` returns per-source last success, last error, latency, and consecutive failures.
-- The Cloudflare Worker in `scheduler/cloudflare-worker/` is the reliable scheduler: alerts every 5 minutes, contest refresh and calendar sync every 15 minutes, ratings every 6 hours, and the weekly digest Monday 04:00 UTC.
-- Vercel Cron (`vercel.json`, Hobby-compatible once-daily schedules) also runs the weekly digest Monday 04:00 UTC plus daily contest refresh, calendar sync, and ratings fallbacks. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set.
-- `.github/workflows/contests.yml`, `alerts.yml`, `ratings.yml`, `digest.yml`, and `health.yml` remain as best-effort fallbacks. GitHub Actions `schedule` can be delayed for hours on low-activity days, so do not rely on it for time-sensitive reminders.
+- In full mode, the Cloudflare Worker in `scheduler/cloudflare-worker/` supports alerts every 5 minutes, contest refresh and calendar sync every 15 minutes, ratings every 6 hours, and the Monday digest. In low-compute mode its triggers are disabled.
+- Vercel Cron (`vercel.json`, Hobby-compatible once-daily schedules) also runs the weekly digest Monday 04:00 UTC plus daily contest refresh and ratings (calendar sync is manual-only in low-compute mode). Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set.
+- In low-compute mode GitHub contest and health workflows run hourly, digest weekly, and alert/calendar/ratings workflows support manual dispatch. GitHub Actions `schedule` can be delayed for hours on low-activity days, so do not rely on it for time-sensitive reminders.
 - Hobby Vercel Cron cannot run more frequently than once per day; the five-minute alert sender still needs the Cloudflare Worker (or another external scheduler).
 - `/status` and `/api/health` show the alert sender heartbeat and flag it as delayed after 30 minutes without a successful run.
 
-`CRON_SECRET` protects the cron endpoints. Deploy the scheduler once with the steps in [`scheduler/cloudflare-worker/README.md`](./scheduler/cloudflare-worker/README.md).
+`CRON_SECRET` protects the cron endpoints. In full mode, deploy the scheduler once with the steps in [`scheduler/cloudflare-worker/README.md`](./scheduler/cloudflare-worker/README.md).
 
 ## Alerts and delivery
 
@@ -244,7 +250,7 @@ Alerts need a Postgres database plus the provider credentials for the channels y
 2. Run `npm run db:migrate`.
 3. For email, create a [Resend](https://resend.com) API key, verify a sending domain, and set `RESEND_API_KEY` and `ALERT_FROM_EMAIL`.
 4. Set a long random `CRON_SECRET` and `CALENDAR_TOKEN_SECRET`.
-5. Deploy the Cloudflare Worker scheduler (`scheduler/cloudflare-worker/README.md`) with `CRON_SECRET`; it calls the alert sender every 5 minutes. GitHub Actions schedules stay as a fallback but can be delayed for hours.
+5. When full scheduler mode is restored, deploy the Cloudflare Worker scheduler (`scheduler/cloudflare-worker/README.md`) with `CRON_SECRET`; it calls the alert sender every 5 minutes. GitHub Actions schedules stay as a fallback but can be delayed for hours.
 6. Email subscriptions use double opt-in: subscribe, click the confirmation link, then reminders start.
 
 If these variables are missing, Telegram and calendar feeds still work; email subscription returns an honest `503` instead of failing silently.

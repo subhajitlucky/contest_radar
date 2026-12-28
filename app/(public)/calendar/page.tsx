@@ -1,3 +1,4 @@
+import { LOW_COMPUTE_MODE } from "@/lib/schedulerMode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTimeZone } from "@/lib/timezoneServer";
@@ -43,6 +44,11 @@ export default async function CalendarPage() {
       </section>
 
       <section className="mx-auto w-full max-w-[1320px] px-5 py-7 sm:px-8 sm:py-9 lg:px-11 lg:py-11">
+        {LOW_COMPUTE_MODE && (
+          <p role="status" className="mb-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+            Automatic two-way calendar sync is temporarily paused. Manual Sync Now, calendar feeds, and .ics exports still work.
+          </p>
+        )}
         <CalendarStudio timeZone={timeZone} />
         <div className="mt-10 sm:mt-12">
           <CalendarSyncPanel />

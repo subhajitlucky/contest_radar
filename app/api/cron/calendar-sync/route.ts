@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cronSkipReason } from "@/lib/schedulerMode";
 import { getUpcomingContests } from "@/lib/contestSchedule";
 import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { hasValidBearerToken } from "@/lib/secureCompare";
@@ -39,6 +40,11 @@ export async function GET(request: NextRequest) {
     if (!hasValidBearerToken(request.headers.get("authorization"), secret)) {
       return cronJson({ ok: false, error: "Unauthorized" }, 401);
     }
+    const skipReason = cronSkipReason("calendar", request.headers);
+    if (skipReason) {
+      return cronJson({ ok: true, skipped: true, reason: skipReason });
+    }
+
     if (!isDatabaseConfigured()) {
       return cronJson(
         { ok: false, error: "Calendar sync storage is not configured." },

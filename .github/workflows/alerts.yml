@@ -4,8 +4,6 @@ permissions:
   contents: read
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -16,5 +14,6 @@ jobs:
       - name: Trigger alert run
         run: |
           curl -fsS \
+            -H "X-ContestRadar-Run-Mode: manual" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             "https://contestradar.vercel.app/api/alerts/cron"

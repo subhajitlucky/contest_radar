@@ -1,3 +1,9 @@
+> **Temporary low-compute mode:** Do not deploy a duplicate scheduler. The
+> checked-in worker trigger list is empty. Legacy deployed workers using the
+> original User-Agent are rejected by the app's authenticated cron admission
+> before accessing Postgres. Restore the original trigger list and deploy
+> explicitly only after restoring the full scheduler.
+
 # ContestRadar scheduler (Cloudflare Worker)
 
 GitHub Actions `schedule` is a best-effort fallback and can be delayed for hours, which is
@@ -13,7 +19,7 @@ protected cron endpoints on a reliable five-minute schedule:
 Every endpoint is idempotent, so Vercel Cron (weekly digest + daily refresh/ratings/calendar
 sync fallback in `vercel.json`) and GitHub Actions schedules can stay enabled as fallbacks.
 
-## Deploy (one-time)
+## Deploy (full scheduler only)
 
 You need a free Cloudflare account.
 
